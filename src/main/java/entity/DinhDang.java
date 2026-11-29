@@ -11,6 +11,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Getter
 @Setter
 @AllArgsConstructor
@@ -26,4 +28,7 @@ public class DinhDang {
 
     @Column(name = "TenDinhDang", length = 50, nullable = false)
     private String tenDinhDang;
+
+    @Column(name = "PhuThu", precision = 18, scale = 2)
+    private BigDecimal phuThu = BigDecimal.ZERO;
 }
