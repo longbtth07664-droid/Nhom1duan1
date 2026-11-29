@@ -33,7 +33,23 @@ public class NhanVienServlet extends HttpServlet {
     }
 
     private void view(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        req.setAttribute("listNhanVien", nhanVienRepository.getAll());
+        String keyword = req.getParameter("keyword");
+        String vaiTro = req.getParameter("vaiTro");
+        String trangThai = req.getParameter("trangThai");
+
+        boolean hasKeyword = keyword != null && !keyword.trim().isEmpty();
+        boolean hasVaiTro = vaiTro != null && !vaiTro.trim().isEmpty();
+        boolean hasTrangThai = trangThai != null && !trangThai.trim().isEmpty();
+
+        if (hasKeyword || hasVaiTro || hasTrangThai) {
+            req.setAttribute("listNhanVien", nhanVienRepository.search(keyword, vaiTro, trangThai));
+        } else {
+            req.setAttribute("listNhanVien", nhanVienRepository.getAll());
+        }
+
+        req.setAttribute("keyword", keyword != null ? keyword.trim() : "");
+        req.setAttribute("vaiTroFilter", vaiTro != null ? vaiTro.trim() : "");
+        req.setAttribute("trangThaiFilter", trangThai != null ? trangThai.trim() : "");
         req.getRequestDispatcher("/nhan-vien/view.jsp").forward(req, resp);
     }
 
@@ -76,7 +92,7 @@ public class NhanVienServlet extends HttpServlet {
         String vaiTro = "NhanVien";
         String trangThai = "Đang làm việc";
 
-        String error = nhanVienRepository.validateFormat(cccd, email, soDienThoai);
+        String error = nhanVienRepository.validateFormat(cccd, email, soDienThoai, diaChi);
         if (error != null) {
             req.setAttribute("errorMessage", error);
             req.setAttribute("openAddModal", true);
@@ -108,6 +124,12 @@ public class NhanVienServlet extends HttpServlet {
 
     private void update(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Integer id = Integer.valueOf(req.getParameter("id"));
+        NhanVien existingNv = nhanVienRepository.getOne(id);
+        if (existingNv == null) {
+            resp.sendRedirect(req.getContextPath() + "/nhan-vien/view");
+            return;
+        }
+
         String hoTen = req.getParameter("hoTen");
         String cccd = req.getParameter("cccd");
         String email = req.getParameter("email");
@@ -115,10 +137,12 @@ public class NhanVienServlet extends HttpServlet {
         String diaChi = req.getParameter("diaChi");
         String username = req.getParameter("username");
         String matKhau = req.getParameter("matKhau");
-        String vaiTro = req.getParameter("vaiTro");
         String trangThai = req.getParameter("trangThai");
 
-        String error = nhanVienRepository.validateFormat(cccd, email, soDienThoai);
+        // Giữ nguyên vai trò hiện tại trong DB, không cho phép đổi ở form sửa
+        String vaiTro = existingNv.getVaiTro();
+
+        String error = nhanVienRepository.validateFormat(cccd, email, soDienThoai, diaChi);
         if (error != null) {
             NhanVien nvForm = new NhanVien();
             nvForm.setId(id);

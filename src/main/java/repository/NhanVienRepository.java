@@ -79,32 +79,93 @@ public class NhanVienRepository {
     }
 
 
-    public String validateFormat(String cccd, String email, String soDienThoai) {
+    public String validateFormat(String cccd, String email, String soDienThoai, String diaChi) {
         String c = cccd != null ? cccd.trim() : "";
         String e = email != null ? email.trim() : "";
         String s = soDienThoai != null ? soDienThoai.trim() : "";
+        String d = diaChi != null ? diaChi.trim() : "";
 
-        // Bắt buộc nhập CCCD
+        // 1. Bắt buộc nhập CCCD và kiểm tra định dạng
         if (c.isEmpty()) {
             return "Vui lòng nhập CCCD!";
         }
-
-        // CCCD: chỉ gồm chữ số, đúng 12 số, bắt đầu bằng 0 (nếu có nhập)
-        if (!c.isEmpty() && !c.matches("0\\d{11}")) {
+        if (!c.matches("0\\d{11}")) {
             return "CCCD chỉ được chứa chữ số, gồm 12 số và bắt đầu bằng 0!";
         }
 
-        // SĐT: chỉ gồm chữ số, 10 - 11 số, bắt đầu bằng 0 (nếu có nhập)
-        if (!s.isEmpty() && !s.matches("0\\d{9,10}")) {
-            return "Số điện thoại chỉ được chứa chữ số (10 - 11 số, bắt đầu bằng 0)!";
+        // 2. Bắt buộc nhập Email và kiểm tra định dạng
+        if (e.isEmpty()) {
+            return "Vui lòng nhập Email!";
         }
-
-        // Email: đúng định dạng chuẩn (nếu có nhập)
-        if (!e.isEmpty() && !e.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+        if (!e.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
             return "Email không đúng định dạng (ví dụ: ten@gmail.com)!";
         }
 
+        // 3. Bắt buộc nhập Số điện thoại và kiểm tra định dạng
+        if (s.isEmpty()) {
+            return "Vui lòng nhập Số điện thoại!";
+        }
+        if (!s.matches("0\\d{9,10}")) {
+            return "Số điện thoại chỉ được chứa chữ số (10 - 11 số, bắt đầu bằng 0)!";
+        }
+
+        // 4. Bắt buộc nhập Địa chỉ
+        if (d.isEmpty()) {
+            return "Vui lòng nhập Địa chỉ!";
+        }
+
         return null;
+    }
+
+    // Tìm kiếm theo từ khóa (Mã TK, Họ tên, Username, SĐT) và lọc theo Vai trò, Trạng thái
+    public List<NhanVien> search(String keyword, String vaiTro, String trangThai) {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            StringBuilder hql = new StringBuilder("FROM NhanVien nv WHERE 1=1");
+
+            String kw = (keyword != null) ? keyword.trim() : "";
+            String vt = (vaiTro != null) ? vaiTro.trim() : "";
+            String tt = (trangThai != null) ? trangThai.trim() : "";
+
+            if (!kw.isEmpty()) {
+                hql.append(" AND (LOWER(nv.hoTen) LIKE :kw OR LOWER(nv.username) LIKE :kw OR nv.soDienThoai LIKE :kw");
+                if (kw.matches("\\d+")) {
+                    hql.append(" OR nv.id = :idExact");
+                }
+                hql.append(")");
+            }
+
+            if (!vt.isEmpty()) {
+                hql.append(" AND nv.vaiTro = :vaiTro");
+            }
+
+            if (!tt.isEmpty()) {
+                hql.append(" AND nv.trangThai = :trangThai");
+            }
+
+            hql.append(" ORDER BY nv.id DESC");
+
+            var query = session.createQuery(hql.toString(), NhanVien.class);
+
+            if (!kw.isEmpty()) {
+                query.setParameter("kw", "%" + kw.toLowerCase() + "%");
+                if (kw.matches("\\d+")) {
+                    query.setParameter("idExact", Integer.valueOf(kw));
+                }
+            }
+
+            if (!vt.isEmpty()) {
+                query.setParameter("vaiTro", vt);
+            }
+
+            if (!tt.isEmpty()) {
+                query.setParameter("trangThai", tt);
+            }
+
+            return query.list();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
     }
 
     public static void main(String[] args) {
