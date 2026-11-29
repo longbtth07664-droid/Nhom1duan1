@@ -82,13 +82,13 @@ public class DinhDangRepository {
         Transaction tx = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             tx = session.beginTransaction();
-            session.createNativeMutationQuery("DELETE FROM Phong_DinhDang WHERE MaPhong = :maPhong")
+            session.createNativeQuery("DELETE FROM Phong_DinhDang WHERE MaPhong = :maPhong")
                     .setParameter("maPhong", maPhong)
                     .executeUpdate();
             if (dinhDangIds != null) {
                 for (Integer ddId : dinhDangIds) {
                     if (ddId != null) {
-                        session.createNativeMutationQuery("INSERT INTO Phong_DinhDang (MaPhong, MaDinhDang) VALUES (:mp, :mdd)")
+                        session.createNativeQuery("INSERT INTO Phong_DinhDang (MaPhong, MaDinhDang) VALUES (:mp, :mdd)")
                                 .setParameter("mp", maPhong)
                                 .setParameter("mdd", ddId)
                                 .executeUpdate();
