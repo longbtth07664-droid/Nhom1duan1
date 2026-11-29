@@ -76,34 +76,8 @@ public class NhanVienServlet extends HttpServlet {
         String username = trim(req.getParameter("username"));
         String matKhau = trim(req.getParameter("matKhau"));
 
-        // Ép cứng vai trò là NhanVien và trạng thái mặc định là Đang làm việc khi thêm mới
         String vaiTro = "NhanVien";
         String trangThai = "Đang làm việc";
-        String hoTen = req.getParameter("hoTen");
-        String cccd = req.getParameter("cccd");
-        String email = req.getParameter("email");
-        String soDienThoai = req.getParameter("soDienThoai");
-        String diaChi = req.getParameter("diaChi");
-        String username = req.getParameter("username");
-        String matKhau = req.getParameter("matKhau");
-
-        String vaiTro = "NhanVien";
-        String trangThai = "Đang làm việc";
-
-        String error = nhanVienRepository.validateFormat(cccd, email, soDienThoai);
-        if (error != null) {
-            req.setAttribute("errorMessage", error);
-            req.setAttribute("openAddModal", true);
-            req.setAttribute("oldHoTen", hoTen);
-            req.setAttribute("oldCccd", cccd);
-            req.setAttribute("oldEmail", email);
-            req.setAttribute("oldSoDienThoai", soDienThoai);
-            req.setAttribute("oldDiaChi", diaChi);
-            req.setAttribute("oldUsername", username);
-            req.setAttribute("listNhanVien", nhanVienRepository.getAll());
-            req.getRequestDispatcher("/nhan-vien/view.jsp").forward(req, resp);
-            return;
-        }
 
         NhanVien nv = new NhanVien();
         nv.setHoTen(hoTen != null ? hoTen.trim() : null);
@@ -155,26 +129,6 @@ public class NhanVienServlet extends HttpServlet {
         TaiKhoan currentUser = (session != null && session.getAttribute("currentUser") instanceof TaiKhoan)
                 ? (TaiKhoan) session.getAttribute("currentUser") : null;
 
-        String error = nhanVienRepository.validateFormat(cccd, email, soDienThoai);
-        if (error != null) {
-            NhanVien nvForm = new NhanVien();
-            nvForm.setId(id);
-            nvForm.setHoTen(hoTen);
-            nvForm.setCccd(cccd);
-            nvForm.setEmail(email);
-            nvForm.setSoDienThoai(soDienThoai);
-            nvForm.setDiaChi(diaChi);
-            nvForm.setUsername(username);
-            nvForm.setMatKhau(matKhau);
-            nvForm.setVaiTro(vaiTro);
-            nvForm.setTrangThai(trangThai);
-
-            req.setAttribute("nv", nvForm);
-            req.setAttribute("errorMessage", error);
-            req.getRequestDispatcher("/nhan-vien/view-update.jsp").forward(req, resp);
-            return;
-        }
-
         NhanVien nv = new NhanVien();
         nv.setId(id);
         nv.setHoTen(hoTen);
@@ -184,13 +138,6 @@ public class NhanVienServlet extends HttpServlet {
         nv.setDiaChi(diaChi);
         nv.setUsername(username);
         nv.setMatKhau(matKhau.isEmpty() ? oldNv.getMatKhau() : matKhau);
-        nv.setHoTen(hoTen != null ? hoTen.trim() : null);
-        nv.setCccd(cccd != null ? cccd.trim() : null);
-        nv.setEmail(email != null ? email.trim() : null);
-        nv.setSoDienThoai(soDienThoai != null ? soDienThoai.trim() : null);
-        nv.setDiaChi(diaChi != null ? diaChi.trim() : null);
-        nv.setUsername(username != null ? username.trim() : null);
-        nv.setMatKhau(matKhau);
         nv.setVaiTro(vaiTro);
         nv.setTrangThai(trangThai.isEmpty() ? oldNv.getTrangThai() : trangThai);
 
@@ -216,31 +163,31 @@ public class NhanVienServlet extends HttpServlet {
     }
 
     private String validateNhanVien(NhanVien nv, Integer excludeId) {
-        if (nv.getHoTen().isEmpty() || nv.getHoTen().length() < 2 || nv.getHoTen().length() > 100) {
+        if (nv.getHoTen() == null || nv.getHoTen().isEmpty() || nv.getHoTen().length() < 2 || nv.getHoTen().length() > 100) {
             return "Họ tên phải từ 2 đến 100 ký tự!";
         }
-        if (!Pattern.matches("^\\d{12}$", nv.getCccd())) {
+        if (nv.getCccd() == null || !Pattern.matches("^\\d{12}$", nv.getCccd())) {
             return "CCCD bắt buộc phải gồm đúng 12 chữ số!";
         }
         if (nhanVienRepository.existsByCccd(nv.getCccd(), excludeId)) {
             return "Số CCCD [" + nv.getCccd() + "] đã tồn tại trên hệ thống!";
         }
-        if (!Pattern.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$", nv.getEmail())) {
+        if (nv.getEmail() == null || !Pattern.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$", nv.getEmail())) {
             return "Email không đúng định dạng hợp lệ!";
         }
         if (nhanVienRepository.existsByEmail(nv.getEmail(), excludeId)) {
             return "Email [" + nv.getEmail() + "] đã được tài khoản khác sử dụng!";
         }
-        if (!Pattern.matches("^0\\d{9}$", nv.getSoDienThoai())) {
+        if (nv.getSoDienThoai() == null || !Pattern.matches("^0\\d{9}$", nv.getSoDienThoai())) {
             return "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0!";
         }
-        if (!Pattern.matches("^[a-zA-Z0-9_]{3,50}$", nv.getUsername())) {
+        if (nv.getUsername() == null || !Pattern.matches("^[a-zA-Z0-9_]{3,50}$", nv.getUsername())) {
             return "Username phải từ 3-50 ký tự, chỉ gồm chữ, số và dấu gạch dưới (_), không chứa khoảng trắng!";
         }
         if (nhanVienRepository.existsByUsername(nv.getUsername(), excludeId)) {
             return "Username [" + nv.getUsername() + "] đã tồn tại! Vui lòng chọn tên đăng nhập khác.";
         }
-        if (nv.getMatKhau().length() < 6) {
+        if (nv.getMatKhau() == null || nv.getMatKhau().length() < 6) {
             return "Mật khẩu phải có ít nhất 6 ký tự!";
         }
         return null;

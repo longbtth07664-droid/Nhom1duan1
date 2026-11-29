@@ -143,6 +143,7 @@
     </div>
 </div>
 
-<script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=4"></script>
+<script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=14"></script>
+<script src="${pageContext.request.contextPath}/assets/js/theloai.js?v=1"></script>
 </body>
 </html>
