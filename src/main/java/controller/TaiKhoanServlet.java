@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import repository.TaiKhoanRepository;
 
 import java.io.IOException;
+import java.util.List;
 
 @WebServlet(name = "TaiKhoanServlet", value = {
         "/tai-khoan/view",
@@ -35,7 +36,16 @@ public class TaiKhoanServlet extends HttpServlet {
     }
 
     private void view(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        req.setAttribute("listTaiKhoan", taiKhoanRepository.getAll());
+        String keyword = req.getParameter("keyword");
+        String vaiTro = req.getParameter("vaiTro");
+        String trangThai = req.getParameter("trangThai");
+
+        List<TaiKhoan> list = taiKhoanRepository.search(keyword, vaiTro, trangThai);
+
+        req.setAttribute("listTaiKhoan", list);
+        req.setAttribute("keyword", keyword != null ? keyword.trim() : "");
+        req.setAttribute("vaiTroFilter", vaiTro != null ? vaiTro.trim() : "");
+        req.setAttribute("trangThaiFilter", trangThai != null ? trangThai.trim() : "");
         req.getRequestDispatcher("/tai-khoan/view.jsp").forward(req, resp);
     }
 
