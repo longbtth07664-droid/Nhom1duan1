@@ -78,60 +78,94 @@ public class NhanVienRepository {
         }
     }
 
-    // Kiểm tra trùng Username (trừ id hiện tại nếu đang sửa)
-    public boolean existsByUsername(String username, Integer excludeId) {
-        if (username == null || username.trim().isEmpty()) return false;
-        try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            String hql = "SELECT COUNT(n) FROM NhanVien n WHERE LOWER(n.username) = :val";
-            if (excludeId != null) hql += " AND n.id <> :id";
-            var q = session.createQuery(hql, Long.class).setParameter("val", username.trim().toLowerCase());
-            if (excludeId != null) q.setParameter("id", excludeId);
-            Long c = q.uniqueResult();
-            return c != null && c > 0;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
 
-    public boolean existsByCccd(String cccd, Integer excludeId) {
-        if (cccd == null || cccd.trim().isEmpty()) return false;
-        try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            String hql = "SELECT COUNT(n) FROM NhanVien n WHERE n.cccd = :val";
-            if (excludeId != null) hql += " AND n.id <> :id";
-            var q = session.createQuery(hql, Long.class).setParameter("val", cccd.trim());
-            if (excludeId != null) q.setParameter("id", excludeId);
-            Long c = q.uniqueResult();
-            return c != null && c > 0;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
+    public String validateFormat(String cccd, String email, String soDienThoai, String diaChi) {
+        String c = cccd != null ? cccd.trim() : "";
+        String e = email != null ? email.trim() : "";
+        String s = soDienThoai != null ? soDienThoai.trim() : "";
+        String d = diaChi != null ? diaChi.trim() : "";
 
-    public boolean existsByEmail(String email, Integer excludeId) {
-        if (email == null || email.trim().isEmpty()) return false;
-        try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            String hql = "SELECT COUNT(n) FROM NhanVien n WHERE LOWER(n.email) = :val";
-            if (excludeId != null) hql += " AND n.id <> :id";
-            var q = session.createQuery(hql, Long.class).setParameter("val", email.trim().toLowerCase());
-            if (excludeId != null) q.setParameter("id", excludeId);
-            Long c = q.uniqueResult();
-            return c != null && c > 0;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
+        // 1. Bắt buộc nhập CCCD và kiểm tra định dạng
+        if (c.isEmpty()) {
+            return "Vui lòng nhập CCCD!";
         }
-    }
+        if (!c.matches("0\\d{11}")) {
+            return "CCCD chỉ được chứa chữ số, gồm 12 số và bắt đầu bằng 0!";
+        }
 
-    public String validateFormat(String cccd, String email, String soDienThoai) {
-        String c = cccd == null ? "" : cccd.trim();
-        String e = email == null ? "" : email.trim();
-        String s = soDienThoai == null ? "" : soDienThoai.trim();
-        if (!c.matches("0\\d{11}")) return "CCCD chỉ được chứa 12 chữ số và bắt đầu bằng 0!";
-        if (!s.matches("0\\d{9,10}")) return "Số điện thoại phải gồm 10-11 số và bắt đầu bằng 0!";
-        if (!e.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) return "Email không đúng định dạng!";
+        // 2. Bắt buộc nhập Email và kiểm tra định dạng
+        if (e.isEmpty()) {
+            return "Vui lòng nhập Email!";
+        }
+        if (!e.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+            return "Email không đúng định dạng (ví dụ: ten@gmail.com)!";
+        }
+
+        // 3. Bắt buộc nhập Số điện thoại và kiểm tra định dạng
+        if (s.isEmpty()) {
+            return "Vui lòng nhập Số điện thoại!";
+        }
+        if (!s.matches("0\\d{9,10}")) {
+            return "Số điện thoại chỉ được chứa chữ số (10 - 11 số, bắt đầu bằng 0)!";
+        }
+
+        // 4. Bắt buộc nhập Địa chỉ
+        if (d.isEmpty()) {
+            return "Vui lòng nhập Địa chỉ!";
+        }
+
         return null;
+    }
+
+    // Tìm kiếm theo từ khóa (Mã TK, Họ tên, Username, SĐT) và lọc theo Vai trò, Trạng thái
+    public List<NhanVien> search(String keyword, String vaiTro, String trangThai) {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            StringBuilder hql = new StringBuilder("FROM NhanVien nv WHERE 1=1");
+
+            String kw = (keyword != null) ? keyword.trim() : "";
+            String vt = (vaiTro != null) ? vaiTro.trim() : "";
+            String tt = (trangThai != null) ? trangThai.trim() : "";
+
+            if (!kw.isEmpty()) {
+                hql.append(" AND (LOWER(nv.hoTen) LIKE :kw OR LOWER(nv.username) LIKE :kw OR nv.soDienThoai LIKE :kw");
+                if (kw.matches("\\d+")) {
+                    hql.append(" OR nv.id = :idExact");
+                }
+                hql.append(")");
+            }
+
+            if (!vt.isEmpty()) {
+                hql.append(" AND nv.vaiTro = :vaiTro");
+            }
+
+            if (!tt.isEmpty()) {
+                hql.append(" AND nv.trangThai = :trangThai");
+            }
+
+            hql.append(" ORDER BY nv.id DESC");
+
+            var query = session.createQuery(hql.toString(), NhanVien.class);
+
+            if (!kw.isEmpty()) {
+                query.setParameter("kw", "%" + kw.toLowerCase() + "%");
+                if (kw.matches("\\d+")) {
+                    query.setParameter("idExact", Integer.valueOf(kw));
+                }
+            }
+
+            if (!vt.isEmpty()) {
+                query.setParameter("vaiTro", vt);
+            }
+
+            if (!tt.isEmpty()) {
+                query.setParameter("trangThai", tt);
+            }
+
+            return query.list();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
     }
 
     public static void main(String[] args) {
