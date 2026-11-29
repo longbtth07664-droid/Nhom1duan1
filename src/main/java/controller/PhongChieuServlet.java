@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import repository.DinhDangRepository;
+import repository.GheRepository;
 import repository.LoaiPhongRepository;
 import repository.PhongChieuRepository;
 
@@ -16,6 +17,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 @WebServlet(name = "PhongChieuServlet", urlPatterns = {
         "/phong-chieu/view",
@@ -32,6 +34,7 @@ public class PhongChieuServlet extends HttpServlet {
     private final PhongChieuRepository repo = new PhongChieuRepository();
     private final LoaiPhongRepository loaiPhongRepo = new LoaiPhongRepository();
     private final DinhDangRepository dinhDangRepo = new DinhDangRepository();
+    private final GheRepository gheRepo = new GheRepository();
 
     private static final String VIEW = "/Phong-Chieu/view.jsp";
     private static final String VIEW_UPDATE = "/Phong-Chieu/view-update.jsp";
@@ -79,6 +82,7 @@ public class PhongChieuServlet extends HttpServlet {
             }
 
             request.setAttribute("pc", pc);
+            request.setAttribute("minSeats", gheRepo.countTotalChoNgoiByPhong(pc.getMaPhong()));
             List<DinhDang> phongDD = dinhDangRepo.getByPhong(pc.getMaPhong());
             List<Integer> selectedDDIds = new ArrayList<>();
             for (DinhDang d : phongDD) selectedDDIds.add(d.getMaDinhDang());
@@ -261,6 +265,15 @@ public class PhongChieuServlet extends HttpServlet {
             error = "Tên phòng chiếu [" + tenPhong + "] đã tồn tại!";
         }
 
+        // Kiểm tra không cho phép giảm sức chứa nhỏ hơn tổng số chỗ ngồi hiện có của phòng
+        if (error == null) {
+            int currentSeatsCount = gheRepo.countTotalChoNgoiByPhong(maPhong);
+            if (sucChua < currentSeatsCount) {
+                error = "Không thể giảm sức chứa xuống " + sucChua + " chỗ vì phòng hiện đang có " 
+                        + currentSeatsCount + " chỗ ngồi (ghế)! Vui lòng xóa bớt ghế trước khi giảm sức chứa.";
+            }
+        }
+
         PhongChieu pc = new PhongChieu(maPhong, tenPhong, loaiPhong, sucChua);
 
         if (error != null) {
@@ -309,7 +322,15 @@ public class PhongChieuServlet extends HttpServlet {
                 ? allList.subList(startIndex, endIndex)
                 : Collections.emptyList();
 
+        Map<Integer, Integer> mapSeatCount = new java.util.HashMap<>();
+        for (PhongChieu p : pagedList) {
+            if (p.getMaPhong() != null) {
+                mapSeatCount.put(p.getMaPhong(), gheRepo.countTotalChoNgoiByPhong(p.getMaPhong()));
+            }
+        }
+
         request.setAttribute("listPhongChieu", pagedList);
+        request.setAttribute("mapSeatCount", mapSeatCount);
         request.setAttribute("currentPage", page);
         request.setAttribute("totalPages", totalPages);
         request.setAttribute("totalItems", totalItems);

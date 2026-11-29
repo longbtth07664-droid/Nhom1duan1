@@ -90,6 +90,16 @@ public class GheRepository {
         return existsSeat((Object) maPhong, hangGhe, soGhe, excludeMaGhe);
     }
 
+    // Đếm tổng số chỗ ngồi thực tế hiện có trong phòng (ghế đôi tính là 2 chỗ)
+    public int countTotalChoNgoiByPhong(Object maPhong) {
+        List<Ghe> list = getAllByPhong(maPhong);
+        int total = 0;
+        for (Ghe g : list) {
+            total += g.isGheDoi() ? 2 : 1;
+        }
+        return total;
+    }
+
     // Kiểm tra ghế đã được đặt vé chưa để ngăn xóa khi còn dữ liệu liên quan.
     public boolean isGheBooked(Integer maGhe) {
         if (maGhe == null) return false;
