@@ -7,74 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Danh sách phim - Rạp Chiếu Phim CINEMAX</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/cinema-theme.css?v=12">
-    <style>
-        .pagination-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 16px 24px;
-            border-top: 1px solid #f1f5f9;
-            background: #ffffff;
-            border-radius: 0 0 16px 16px;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-top: 16px;
-        }
-        .pagination-info {
-            font-size: 13px;
-            color: #64748b;
-            font-weight: 500;
-        }
-        .pagination-info strong {
-            color: #1e293b;
-            font-weight: 700;
-        }
-        .pagination-btns {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            margin-left: auto; /* Căn toàn bộ cụm nút sang góc phải */
-        }
-        .pg-btn {
-            min-width: 36px;
-            height: 36px;
-            padding: 0 10px;
-            border-radius: 10px;
-            border: 1px solid #e2e8f0;
-            background: #ffffff;
-            color: #334155;
-            font-size: 14px;
-            font-weight: 600;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            text-decoration: none;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            user-select: none;
-            box-sizing: border-box;
-        }
-        .pg-btn:hover:not(.disabled):not(.active) {
-            border-color: #ff385c;
-            color: #ff385c;
-            background: #fff1f2;
-        }
-        .pg-btn.active {
-            background: #ff385c !important;
-            border-color: #ff385c !important;
-            color: #ffffff !important;
-            font-weight: 700;
-            box-shadow: 0 4px 10px rgba(255, 56, 92, 0.4);
-            cursor: default;
-        }
-        .pg-btn.disabled {
-            opacity: 0.35;
-            cursor: not-allowed;
-            background: #ffffff;
-            border-color: #f1f5f9;
-            color: #94a3b8;
-        }
-    </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/phim.css?v=1">
 </head>
 <body>
 <div class="app-shell">
@@ -186,17 +119,17 @@
                                         <c:otherwise>Chưa gán thể loại</c:otherwise>
                                     </c:choose>
                                 </div>
-                                <div class="movie-formats" style="margin-top: 4px; display: flex; gap: 4px; flex-wrap: wrap;">
+                                <div class="movie-formats">
                                     <c:choose>
                                         <c:when test="${not empty item.tenDinhDangsStr}">
                                             <c:forEach items="${item.dinhDangs}" var="dd">
-                                                <span style="display:inline-block; font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; background:#e0e7ff; color:#4338ca;">
+                                                <span class="format-badge">
                                                     <c:out value="${dd.tenDinhDang}"/>
                                                 </span>
                                             </c:forEach>
                                         </c:when>
                                         <c:otherwise>
-                                            <span style="font-size:11px; color:#94a3b8; font-style:italic;">Chưa gán định dạng</span>
+                                            <span class="format-empty">Chưa gán định dạng</span>
                                         </c:otherwise>
                                     </c:choose>
                                 </div>
@@ -674,6 +607,7 @@
     </div>
 </div>
 
-<script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=9"></script>
+<script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=14"></script>
+<script src="${pageContext.request.contextPath}/assets/js/phim.js?v=1"></script>
 </body>
 </html>
