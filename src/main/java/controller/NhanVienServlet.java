@@ -68,7 +68,6 @@ public class NhanVienServlet extends HttpServlet {
     }
 
     private void add(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-<<<<<<< HEAD
         String hoTen = trim(req.getParameter("hoTen"));
         String cccd = trim(req.getParameter("cccd"));
         String email = trim(req.getParameter("email"));
@@ -80,7 +79,6 @@ public class NhanVienServlet extends HttpServlet {
         // Ép cứng vai trò là NhanVien và trạng thái mặc định là Đang làm việc khi thêm mới
         String vaiTro = "NhanVien";
         String trangThai = "Đang làm việc";
-=======
         String hoTen = req.getParameter("hoTen");
         String cccd = req.getParameter("cccd");
         String email = req.getParameter("email");
@@ -106,7 +104,6 @@ public class NhanVienServlet extends HttpServlet {
             req.getRequestDispatcher("/nhan-vien/view.jsp").forward(req, resp);
             return;
         }
->>>>>>> 661c874476db0d612f6d08731274b9491b727c4a
 
         NhanVien nv = new NhanVien();
         nv.setHoTen(hoTen != null ? hoTen.trim() : null);
@@ -180,7 +177,6 @@ public class NhanVienServlet extends HttpServlet {
 
         NhanVien nv = new NhanVien();
         nv.setId(id);
-<<<<<<< HEAD
         nv.setHoTen(hoTen);
         nv.setCccd(cccd);
         nv.setEmail(email);
@@ -188,7 +184,6 @@ public class NhanVienServlet extends HttpServlet {
         nv.setDiaChi(diaChi);
         nv.setUsername(username);
         nv.setMatKhau(matKhau.isEmpty() ? oldNv.getMatKhau() : matKhau);
-=======
         nv.setHoTen(hoTen != null ? hoTen.trim() : null);
         nv.setCccd(cccd != null ? cccd.trim() : null);
         nv.setEmail(email != null ? email.trim() : null);
@@ -196,7 +191,6 @@ public class NhanVienServlet extends HttpServlet {
         nv.setDiaChi(diaChi != null ? diaChi.trim() : null);
         nv.setUsername(username != null ? username.trim() : null);
         nv.setMatKhau(matKhau);
->>>>>>> 661c874476db0d612f6d08731274b9491b727c4a
         nv.setVaiTro(vaiTro);
         nv.setTrangThai(trangThai.isEmpty() ? oldNv.getTrangThai() : trangThai);
 
