@@ -23,7 +23,7 @@ import java.util.Set;
         "/phim/view",
         "/phim/add",
         "/phim/update"
-}) //
+})
 public class PhimServlet extends HttpServlet {
 
     private final PhimRepository phimRepo = new PhimRepository();
@@ -78,7 +78,7 @@ public class PhimServlet extends HttpServlet {
         if (totalPages <= 0) totalPages = 1;
 
         // Giới hạn số trang hợp lệ từ 1 đến totalPages
-        if (page < 1) page = 1;
+        if (page < 1) page =1 ;
         if (page > totalPages) page = totalPages;
 
         // 4. Lấy danh sách phim của đúng trang hiện tại (tối đa 8 phim)
