@@ -112,8 +112,14 @@
                         </div>
                         <div class="form-group">
                             <label for="sucChua">Sức chứa</label>
-                            <input type="number" id="sucChua" name="sucChua" class="form-control" min="1"
+                            <input type="number" id="sucChua" name="sucChua" class="form-control"
+                                   min="${minSeats != null && minSeats > 0 ? minSeats : 1}"
                                    value="${pc.sucChua}">
+                            <c:if test="${minSeats != null && minSeats > 0}">
+                                <small style="color:#e11d48; font-size:12px; margin-top:4px; display:block;">
+                                    Phòng hiện đã có ${minSeats} chỗ ngồi. Sức chứa không được nhỏ hơn ${minSeats}.
+                                </small>
+                            </c:if>
                         </div>
                         <div class="form-group" style="grid-column: 1 / -1;">
                             <label>Định dạng trình chiếu hỗ trợ</label>

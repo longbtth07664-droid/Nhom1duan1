@@ -1,17 +1,14 @@
 package controller;
 
 import entity.NhanVien;
-import entity.TaiKhoan;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import repository.NhanVienRepository;
 
 import java.io.IOException;
-import java.util.regex.Pattern;
 
 @WebServlet(name = "NhanVienServlet", value = {
         "/nhan-vien/view",
@@ -36,7 +33,23 @@ public class NhanVienServlet extends HttpServlet {
     }
 
     private void view(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        req.setAttribute("listNhanVien", nhanVienRepository.getAll());
+        String keyword = req.getParameter("keyword");
+        String vaiTro = req.getParameter("vaiTro");
+        String trangThai = req.getParameter("trangThai");
+
+        boolean hasKeyword = keyword != null && !keyword.trim().isEmpty();
+        boolean hasVaiTro = vaiTro != null && !vaiTro.trim().isEmpty();
+        boolean hasTrangThai = trangThai != null && !trangThai.trim().isEmpty();
+
+        if (hasKeyword || hasVaiTro || hasTrangThai) {
+            req.setAttribute("listNhanVien", nhanVienRepository.search(keyword, vaiTro, trangThai));
+        } else {
+            req.setAttribute("listNhanVien", nhanVienRepository.getAll());
+        }
+
+        req.setAttribute("keyword", keyword != null ? keyword.trim() : "");
+        req.setAttribute("vaiTroFilter", vaiTro != null ? vaiTro.trim() : "");
+        req.setAttribute("trangThaiFilter", trangThai != null ? trangThai.trim() : "");
         req.getRequestDispatcher("/nhan-vien/view.jsp").forward(req, resp);
     }
 
@@ -68,16 +81,31 @@ public class NhanVienServlet extends HttpServlet {
     }
 
     private void add(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String hoTen = trim(req.getParameter("hoTen"));
-        String cccd = trim(req.getParameter("cccd"));
-        String email = trim(req.getParameter("email"));
-        String soDienThoai = trim(req.getParameter("soDienThoai"));
-        String diaChi = trim(req.getParameter("diaChi"));
-        String username = trim(req.getParameter("username"));
-        String matKhau = trim(req.getParameter("matKhau"));
+        String hoTen = req.getParameter("hoTen");
+        String cccd = req.getParameter("cccd");
+        String email = req.getParameter("email");
+        String soDienThoai = req.getParameter("soDienThoai");
+        String diaChi = req.getParameter("diaChi");
+        String username = req.getParameter("username");
+        String matKhau = req.getParameter("matKhau");
 
         String vaiTro = "NhanVien";
         String trangThai = "Đang làm việc";
+
+        String error = nhanVienRepository.validateFormat(cccd, email, soDienThoai, diaChi);
+        if (error != null) {
+            req.setAttribute("errorMessage", error);
+            req.setAttribute("openAddModal", true);
+            req.setAttribute("oldHoTen", hoTen);
+            req.setAttribute("oldCccd", cccd);
+            req.setAttribute("oldEmail", email);
+            req.setAttribute("oldSoDienThoai", soDienThoai);
+            req.setAttribute("oldDiaChi", diaChi);
+            req.setAttribute("oldUsername", username);
+            req.setAttribute("listNhanVien", nhanVienRepository.getAll());
+            req.getRequestDispatcher("/nhan-vien/view.jsp").forward(req, resp);
+            return;
+        }
 
         NhanVien nv = new NhanVien();
         nv.setHoTen(hoTen != null ? hoTen.trim() : null);
@@ -90,110 +118,63 @@ public class NhanVienServlet extends HttpServlet {
         nv.setVaiTro(vaiTro);
         nv.setTrangThai(trangThai);
 
-        String error = validateNhanVien(nv, null);
-        if (error != null) {
-            req.setAttribute("addError", error);
-            req.setAttribute("formNv", nv);
-            req.setAttribute("openAddModal", true);
-            req.setAttribute("listNhanVien", nhanVienRepository.getAll());
-            req.getRequestDispatcher("/nhan-vien/view.jsp").forward(req, resp);
-            return;
-        }
-
         nhanVienRepository.add(nv);
-        resp.sendRedirect(req.getContextPath() + "/nhan-vien/view?msg=add_ok");
+        resp.sendRedirect(req.getContextPath() + "/nhan-vien/view");
     }
 
     private void update(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Integer id = Integer.valueOf(req.getParameter("id"));
-        NhanVien oldNv = nhanVienRepository.getOne(id);
-        if (oldNv == null) {
+        NhanVien existingNv = nhanVienRepository.getOne(id);
+        if (existingNv == null) {
             resp.sendRedirect(req.getContextPath() + "/nhan-vien/view");
             return;
         }
 
-        String hoTen = trim(req.getParameter("hoTen"));
-        String cccd = trim(req.getParameter("cccd"));
-        String email = trim(req.getParameter("email"));
-        String soDienThoai = trim(req.getParameter("soDienThoai"));
-        String diaChi = trim(req.getParameter("diaChi"));
-        String username = trim(req.getParameter("username"));
-        String matKhau = trim(req.getParameter("matKhau"));
-        String trangThai = trim(req.getParameter("trangThai"));
+        String hoTen = req.getParameter("hoTen");
+        String cccd = req.getParameter("cccd");
+        String email = req.getParameter("email");
+        String soDienThoai = req.getParameter("soDienThoai");
+        String diaChi = req.getParameter("diaChi");
+        String username = req.getParameter("username");
+        String matKhau = req.getParameter("matKhau");
+        String trangThai = req.getParameter("trangThai");
 
-        // Nghiệp vụ: KHÔNG cho phép tự ý đổi Vai Trò tại màn hình Sửa thông tin nhân viên
-        String vaiTro = oldNv.getVaiTro();
+        // Giữ nguyên vai trò hiện tại trong DB, không cho phép đổi ở form sửa
+        String vaiTro = existingNv.getVaiTro();
+        boolean isQuanLy = "QuanLy".equalsIgnoreCase(vaiTro) || "Quản lý".equalsIgnoreCase(vaiTro);
 
-        // Nghiệp vụ: Không cho phép tự chuyển tài khoản đang đăng nhập sang trạng thái Nghỉ việc
-        HttpSession session = req.getSession(false);
-        TaiKhoan currentUser = (session != null && session.getAttribute("currentUser") instanceof TaiKhoan)
-                ? (TaiKhoan) session.getAttribute("currentUser") : null;
+        if (isQuanLy && "Nghỉ việc".equals(trangThai)) {
+            NhanVien nvForm = new NhanVien();
+            nvForm.setId(id);
+            nvForm.setHoTen(hoTen);
+            nvForm.setCccd(cccd);
+            nvForm.setEmail(email);
+            nvForm.setSoDienThoai(soDienThoai);
+            nvForm.setDiaChi(diaChi);
+            nvForm.setUsername(username);
+            nvForm.setMatKhau(matKhau);
+            nvForm.setVaiTro(vaiTro);
+            nvForm.setTrangThai("Đang làm việc");
 
-        NhanVien nv = new NhanVien();
-        nv.setId(id);
-        nv.setHoTen(hoTen);
-        nv.setCccd(cccd);
-        nv.setEmail(email);
-        nv.setSoDienThoai(soDienThoai);
-        nv.setDiaChi(diaChi);
-        nv.setUsername(username);
-        nv.setMatKhau(matKhau.isEmpty() ? oldNv.getMatKhau() : matKhau);
-        nv.setVaiTro(vaiTro);
-        nv.setTrangThai(trangThai.isEmpty() ? oldNv.getTrangThai() : trangThai);
-
-        String error = null;
-        if (currentUser != null && currentUser.getMaTK() != null && currentUser.getMaTK().equals(id)) {
-            if (!"Đang làm việc".equalsIgnoreCase(nv.getTrangThai()) && !"Hoạt động".equalsIgnoreCase(nv.getTrangThai())) {
-                error = "Không thể tự chuyển trạng thái Nghỉ việc cho chính tài khoản đang đăng nhập!";
-            }
-        }
-        if (error == null) {
-            error = validateNhanVien(nv, id);
-        }
-
-        if (error != null) {
-            req.setAttribute("error", error);
-            req.setAttribute("nv", nv);
+            req.setAttribute("nv", nvForm);
+            req.setAttribute("errorMessage", "Không thể chuyển tài khoản Quản lý sang trạng thái Nghỉ việc!");
             req.getRequestDispatcher("/nhan-vien/view-update.jsp").forward(req, resp);
             return;
         }
 
+        NhanVien nv = new NhanVien();
+        nv.setId(id);
+        nv.setHoTen(hoTen != null ? hoTen.trim() : null);
+        nv.setCccd(cccd != null ? cccd.trim() : null);
+        nv.setEmail(email != null ? email.trim() : null);
+        nv.setSoDienThoai(soDienThoai != null ? soDienThoai.trim() : null);
+        nv.setDiaChi(diaChi != null ? diaChi.trim() : null);
+        nv.setUsername(username != null ? username.trim() : null);
+        nv.setMatKhau(matKhau);
+        nv.setVaiTro(vaiTro);
+        nv.setTrangThai(isQuanLy ? "Đang làm việc" : trangThai);
+
         nhanVienRepository.update(nv);
-        resp.sendRedirect(req.getContextPath() + "/nhan-vien/view?msg=update_ok");
-    }
-
-    private String validateNhanVien(NhanVien nv, Integer excludeId) {
-        if (nv.getHoTen() == null || nv.getHoTen().isEmpty() || nv.getHoTen().length() < 2 || nv.getHoTen().length() > 100) {
-            return "Họ tên phải từ 2 đến 100 ký tự!";
-        }
-        if (nv.getCccd() == null || !Pattern.matches("^\\d{12}$", nv.getCccd())) {
-            return "CCCD bắt buộc phải gồm đúng 12 chữ số!";
-        }
-        if (nhanVienRepository.existsByCccd(nv.getCccd(), excludeId)) {
-            return "Số CCCD [" + nv.getCccd() + "] đã tồn tại trên hệ thống!";
-        }
-        if (nv.getEmail() == null || !Pattern.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$", nv.getEmail())) {
-            return "Email không đúng định dạng hợp lệ!";
-        }
-        if (nhanVienRepository.existsByEmail(nv.getEmail(), excludeId)) {
-            return "Email [" + nv.getEmail() + "] đã được tài khoản khác sử dụng!";
-        }
-        if (nv.getSoDienThoai() == null || !Pattern.matches("^0\\d{9}$", nv.getSoDienThoai())) {
-            return "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0!";
-        }
-        if (nv.getUsername() == null || !Pattern.matches("^[a-zA-Z0-9_]{3,50}$", nv.getUsername())) {
-            return "Username phải từ 3-50 ký tự, chỉ gồm chữ, số và dấu gạch dưới (_), không chứa khoảng trắng!";
-        }
-        if (nhanVienRepository.existsByUsername(nv.getUsername(), excludeId)) {
-            return "Username [" + nv.getUsername() + "] đã tồn tại! Vui lòng chọn tên đăng nhập khác.";
-        }
-        if (nv.getMatKhau() == null || nv.getMatKhau().length() < 6) {
-            return "Mật khẩu phải có ít nhất 6 ký tự!";
-        }
-        return null;
-    }
-
-    private String trim(String s) {
-        return s == null ? "" : s.trim();
+        resp.sendRedirect(req.getContextPath() + "/nhan-vien/view");
     }
 }

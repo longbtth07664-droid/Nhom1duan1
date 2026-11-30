@@ -52,7 +52,6 @@ public class SuatChieuServlet extends HttpServlet {
                 if (i > 0) sb.append(",");
                 sb.append("{\"maDinhDang\":").append(dd.getMaDinhDang())
                   .append(",\"tenDinhDang\":\"").append(dd.getTenDinhDang() != null ? dd.getTenDinhDang().replace("\"", "\\\"") : "").append("\"")
-                  .append(",\"phuThu\":").append(dd.getPhuThu() != null ? dd.getPhuThu() : 0)
                   .append("}");
             }
             sb.append("]");

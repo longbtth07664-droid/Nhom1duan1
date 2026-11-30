@@ -36,6 +36,43 @@
         </header>
 
         <main class="content-area">
+            <div class="card" style="margin-bottom: 18px;">
+                <div style="margin-bottom: 14px;">
+                    <div class="card-title">Bộ lọc &amp; Tìm kiếm tài khoản</div>
+                    <div class="card-subtitle">Tìm kiếm theo mã TK, họ tên, username, email, SĐT hoặc lọc theo vai trò / trạng thái</div>
+                </div>
+
+                <form action="${pageContext.request.contextPath}/tai-khoan/view" method="get"
+                      style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+                    <input type="text"
+                           name="keyword"
+                           class="form-control"
+                           style="flex: 1 1 250px; min-width: 210px;"
+                           placeholder="Nhập mã TK, họ tên, username, email, SĐT..."
+                           value="<c:out value='${keyword}'/>">
+
+                    <select name="vaiTro"
+                            class="form-control"
+                            style="flex: 0 1 190px; min-width: 165px; background: var(--bg-card, #fff);">
+                        <option value="">-- Tất cả vai trò --</option>
+                        <option value="NhanVien" ${vaiTroFilter == 'NhanVien' ? 'selected' : ''}>Nhân viên</option>
+                        <option value="QuanLy" ${vaiTroFilter == 'QuanLy' ? 'selected' : ''}>Quản lý</option>
+                    </select>
+
+                    <select name="trangThai"
+                            class="form-control"
+                            style="flex: 0 1 190px; min-width: 165px; background: var(--bg-card, #fff);">
+                        <option value="">-- Tất cả trạng thái --</option>
+                        <option value="Đang làm việc" ${trangThaiFilter == 'Đang làm việc' ? 'selected' : ''}>Đang làm việc</option>
+                        <option value="Nghỉ việc" ${trangThaiFilter == 'Nghỉ việc' ? 'selected' : ''}>Nghỉ việc</option>
+                    </select>
+
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <button type="submit" class="btn btn-pink">Tìm kiếm</button>
+                        <a href="${pageContext.request.contextPath}/tai-khoan/view" class="btn btn-ghost">Làm mới</a>
+                    </div>
+                </form>
+            </div>
             <div class="card">
                 <div class="card-header">
                     <div>

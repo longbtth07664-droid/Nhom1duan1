@@ -100,4 +100,53 @@ public class TaiKhoanRepository {
             return false;
         }
     }
+    public List<TaiKhoan> search(String keyword, String vaiTro, String trangThai) {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            StringBuilder hql = new StringBuilder("FROM TaiKhoan tk WHERE 1=1");
+
+            String kw = (keyword != null) ? keyword.trim() : "";
+            String vt = (vaiTro != null) ? vaiTro.trim() : "";
+            String tt = (trangThai != null) ? trangThai.trim() : "";
+
+            if (!kw.isEmpty()) {
+                hql.append(" AND (LOWER(tk.hoTen) LIKE :kw OR LOWER(tk.username) LIKE :kw OR LOWER(tk.email) LIKE :kw OR tk.soDienThoai LIKE :kw");
+                if (kw.matches("\\d+")) {
+                    hql.append(" OR tk.maTK = :idExact");
+                }
+                hql.append(")");
+            }
+
+            if (!vt.isEmpty()) {
+                hql.append(" AND tk.vaiTro = :vaiTro");
+            }
+
+            if (!tt.isEmpty()) {
+                hql.append(" AND tk.trangThai = :trangThai");
+            }
+
+            hql.append(" ORDER BY tk.maTK DESC");
+
+            var query = session.createQuery(hql.toString(), TaiKhoan.class);
+
+            if (!kw.isEmpty()) {
+                query.setParameter("kw", "%" + kw.toLowerCase() + "%");
+                if (kw.matches("\\d+")) {
+                    query.setParameter("idExact", Integer.valueOf(kw));
+                }
+            }
+
+            if (!vt.isEmpty()) {
+                query.setParameter("vaiTro", vt);
+            }
+
+            if (!tt.isEmpty()) {
+                query.setParameter("trangThai", tt);
+            }
+
+            return query.list();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
 }

@@ -75,7 +75,7 @@
                     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                         <a href="${pageContext.request.contextPath}/quan-ly-san-pham" class="btn btn-outline">Quản lí sản phẩm</a>
                         <button type="button" class="btn btn-pink" onclick="openModal('addComboModal')">+ Thêm combo</button>
-                        <span class="badge-pink">${dsCombo.size()} combo</span>
+                        <span class="badge-pink">${totalItems} combo</span>
                     </div>
                 </div>
 
@@ -112,7 +112,7 @@
                         <tbody>
                         <c:forEach items="${dsCombo}" var="cb" varStatus="st">
                             <tr>
-                                <td>${st.index + 1}</td>
+                                <td>${startIndex + st.index + 1}</td>
                                 <td>
                                     <c:set var="imgName" value="${not empty cb.hinhAnh ? cb.hinhAnh : cb.maCombo.toString().concat('.jpg')}"/>
                                     <c:url var="anhCombo" value="/anh-danh-muc"><c:param name="loai" value="combo"/><c:param name="ten" value="${imgName}"/></c:url>
@@ -164,6 +164,7 @@
                         </tbody>
                     </table>
                 </div>
+                <%@ include file="/WEB-INF/phan-trang-danh-muc.jspf" %>
             </div>
         </main>
     </div>
