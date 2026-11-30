@@ -33,7 +33,23 @@ public class NhanVienServlet extends HttpServlet {
     }
 
     private void view(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        req.setAttribute("listNhanVien", nhanVienRepository.getAll());
+        String keyword = req.getParameter("keyword");
+        String vaiTro = req.getParameter("vaiTro");
+        String trangThai = req.getParameter("trangThai");
+
+        boolean hasKeyword = keyword != null && !keyword.trim().isEmpty();
+        boolean hasVaiTro = vaiTro != null && !vaiTro.trim().isEmpty();
+        boolean hasTrangThai = trangThai != null && !trangThai.trim().isEmpty();
+
+        if (hasKeyword || hasVaiTro || hasTrangThai) {
+            req.setAttribute("listNhanVien", nhanVienRepository.search(keyword, vaiTro, trangThai));
+        } else {
+            req.setAttribute("listNhanVien", nhanVienRepository.getAll());
+        }
+
+        req.setAttribute("keyword", keyword != null ? keyword.trim() : "");
+        req.setAttribute("vaiTroFilter", vaiTro != null ? vaiTro.trim() : "");
+        req.setAttribute("trangThaiFilter", trangThai != null ? trangThai.trim() : "");
         req.getRequestDispatcher("/nhan-vien/view.jsp").forward(req, resp);
     }
 
@@ -76,7 +92,7 @@ public class NhanVienServlet extends HttpServlet {
         String vaiTro = "NhanVien";
         String trangThai = "Đang làm việc";
 
-        String error = nhanVienRepository.validateFormat(cccd, email, soDienThoai);
+        String error = nhanVienRepository.validateFormat(cccd, email, soDienThoai, diaChi);
         if (error != null) {
             req.setAttribute("errorMessage", error);
             req.setAttribute("openAddModal", true);
@@ -108,6 +124,12 @@ public class NhanVienServlet extends HttpServlet {
 
     private void update(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Integer id = Integer.valueOf(req.getParameter("id"));
+        NhanVien existingNv = nhanVienRepository.getOne(id);
+        if (existingNv == null) {
+            resp.sendRedirect(req.getContextPath() + "/nhan-vien/view");
+            return;
+        }
+
         String hoTen = req.getParameter("hoTen");
         String cccd = req.getParameter("cccd");
         String email = req.getParameter("email");
@@ -115,11 +137,13 @@ public class NhanVienServlet extends HttpServlet {
         String diaChi = req.getParameter("diaChi");
         String username = req.getParameter("username");
         String matKhau = req.getParameter("matKhau");
-        String vaiTro = req.getParameter("vaiTro");
         String trangThai = req.getParameter("trangThai");
 
-        String error = nhanVienRepository.validateFormat(cccd, email, soDienThoai);
-        if (error != null) {
+        // Giữ nguyên vai trò hiện tại trong DB, không cho phép đổi ở form sửa
+        String vaiTro = existingNv.getVaiTro();
+        boolean isQuanLy = "QuanLy".equalsIgnoreCase(vaiTro) || "Quản lý".equalsIgnoreCase(vaiTro);
+
+        if (isQuanLy && "Nghỉ việc".equals(trangThai)) {
             NhanVien nvForm = new NhanVien();
             nvForm.setId(id);
             nvForm.setHoTen(hoTen);
@@ -130,10 +154,10 @@ public class NhanVienServlet extends HttpServlet {
             nvForm.setUsername(username);
             nvForm.setMatKhau(matKhau);
             nvForm.setVaiTro(vaiTro);
-            nvForm.setTrangThai(trangThai);
+            nvForm.setTrangThai("Đang làm việc");
 
             req.setAttribute("nv", nvForm);
-            req.setAttribute("errorMessage", error);
+            req.setAttribute("errorMessage", "Không thể chuyển tài khoản Quản lý sang trạng thái Nghỉ việc!");
             req.getRequestDispatcher("/nhan-vien/view-update.jsp").forward(req, resp);
             return;
         }
@@ -148,7 +172,7 @@ public class NhanVienServlet extends HttpServlet {
         nv.setUsername(username != null ? username.trim() : null);
         nv.setMatKhau(matKhau);
         nv.setVaiTro(vaiTro);
-        nv.setTrangThai(trangThai);
+        nv.setTrangThai(isQuanLy ? "Đang làm việc" : trangThai);
 
         nhanVienRepository.update(nv);
         resp.sendRedirect(req.getContextPath() + "/nhan-vien/view");

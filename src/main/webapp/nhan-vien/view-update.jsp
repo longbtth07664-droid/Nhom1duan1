@@ -36,26 +36,27 @@
             </div>
             <!-- Đã bổ sung trường CCCD -->
             <div class="mb-3">
-                <label class="form-label fw-bold">CCCD</label>
+                <label class="form-label fw-bold">CCCD <span class="text-danger">*</span></label>
                 <input type="text" name="cccd" class="form-control"
                        placeholder="0xxxxxxxxxxx"
                        value="${nv.cccd}"
                        pattern="0\d{11}"
-                       title="CCCD gồm 12 chữ số và bắt đầu bằng 0">
-            </div>
-            <!-- Đã bổ sung trường Email -->
-            <div class="mb-3">
-                <label class="form-label fw-bold">Email</label>
-                <input type="email" name="email" class="form-control" value="${nv.email}">
+                       title="CCCD gồm 12 chữ số và bắt đầu bằng 0" required>
             </div>
             <div class="mb-3">
-                <label class="form-label fw-bold">Số Điện Thoại</label>
-                <input type="text" name="soDienThoai" class="form-control" value="${nv.soDienThoai}">
+                <label class="form-label fw-bold">Email <span class="text-danger">*</span></label>
+                <input type="email" name="email" class="form-control" value="${nv.email}" required>
             </div>
-            <!-- Đã bổ sung trường Địa chỉ -->
             <div class="mb-3">
-                <label class="form-label fw-bold">Địa Chỉ</label>
-                <input type="text" name="diaChi" class="form-control" value="${nv.diaChi}">
+                <label class="form-label fw-bold">Số Điện Thoại <span class="text-danger">*</span></label>
+                <input type="text" name="soDienThoai" class="form-control"
+                       value="${nv.soDienThoai}"
+                       pattern="0\d{9,10}"
+                       title="SĐT gồm 10-11 chữ số, bắt đầu bằng 0" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Địa Chỉ <span class="text-danger">*</span></label>
+                <input type="text" name="diaChi" class="form-control" value="${nv.diaChi}" required>
             </div>
             <div class="mb-3">
                 <label class="form-label fw-bold">Username <span class="text-danger">*</span></label>
@@ -67,17 +68,34 @@
             </div>
             <div class="mb-3">
                 <label class="form-label fw-bold">Vai Trò</label>
-                <select name="vaiTro" class="form-select">
-                    <option value="NhanVien" ${nv.vaiTro == 'NhanVien' ? 'selected' : ''}>Nhân Viên</option>
-                    <option value="QuanLy" ${nv.vaiTro == 'QuanLy' ? 'selected' : ''}>Quản Lý</option>
-                </select>
+                <c:choose>
+                    <c:when test="${nv.vaiTro == 'QuanLy' || nv.vaiTro == 'Quản lý'}">
+                        <input type="text" class="form-control bg-light" value="Quản Lý" readonly>
+                    </c:when>
+                    <c:when test="${nv.vaiTro == 'NhanVien' || nv.vaiTro == 'Nhân viên'}">
+                        <input type="text" class="form-control bg-light" value="Nhân Viên" readonly>
+                    </c:when>
+                    <c:otherwise>
+                        <input type="text" class="form-control bg-light" value="${nv.vaiTro}" readonly>
+                    </c:otherwise>
+                </c:choose>
+                <input type="hidden" name="vaiTro" value="${nv.vaiTro}">
             </div>
             <div class="mb-3">
                 <label class="form-label fw-bold">Trạng Thái</label>
-                <select name="trangThai" class="form-select">
-                    <option value="Đang làm việc" ${nv.trangThai == 'Đang làm việc' ? 'selected' : ''}>Đang làm việc</option>
-                    <option value="Nghỉ việc" ${nv.trangThai == 'Nghỉ việc' ? 'selected' : ''}>Nghỉ việc</option>
-                </select>
+                <c:choose>
+                    <c:when test="${nv.vaiTro == 'QuanLy' || nv.vaiTro == 'Quản lý'}">
+                        <input type="text" class="form-control bg-light" value="Đang làm việc" readonly>
+                        <input type="hidden" name="trangThai" value="Đang làm việc">
+                        <div class="form-text text-muted">Tài khoản Quản lý không áp dụng trạng thái Nghỉ việc.</div>
+                    </c:when>
+                    <c:otherwise>
+                        <select name="trangThai" class="form-select">
+                            <option value="Đang làm việc" ${nv.trangThai == 'Đang làm việc' ? 'selected' : ''}>Đang làm việc</option>
+                            <option value="Nghỉ việc" ${nv.trangThai == 'Nghỉ việc' ? 'selected' : ''}>Nghỉ việc</option>
+                        </select>
+                    </c:otherwise>
+                </c:choose>
             </div>
 
             <div class="d-flex justify-content-end gap-2 mt-4">

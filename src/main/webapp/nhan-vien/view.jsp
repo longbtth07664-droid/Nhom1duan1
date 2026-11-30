@@ -62,6 +62,44 @@
         </header>
 
         <main class="content-area">
+            <!-- BỘ LỌC & TÌM KIẾM NHÂN VIÊN -->
+            <div class="card" style="margin-bottom: 18px;">
+                <div style="margin-bottom: 14px;">
+                    <div class="card-title">Bộ lọc &amp; Tìm kiếm nhân viên</div>
+                    <div class="card-subtitle">Tìm kiếm theo mã TK, họ tên, username, SĐT hoặc lọc theo vai trò / trạng thái</div>
+                </div>
+
+                <form action="${pageContext.request.contextPath}/nhan-vien/view" method="get"
+                      style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+                    <input type="text"
+                           name="keyword"
+                           class="form-control"
+                           style="flex: 1 1 250px; min-width: 210px;"
+                           placeholder="Nhập mã TK, họ tên, username, SĐT..."
+                           value="<c:out value='${keyword}'/>">
+
+                    <select name="vaiTro"
+                            class="form-control"
+                            style="flex: 0 1 190px; min-width: 165px; background: var(--bg-card, #fff);">
+                        <option value="">-- Tất cả vai trò --</option>
+                        <option value="NhanVien" ${vaiTroFilter == 'NhanVien' ? 'selected' : ''}>Nhân viên</option>
+                        <option value="QuanLy" ${vaiTroFilter == 'QuanLy' ? 'selected' : ''}>Quản lý</option>
+                    </select>
+
+                    <select name="trangThai"
+                            class="form-control"
+                            style="flex: 0 1 190px; min-width: 165px; background: var(--bg-card, #fff);">
+                        <option value="">-- Tất cả trạng thái --</option>
+                        <option value="Đang làm việc" ${trangThaiFilter == 'Đang làm việc' ? 'selected' : ''}>Đang làm việc</option>
+                        <option value="Nghỉ việc" ${trangThaiFilter == 'Nghỉ việc' ? 'selected' : ''}>Nghỉ việc</option>
+                    </select>
+
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <button type="submit" class="btn btn-pink">Tìm kiếm</button>
+                        <a href="${pageContext.request.contextPath}/nhan-vien/view" class="btn btn-ghost">Làm mới</a>
+                    </div>
+                </form>
+            </div>
             <div class="card">
                 <div class="card-header">
                     <div>
@@ -150,15 +188,18 @@
                            pattern="0\d{11}" title="CCCD bắt buộc nhập, gồm 12 chữ số và bắt đầu bằng 0" required>
                 </div>
                 <div class="form-group">
-                    <label>Email</label>
+                    <label>Email <span class="required-star">*</span></label>
                     <input type="email" name="email" class="form-control" placeholder="ten@gmail.com"
-                           value="<c:out value='${oldEmail}'/>" pattern="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
-                           title="Email phải có dạng ten@domain.com">
+                           value="<c:out value='${oldEmail}'/>"
+                           pattern="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
+                           title="Email phải có dạng ten@domain.com" required>
                 </div>
                 <div class="form-group">
-                    <label>Số Điện Thoại</label>
+                    <label>Số Điện Thoại <span class="required-star">*</span></label>
                     <input type="text" name="soDienThoai" class="form-control" placeholder="0xxxxxxxxx"
-                           value="<c:out value='${oldSoDienThoai}'/>" pattern="0\d{9,10}" title="SĐT gồm 10-11 chữ số, bắt đầu bằng 0">
+                           value="<c:out value='${oldSoDienThoai}'/>"
+                           pattern="0\d{9,10}"
+                           title="SĐT gồm 10-11 chữ số, bắt đầu bằng 0" required>
                 </div>
                 <div class="form-group">
                     <label>Username <span class="required-star">*</span></label>
@@ -180,8 +221,9 @@
                     <input type="hidden" name="trangThai" value="Đang làm việc">
                 </div>
                 <div class="form-group form-full">
-                    <label>Địa Chỉ</label>
-                    <input type="text" name="diaChi" class="form-control" placeholder="Nhập địa chỉ">
+                    <label>Địa Chỉ <span class="required-star">*</span></label>
+                    <input type="text" name="diaChi" class="form-control" placeholder="Nhập địa chỉ"
+                           value="<c:out value='${oldDiaChi}'/>" required>
                 </div>
                 <div class="form-full" style="font-size:12px; color:var(--text-secondary);">
                     (<span class="required-star">*</span>) Trường bắt buộc nhập

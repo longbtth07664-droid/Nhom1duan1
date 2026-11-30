@@ -1,5 +1,6 @@
 package controller;
 
+import entity.DinhDang;
 import entity.Phim;
 import entity.PhongChieu;
 import entity.SuatChieu;
@@ -8,6 +9,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import repository.DinhDangRepository;
 import repository.PhimRepository;
 import repository.PhongChieuRepository;
 import repository.SuatChieuRepository;
@@ -34,9 +36,29 @@ public class SuatChieuServlet extends HttpServlet {
     private final SuatChieuRepository suatChieuRepo = new SuatChieuRepository();
     private final PhimRepository phimRepo = new PhimRepository();
     private final PhongChieuRepository phongChieuRepo = new PhongChieuRepository();
+    private final DinhDangRepository dinhDangRepo = new DinhDangRepository();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String action = req.getParameter("action");
+        if ("getCommonFormats".equalsIgnoreCase(action)) {
+            resp.setContentType("application/json;charset=UTF-8");
+            Integer maPhimId = parseIntOrNull(req.getParameter("maPhim"));
+            Integer maPhongId = parseIntOrNull(req.getParameter("maPhong"));
+            List<DinhDang> list = dinhDangRepo.getCommonFormats(maPhimId, maPhongId);
+            StringBuilder sb = new StringBuilder("[");
+            for (int i = 0; i < list.size(); i++) {
+                DinhDang dd = list.get(i);
+                if (i > 0) sb.append(",");
+                sb.append("{\"maDinhDang\":").append(dd.getMaDinhDang())
+                  .append(",\"tenDinhDang\":\"").append(dd.getTenDinhDang() != null ? dd.getTenDinhDang().replace("\"", "\\\"") : "").append("\"")
+                  .append("}");
+            }
+            sb.append("]");
+            resp.getWriter().write(sb.toString());
+            return;
+        }
+
         String uri = req.getRequestURI();
         if (uri.contains("cancel")) {
             String idStr = req.getParameter("id");
@@ -193,7 +215,16 @@ public class SuatChieuServlet extends HttpServlet {
         req.setAttribute("totalItems", totalItems);
         req.setAttribute("fromIndex", totalItems > 0 ? (fromIndex + 1) : 0);
         req.setAttribute("toIndex", toIndex);
-        req.setAttribute("listPhim", phimRepo.getAll());
+        List<Phim> allPhim = phimRepo.getAll();
+        List<Phim> listPhimDangChieu = new java.util.ArrayList<>();
+        for (Phim p : allPhim) {
+            if (p.getTrangThai() != null && "Đang chiếu".equalsIgnoreCase(p.getTrangThai().trim())) {
+                listPhimDangChieu.add(p);
+            }
+        }
+
+        req.setAttribute("listPhim", allPhim);
+        req.setAttribute("listPhimDangChieu", listPhimDangChieu);
         req.setAttribute("listPhong", phongChieuRepo.getAll());
 
         req.setAttribute("statTotal", total);
@@ -294,12 +325,42 @@ public class SuatChieuServlet extends HttpServlet {
                 error = "Phim đã chọn không tồn tại!";
             } else if (phong == null) {
                 error = "Phòng chiếu đã chọn không tồn tại!";
+            } else {
+                String ttPhim = phim.getTrangThai() != null ? phim.getTrangThai().trim() : "";
+                if (!"Đang chiếu".equalsIgnoreCase(ttPhim)) {
+                    error = "Không thể xếp suất chiếu cho phim '" + phim.getTenPhim()
+                            + "' vì phim đang ở trạng thái [" + (ttPhim.isEmpty() ? "Không xác định" : ttPhim)
+                            + "]. Chỉ được chọn phim Đang chiếu!";
+                }
             }
         }
 
         if (error == null && phim != null && gioBatDau != null) {
             int tongPhut = phim.getThoiLuong() + thoiGianDonDep;
             gioKetThuc = gioBatDau.plusMinutes(tongPhut);
+        }
+
+        if (error == null && phim != null && phong != null) {
+            List<DinhDang> phimFormats = dinhDangRepo.getByPhim(phim.getMaPhim());
+            List<DinhDang> phongFormats = dinhDangRepo.getByPhong(phong.getMaPhong());
+            if (!phimFormats.isEmpty() && !phongFormats.isEmpty()) {
+                List<DinhDang> common = dinhDangRepo.getCommonFormats(phim.getMaPhim(), phong.getMaPhong());
+                if (common.isEmpty()) {
+                    error = "Phim '" + phim.getTenPhim() + "' và Phòng '" + phong.getTenPhong()
+                            + "' không có định dạng trình chiếu nào trùng khớp!";
+                } else {
+                    boolean matched = false;
+                    for (DinhDang dd : common) {
+                        if (dd.getTenDinhDang() != null && dd.getTenDinhDang().equalsIgnoreCase(dinhDang)) {
+                            matched = true;
+                            break;
+                        }
+                    }
+                    if (!matched) {
+                        error = "Định dạng '" + dinhDang + "' không nằm trong danh sách định dạng chung của Phim và Phòng!";
+                    }
+                }
+            }
         }
 
         if (error == null) {
@@ -358,5 +419,14 @@ public class SuatChieuServlet extends HttpServlet {
     private String trimParam(HttpServletRequest req, String name) {
         String val = req.getParameter(name);
         return val == null ? "" : val.trim();
+    }
+
+    private Integer parseIntOrNull(String s) {
+        if (s == null || s.trim().isEmpty()) return null;
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }

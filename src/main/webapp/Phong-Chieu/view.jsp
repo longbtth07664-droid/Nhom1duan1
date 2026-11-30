@@ -88,6 +88,7 @@
                                                 data-ten="<c:out value='${item.tenPhong}'/>"
                                                 data-loai="<c:out value='${item.loaiPhong}'/>"
                                                 data-succhua="<c:out value='${item.sucChua}'/>"
+                                                data-minseats="${mapSeatCount[item.maPhong] != null ? mapSeatCount[item.maPhong] : 0}"
                                                 onclick="openEditPhongChieuFromBtn(this)">Sửa</button>
                                     </div>
                                 </td>
@@ -189,6 +190,17 @@
                            value="${openModal == 'add' ? pc.sucChua : ''}"
                            placeholder="VD: 120">
                 </div>
+                <div class="form-group">
+                    <label>Định dạng trình chiếu hỗ trợ</label>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; padding:6px 0;">
+                        <c:forEach items="${listDinhDang}" var="dd">
+                            <label style="display:inline-flex; align-items:center; gap:5px; padding:4px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px; font-weight:600; cursor:pointer;">
+                                <input type="checkbox" name="dinhDangIds" value="${dd.maDinhDang}">
+                                <span>${dd.tenDinhDang}</span>
+                            </label>
+                        </c:forEach>
+                    </div>
+                </div>
                 <div style="font-size:12px; color:var(--text-secondary);">
                     (<span class="required-star">*</span>) Trường bắt buộc nhập
                 </div>
@@ -213,7 +225,7 @@
             <div class="alert-error" id="editPhongChieuError"><c:out value="${error}"/></div>
         </c:if>
 
-        <form action="${pageContext.request.contextPath}/phong-chieu/update" method="post">
+        <form action="${pageContext.request.contextPath}/phong-chieu/update" method="post" onsubmit="return validateEditPhongChieu();">
             <div class="form-stack">
                 <div class="form-group">
                     <label for="editMaPhong">Mã phòng<span class="required-star">*</span></label>
@@ -248,6 +260,18 @@
                     <label for="editSucChua">Sức chứa<span class="required-star">*</span></label>
                     <input type="number" id="editSucChua" name="sucChua" class="form-control" min="1"
                            value="${openModal == 'update' ? pc.sucChua : ''}">
+                    <small id="editSucChuaHint" style="display:none; color:var(--text-secondary); font-size:12px; margin-top:4px;"></small>
+                </div>
+                <div class="form-group">
+                    <label>Định dạng trình chiếu hỗ trợ</label>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; padding:6px 0;">
+                        <c:forEach items="${listDinhDang}" var="dd">
+                            <label style="display:inline-flex; align-items:center; gap:5px; padding:4px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px; font-weight:600; cursor:pointer;">
+                                <input type="checkbox" name="dinhDangIds" value="${dd.maDinhDang}">
+                                <span>${dd.tenDinhDang}</span>
+                            </label>
+                        </c:forEach>
+                    </div>
                 </div>
                 <div style="font-size:12px; color:var(--text-secondary);">
                     (<span class="required-star">*</span>) Trường bắt buộc nhập
@@ -420,6 +444,18 @@
         document.getElementById('addPhongChieuModal').classList.add('open');
     }
 
+    function validateEditPhongChieu() {
+        const sucChuaInput = document.getElementById('editSucChua');
+        const val = parseInt(sucChuaInput.value, 10);
+        const minVal = parseInt(sucChuaInput.min || '1', 10);
+        if (val < minVal) {
+            alert('Không thể lưu! Sức chứa (' + val + ' chỗ) không được nhỏ hơn tổng số chỗ ngồi hiện có (' + minVal + ' chỗ) của phòng chiếu!');
+            sucChuaInput.focus();
+            return false;
+        }
+        return true;
+    }
+
     // Mở popup cập nhật phòng chiếu và nạp dữ liệu từ nút bấm
     function openEditPhongChieuFromBtn(btn) {
         const err = document.getElementById('editPhongChieuError');
@@ -440,7 +476,24 @@
             selectLoai.appendChild(opt);
         }
 
-        document.getElementById('editSucChua').value = btn.getAttribute('data-succhua') || '';
+        const sucChuaInput = document.getElementById('editSucChua');
+        sucChuaInput.value = btn.getAttribute('data-succhua') || '';
+        
+        const minSeats = parseInt(btn.getAttribute('data-minseats') || '0', 10);
+        const hint = document.getElementById('editSucChuaHint');
+        if (minSeats > 0) {
+            sucChuaInput.min = minSeats;
+            if (hint) {
+                hint.textContent = 'Phòng hiện đã có ' + minSeats + ' chỗ ngồi. Sức chứa tối thiểu phải là ' + minSeats + '.';
+                hint.style.display = 'block';
+                hint.style.color = '#e11d48';
+            }
+        } else {
+            sucChuaInput.min = 1;
+            if (hint) {
+                hint.style.display = 'none';
+            }
+        }
         document.getElementById('editPhongChieuModal').classList.add('open');
     }
 
