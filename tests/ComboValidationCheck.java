@@ -55,6 +55,18 @@ public class ComboValidationCheck {
         entity.SanPham product = (entity.SanPham) productInfo.invoke(products, request(input,null), "1");
         check(product != null && "Đang kinh doanh".equals(product.getTrangThai()), "Sản phẩm mới luôn đang kinh doanh");
         check(product.getMaSP() == null, "Không lấy ID sản phẩm từ form khi thêm");
+        input.put("action", "update");
+        input.put("soLuongTon", "0");
+        input.put("trangThai", "Đang kinh doanh");
+        product = (entity.SanPham) productInfo.invoke(products, request(input,null), "1");
+        check(product != null && "Ngừng kinh doanh".equals(product.getTrangThai()),
+            "Sửa tồn kho về 0 phải ngừng kinh doanh dù form gửi đang kinh doanh");
+        input.put("soLuongTon", "5");
+        product = (entity.SanPham) productInfo.invoke(products, request(input,null), "1");
+        check(product != null && "Đang kinh doanh".equals(product.getTrangThai()), "Có tồn kho được kinh doanh");
+        input.put("trangThai", "Ngừng kinh doanh");
+        product = (entity.SanPham) productInfo.invoke(products, request(input,null), "1");
+        check(product != null && "Ngừng kinh doanh".equals(product.getTrangThai()), "Giữ lựa chọn ngừng kinh doanh khi còn tồn");
         input.put("giaBan", "1e18");
         check(productInfo.invoke(products, request(input,null), "1") == null, "Chặn giá vượt DECIMAL(18,0)");
         repository.ComboRepository repo=new repository.ComboRepository();

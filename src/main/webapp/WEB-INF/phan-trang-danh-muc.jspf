@@ -1,0 +1,16 @@
+<%@ page pageEncoding="UTF-8" %>
+<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px;">
+    <span>Trang ${currentPage} / ${totalPages} · Tổng cộng: ${totalItems} · 10 dòng/trang</span>
+    <form method="get" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;" aria-label="Phân trang danh sách">
+        <input type="hidden" name="action" value="search">
+        <input type="hidden" name="keyword" value="<c:out value='${keyword}'/>">
+        <input type="hidden" name="trangThai" value="<c:out value='${trangThaiLoc}'/>">
+        <button class="btn btn-outline btn-sm" name="page" value="1" ${currentPage == 1 ? 'disabled' : ''}>Đầu</button>
+        <button class="btn btn-outline btn-sm" name="page" value="${currentPage - 1}" ${currentPage == 1 ? 'disabled' : ''}>Trước</button>
+        <c:forEach begin="${currentPage > 2 ? currentPage - 2 : 1}" end="${currentPage + 2 < totalPages ? currentPage + 2 : totalPages}" var="p">
+            <button class="btn ${p == currentPage ? 'btn-pink' : 'btn-outline'} btn-sm" name="page" value="${p}" ${p == currentPage ? 'aria-current="page"' : ''}>${p}</button>
+        </c:forEach>
+        <button class="btn btn-outline btn-sm" name="page" value="${currentPage + 1}" ${currentPage == totalPages ? 'disabled' : ''}>Sau</button>
+        <button class="btn btn-outline btn-sm" name="page" value="${totalPages}" ${currentPage == totalPages ? 'disabled' : ''}>Cuối</button>
+    </form>
+</div>

@@ -117,7 +117,7 @@ public class ComboServlet extends HttpServlet {
     // comboRepo.getAll lấy combo, sanPhamRepo.getAllDangKinhDoanh lấy món đang kinh doanh.
     private void hienThiDanhSach(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        req.setAttribute("dsCombo", comboRepo.getAll());           // Danh sách combo
+        util.PhanTrangDanhMuc.apply(req, "dsCombo", comboRepo.getAll());           // Danh sách combo
         req.setAttribute("dsSanPham", sanPhamRepo.getAllDangKinhDoanh()); // Sản phẩm đang bán
         req.getRequestDispatcher("/quanLyCombo.jsp").forward(req, resp);
     }
@@ -129,7 +129,7 @@ public class ComboServlet extends HttpServlet {
         String keyword = req.getParameter("keyword");
         String trangThai = req.getParameter("trangThai");
 
-        req.setAttribute("dsCombo", comboRepo.search(keyword, trangThai));
+        util.PhanTrangDanhMuc.apply(req, "dsCombo", comboRepo.search(keyword, trangThai));
         req.setAttribute("dsSanPham", sanPhamRepo.getAllDangKinhDoanh());
         req.setAttribute("keyword", keyword);           // Giữ lại từ khóa trên ô tìm kiếm
         req.setAttribute("trangThaiLoc", trangThai);    // Giữ lại trạng thái đã chọn
@@ -158,7 +158,7 @@ public class ComboServlet extends HttpServlet {
             }
         }
 
-        req.setAttribute("dsCombo", comboRepo.getAll());
+        util.PhanTrangDanhMuc.apply(req, "dsCombo", comboRepo.getAll());
         req.setAttribute("editCombo", editCombo);           // Thông tin combo đang sửa
         req.setAttribute("editChiTietMap", editChiTietMap); // Map sản phẩm đã chọn
         // Giữ cả sản phẩm cũ đã ngừng bán để việc sửa không làm mất chi tiết.

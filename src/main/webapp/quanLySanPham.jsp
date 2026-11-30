@@ -74,7 +74,7 @@
                     <div style="display:flex; align-items:center; gap:10px;">
                         <a href="${pageContext.request.contextPath}/quan-ly-combo" class="btn btn-outline">Quản lí combo</a>
                         <button type="button" class="btn btn-pink" onclick="openModal('addSPModal')">+ Thêm sản phẩm</button>
-                        <span class="badge-pink">${dsSanPham.size()} sản phẩm</span>
+                        <span class="badge-pink">${totalItems} sản phẩm</span>
                     </div>
                 </div>
 
@@ -112,7 +112,7 @@
                         <tbody>
                         <c:forEach items="${dsSanPham}" var="sp" varStatus="st">
                             <tr>
-                                <td>${st.index + 1}</td>
+                                <td>${startIndex + st.index + 1}</td>
                                 <%-- [SP-HIEN-ANH] Đọc tên ảnh từ SanPham.HinhAnh rồi gọi servlet cung cấp ảnh. --%>
                                 <td>
                                     <c:choose>
@@ -162,6 +162,7 @@
                         </tbody>
                     </table>
                 </div>
+                <%@ include file="/WEB-INF/phan-trang-danh-muc.jspf" %>
             </div>
         </main>
     </div>
@@ -335,6 +336,6 @@
 </form>
 <script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=5"></script>
 <script src="${pageContext.request.contextPath}/assets/js/san-pham-anh.js?v=1"></script>
-<script src="${pageContext.request.contextPath}/assets/js/quan-ly-san-pham.js?v=1"></script>
+<script src="${pageContext.request.contextPath}/assets/js/quan-ly-san-pham.js?v=2"></script>
 </body>
 </html>

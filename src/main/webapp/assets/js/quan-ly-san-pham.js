@@ -1,3 +1,20 @@
+// Đồng bộ trạng thái trên form sửa; máy chủ vẫn kiểm tra khi lưu.
+document.querySelectorAll('form').forEach(function (form) {
+    var action = form.elements.namedItem('action');
+    if (!action || action.value !== 'update') return;
+    var stock = form.elements.namedItem('soLuongTon');
+    var status = form.elements.namedItem('trangThai');
+    if (!stock || !status) return;
+    function syncStatus() {
+        var emptyStock = stock.value.trim() !== '' && Number(stock.value) === 0;
+        status.options[0].disabled = emptyStock;
+        if (emptyStock) status.value = 'Ngừng kinh doanh';
+    }
+    stock.addEventListener('input', syncStatus);
+    status.addEventListener('change', syncStatus);
+    syncStatus();
+});
+
 // [SP-JS] Xử lý thao tác trên giao diện. Kiểm tra và lưu thật nằm ở Servlet/Repository.
 // [SP-GOI-Y] Chọn loại Bắp thì đoạn nào tự điền đơn vị Hộp?
 // goiYDonVi tra loại đang chọn trong units, rồi gán vào ô donViTinh trên cùng form.

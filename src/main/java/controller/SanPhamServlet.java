@@ -104,7 +104,7 @@ public class SanPhamServlet extends HttpServlet {
     // sanPhamRepo.getAll lấy danh sách. setAttribute đặt dữ liệu vào request để trang đọc được.
     private void hienThiDanhSach(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        req.setAttribute("dsSanPham", sanPhamRepo.getAll());
+        util.PhanTrangDanhMuc.apply(req, "dsSanPham", sanPhamRepo.getAll());
         req.getRequestDispatcher("/quanLySanPham.jsp").forward(req, resp);
     }
 
@@ -115,7 +115,7 @@ public class SanPhamServlet extends HttpServlet {
         String keyword = req.getParameter("keyword");
         String trangThai = req.getParameter("trangThai");
 
-        req.setAttribute("dsSanPham", sanPhamRepo.search(keyword, trangThai));
+        util.PhanTrangDanhMuc.apply(req, "dsSanPham", sanPhamRepo.search(keyword, trangThai));
         req.setAttribute("keyword", keyword);
         req.setAttribute("trangThaiLoc", trangThai);
         req.getRequestDispatcher("/quanLySanPham.jsp").forward(req, resp);
@@ -140,7 +140,7 @@ public class SanPhamServlet extends HttpServlet {
         }
         req.setAttribute("editSP", product);
         req.setAttribute("version", sanPhamRepo.fingerprint(product));
-        req.setAttribute("dsSanPham", sanPhamRepo.getAll());
+        util.PhanTrangDanhMuc.apply(req, "dsSanPham", sanPhamRepo.getAll());
         req.getRequestDispatcher("/quanLySanPham.jsp").forward(req, resp);
     }
 
@@ -257,6 +257,9 @@ public class SanPhamServlet extends HttpServlet {
                     || !namTrongDanhSach(trangThai, new String[]{"Đang kinh doanh", "Ngừng kinh doanh"})
                     || giaBan.stripTrailingZeros().scale() > 0
                     || giaBan.compareTo(new BigDecimal("999999999999999999")) > 0) return null;
+            if (productId != null && soLuongTon == 0) {
+                trangThai = "Ngừng kinh doanh";
+            }
             giaBan = giaBan.setScale(0);
             return new SanPham(
                     productId,
