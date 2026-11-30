@@ -141,9 +141,9 @@ public class NhanVienServlet extends HttpServlet {
 
         // Giữ nguyên vai trò hiện tại trong DB, không cho phép đổi ở form sửa
         String vaiTro = existingNv.getVaiTro();
+        boolean isQuanLy = "QuanLy".equalsIgnoreCase(vaiTro) || "Quản lý".equalsIgnoreCase(vaiTro);
 
-        String error = nhanVienRepository.validateFormat(cccd, email, soDienThoai, diaChi);
-        if (error != null) {
+        if (isQuanLy && "Nghỉ việc".equals(trangThai)) {
             NhanVien nvForm = new NhanVien();
             nvForm.setId(id);
             nvForm.setHoTen(hoTen);
@@ -154,10 +154,10 @@ public class NhanVienServlet extends HttpServlet {
             nvForm.setUsername(username);
             nvForm.setMatKhau(matKhau);
             nvForm.setVaiTro(vaiTro);
-            nvForm.setTrangThai(trangThai);
+            nvForm.setTrangThai("Đang làm việc");
 
             req.setAttribute("nv", nvForm);
-            req.setAttribute("errorMessage", error);
+            req.setAttribute("errorMessage", "Không thể chuyển tài khoản Quản lý sang trạng thái Nghỉ việc!");
             req.getRequestDispatcher("/nhan-vien/view-update.jsp").forward(req, resp);
             return;
         }
@@ -172,7 +172,7 @@ public class NhanVienServlet extends HttpServlet {
         nv.setUsername(username != null ? username.trim() : null);
         nv.setMatKhau(matKhau);
         nv.setVaiTro(vaiTro);
-        nv.setTrangThai(trangThai);
+        nv.setTrangThai(isQuanLy ? "Đang làm việc" : trangThai);
 
         nhanVienRepository.update(nv);
         resp.sendRedirect(req.getContextPath() + "/nhan-vien/view");

@@ -83,10 +83,19 @@
             </div>
             <div class="mb-3">
                 <label class="form-label fw-bold">Trạng Thái</label>
-                <select name="trangThai" class="form-select">
-                    <option value="Đang làm việc" ${nv.trangThai == 'Đang làm việc' ? 'selected' : ''}>Đang làm việc</option>
-                    <option value="Nghỉ việc" ${nv.trangThai == 'Nghỉ việc' ? 'selected' : ''}>Nghỉ việc</option>
-                </select>
+                <c:choose>
+                    <c:when test="${nv.vaiTro == 'QuanLy' || nv.vaiTro == 'Quản lý'}">
+                        <input type="text" class="form-control bg-light" value="Đang làm việc" readonly>
+                        <input type="hidden" name="trangThai" value="Đang làm việc">
+                        <div class="form-text text-muted">Tài khoản Quản lý không áp dụng trạng thái Nghỉ việc.</div>
+                    </c:when>
+                    <c:otherwise>
+                        <select name="trangThai" class="form-select">
+                            <option value="Đang làm việc" ${nv.trangThai == 'Đang làm việc' ? 'selected' : ''}>Đang làm việc</option>
+                            <option value="Nghỉ việc" ${nv.trangThai == 'Nghỉ việc' ? 'selected' : ''}>Nghỉ việc</option>
+                        </select>
+                    </c:otherwise>
+                </c:choose>
             </div>
 
             <div class="d-flex justify-content-end gap-2 mt-4">
