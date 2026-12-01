@@ -17,7 +17,7 @@
             <div style="font-size:13px; color:#64748b; margin-top:2px;">
                 Phim: <strong><c:out value="${selectedPhim.tenPhim}"/></strong>
                 | Suất: <strong style="color:#db2777;">${selectedSuat.gioBatDau.toString().substring(0, 5)}</strong> (${selectedNgay})
-                | Phòng: <strong><c:out value="${selectedSuat.phongChieu.tenPhong}"/></strong> (${selectedSuat.dinhDang})
+                | Phòng: <strong><c:out value="${selectedSuat.phongChieu.tenPhong}"/></strong> (${selectedSuat.dinhDang}<c:if test="${phuThuDinhDang != null && phuThuDinhDang > 0}"> +<fmt:formatNumber value="${phuThuDinhDang}" pattern="#,##0"/>đ</c:if>)
             </div>
         </div>
         <div>
@@ -25,20 +25,34 @@
         </div>
     </div>
 
-    <!-- Bảng chú thích các loại ghế -->
+    <!-- Bảng chú thích các loại ghế (tính động theo Giá cơ bản + Phụ thu định dạng + Phụ thu ghế) -->
     <div class="seat-legend">
-        <div class="legend-item">
-            <span class="legend-box" style="background:#e2e8f0; border:1px solid #cbd5e1;"></span>
-            <span>Thường (80k)</span>
-        </div>
-        <div class="legend-item">
-            <span class="legend-box" style="background:#fef3c7; border:1.5px solid #f59e0b;"></span>
-            <span>VIP (95k)</span>
-        </div>
-        <div class="legend-item">
-            <span class="legend-box" style="background:#fce7f3; border:1.5px solid #ec4899; width:34px;"></span>
-            <span>Ghế Đôi (120k)</span>
-        </div>
+        <c:choose>
+            <c:when test="${not empty listLoaiGhePhong}">
+                <c:forEach items="${listLoaiGhePhong}" var="lg">
+                    <c:set var="giaLg" value="${giaVeSuat + (lg.phuThu != null ? lg.phuThu : 0)}"/>
+                    <c:set var="legendStyle" value="background:#e2e8f0; border:1px solid #cbd5e1;"/>
+                    <c:choose>
+                        <c:when test="${lg.tenLoaiGhe != null && lg.tenLoaiGhe.toLowerCase().contains('đôi')}">
+                            <c:set var="legendStyle" value="background:#fce7f3; border:1.5px solid #ec4899; width:34px;"/>
+                        </c:when>
+                        <c:when test="${lg.maLoaiGhe == 2 || (lg.tenLoaiGhe != null && lg.tenLoaiGhe.toLowerCase().contains('vip'))}">
+                            <c:set var="legendStyle" value="background:#fef3c7; border:1.5px solid #f59e0b;"/>
+                        </c:when>
+                    </c:choose>
+                    <div class="legend-item">
+                        <span class="legend-box" style="${legendStyle}"></span>
+                        <span><c:out value="${lg.tenLoaiGhe}"/> (<fmt:formatNumber value="${giaLg}" pattern="#,##0"/>đ)</span>
+                    </div>
+                </c:forEach>
+            </c:when>
+            <c:otherwise>
+                <div class="legend-item">
+                    <span class="legend-box" style="background:#e2e8f0; border:1px solid #cbd5e1;"></span>
+                    <span>Thường (<fmt:formatNumber value="${giaVeSuat}" pattern="#,##0"/>đ)</span>
+                </div>
+            </c:otherwise>
+        </c:choose>
         <div class="legend-item">
             <span class="legend-box" style="background:#db2777;"></span>
             <span>Đang chọn</span>
@@ -70,8 +84,8 @@
                         <span class="row-name">${row.key}</span>
 
                         <c:forEach items="${row.value}" var="seat">
-                            <c:set var="phuThu" value="${seat.loaiGhe != null && seat.loaiGhe.phuThu != null ? seat.loaiGhe.phuThu : 0}"/>
-                            <c:set var="giaVeGhe" value="${selectedSuat.giaVeCoBan + phuThu}"/>
+                            <c:set var="phuThuGhe" value="${seat.loaiGhe != null && seat.loaiGhe.phuThu != null ? seat.loaiGhe.phuThu : 0}"/>
+                            <c:set var="giaVeGhe" value="${giaVeSuat + phuThuGhe}"/>
                             <c:set var="isSold" value="${bookedSeatIds.contains(seat.maGhe)}"/>
                             <c:set var="isBaoTri" value="${seat.trangThai == 'Bảo trì' || seat.trangThai == 'Hỏng'}"/>
 

@@ -44,7 +44,7 @@ public class SuatChieu {
     private LocalTime gioKetThuc;
 
     @Column(name = "GiaVeCoBan")
-    private BigDecimal giaVeCoBan = BigDecimal.valueOf(80000);
+    private BigDecimal giaVeCoBan = BigDecimal.valueOf(50000);
 
     @Column(name = "TrangThai", length = 30)
     private String trangThai = "Đang mở bán";

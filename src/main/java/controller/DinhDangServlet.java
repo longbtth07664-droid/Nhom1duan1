@@ -14,8 +14,7 @@ import java.math.BigDecimal;
 @WebServlet(name = "DinhDangServlet", value = {
         "/dinh-dang/view",
         "/dinh-dang/add",
-        "/dinh-dang/update",
-        "/dinh-dang/delete"
+        "/dinh-dang/update"
 })
 public class DinhDangServlet extends HttpServlet {
 
@@ -34,8 +33,6 @@ public class DinhDangServlet extends HttpServlet {
             saveDinhDang(req, resp, false);
         } else if (uri.contains("update")) {
             saveDinhDang(req, resp, true);
-        } else if (uri.contains("delete")) {
-            xoaDinhDang(req, resp);
         }
     }
 
@@ -103,20 +100,6 @@ public class DinhDangServlet extends HttpServlet {
         }
 
         resp.sendRedirect(req.getContextPath() + "/dinh-dang/view?msg=" + (isUpdate ? "update_ok" : "add_ok"));
-    }
-
-    private void xoaDinhDang(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        Integer id = null;
-        try {
-            id = Integer.parseInt(trimParam(req, "id"));
-        } catch (NumberFormatException ignored) {}
-
-        if (id == null) {
-            resp.sendRedirect(req.getContextPath() + "/dinh-dang/view?msg=error");
-            return;
-        }
-        boolean ok = repo.delete(id);
-        resp.sendRedirect(req.getContextPath() + "/dinh-dang/view?msg=" + (ok ? "delete_ok" : "in_use"));
     }
 
     private String trimParam(HttpServletRequest req, String name) {

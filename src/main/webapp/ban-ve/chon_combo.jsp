@@ -149,7 +149,8 @@
            class="btn btn-outline btn-sm" style="text-decoration:none;">
             ← Quay lại chọn ghế ngồi
         </a>
-        <a href="${pageContext.request.contextPath}/thanh-toan?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}"
+        <a href="javascript:void(0)"
+           onclick="proceedToCheckout('${pageContext.request.contextPath}/thanh-toan?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}')"
            class="btn btn-pink" style="text-decoration:none; font-weight:700;">
             ✓ Xác nhận đơn & Tiếp tục sang thanh toán →
         </a>

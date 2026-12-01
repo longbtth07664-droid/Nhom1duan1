@@ -93,7 +93,7 @@ public class SuatChieuRepository {
             suatChieu.setTrangThai("Đang mở bán");
         }
         if (suatChieu.getGiaVeCoBan() == null) {
-            suatChieu.setGiaVeCoBan(BigDecimal.valueOf(80000));
+            suatChieu.setGiaVeCoBan(BigDecimal.valueOf(50000));
         }
 
         Transaction transaction = null;
@@ -125,7 +125,7 @@ public class SuatChieuRepository {
             suatChieu.setTrangThai("Đang mở bán");
         }
         if (suatChieu.getGiaVeCoBan() == null) {
-            suatChieu.setGiaVeCoBan(BigDecimal.valueOf(80000));
+            suatChieu.setGiaVeCoBan(BigDecimal.valueOf(50000));
         }
 
         Transaction transaction = null;
@@ -183,9 +183,8 @@ public class SuatChieuRepository {
     }
 
     public boolean checkTrungLich(Object maPhong, LocalDate ngayChieu, LocalTime batDau, LocalTime ketThuc, Integer maSuatIgnore) {
-        if (maPhong == null || ngayChieu == null || batDau == null || ketThuc == null) return false;
-        String pcId = maPhong.toString().trim();
-        if (pcId.isEmpty()) return false;
+        Integer phongId = parseId(maPhong);
+        if (phongId == null || ngayChieu == null || batDau == null || ketThuc == null) return false;
 
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             String hql = "FROM SuatChieu sc WHERE sc.phongChieu.maPhong = :maPhong " +
@@ -197,11 +196,17 @@ public class SuatChieuRepository {
             }
 
             Query<SuatChieu> query = session.createQuery(hql, SuatChieu.class);
-            query.setParameter("maPhong", pcId);
+            query.setParameter("maPhong", phongId);
             query.setParameter("ngayChieu", ngayChieu);
 
             if (maSuatIgnore != null) {
                 query.setParameter("maSuatIgnore", maSuatIgnore);
+            }
+
+            int startMin = batDau.getHour() * 60 + batDau.getMinute();
+            int endMin = ketThuc.getHour() * 60 + ketThuc.getMinute();
+            if (!ketThuc.isAfter(batDau)) {
+                endMin += 1440; // Suất chiếu kết thúc qua nửa đêm
             }
 
             List<SuatChieu> list = query.getResultList();
@@ -209,9 +214,12 @@ public class SuatChieuRepository {
                 LocalTime sBatDau = sc.getGioBatDau();
                 LocalTime sKetThuc = sc.getGioKetThuc();
                 if (sBatDau != null && sKetThuc != null) {
-                    // Hai khoảng thời gian [batDau, ketThuc] và [sBatDau, sKetThuc] bị giao nhau (xung đột) khi:
-                    // batDau < sKetThuc VÀ ketThuc > sBatDau
-                    if (batDau.isBefore(sKetThuc) && ketThuc.isAfter(sBatDau)) {
+                    int sStart = sBatDau.getHour() * 60 + sBatDau.getMinute();
+                    int sEnd = sKetThuc.getHour() * 60 + sKetThuc.getMinute();
+                    if (!sKetThuc.isAfter(sBatDau)) {
+                        sEnd += 1440;
+                    }
+                    if (startMin < sEnd && endMin > sStart) {
                         return true; // Phát hiện trùng lịch chiếu trong cùng phòng!
                     }
                 }

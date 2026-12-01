@@ -242,29 +242,38 @@ public class PhimServlet extends HttpServlet {
 
         formPhim.setTrangThai(trangThaiTuDong);
         if (error != null) {
-            req.setAttribute("error", error);
-            req.setAttribute("openModal", modalMode);
-            req.setAttribute("formPhim", formPhim);
-            req.setAttribute("formThoiLuong", thoiLuongStr);
-            req.setAttribute("formNgayKhoiChieu", ngayKhoiChieuStr);
-            req.setAttribute("formNgayKetThuc", ngayKetThucStr);
-            hienThiDanhSach(req, resp);
+            hienThiSauKhiLuuLoi(req, resp, error, modalMode, formPhim, thoiLuongStr, ngayKhoiChieuStr, ngayKetThucStr);
             return;
         }
 
         boolean ok = isUpdate ? phimRepo.update(formPhim) : phimRepo.add(formPhim);
         if (!ok) {
-            req.setAttribute("error", "Không thể lưu dữ liệu phim xuống hệ thống!");
-            req.setAttribute("openModal", modalMode);
-            req.setAttribute("formPhim", formPhim);
-            req.setAttribute("formThoiLuong", thoiLuongStr);
-            req.setAttribute("formNgayKhoiChieu", ngayKhoiChieuStr);
-            req.setAttribute("formNgayKetThuc", ngayKetThucStr);
-            hienThiDanhSach(req, resp);
+            hienThiSauKhiLuuLoi(req, resp, "Không thể lưu dữ liệu phim xuống hệ thống!", modalMode,
+                    formPhim, thoiLuongStr, ngayKhoiChieuStr, ngayKetThucStr);
             return;
         }
 
         resp.sendRedirect(req.getContextPath() + "/phim/view");
+    }
+
+    /**
+     * Giữ lại dữ liệu form, thông báo lỗi và đúng bộ lọc/trang hiện tại khi lưu phim thất bại
+     * (tránh đọc nhầm tham số trangThai của form Sửa thành bộ lọc danh sách).
+     */
+    private void hienThiSauKhiLuuLoi(HttpServletRequest req, HttpServletResponse resp, String error, String modalMode,
+                                      Phim formPhim, String thoiLuongStr, String ngayKhoiChieuStr, String ngayKetThucStr)
+            throws ServletException, IOException {
+        req.setAttribute("error", error);
+        req.setAttribute("openModal", modalMode);
+        req.setAttribute("formPhim", formPhim);
+        req.setAttribute("formThoiLuong", thoiLuongStr);
+        req.setAttribute("formNgayKhoiChieu", ngayKhoiChieuStr);
+        req.setAttribute("formNgayKetThuc", ngayKetThucStr);
+
+        String filterKeyword = req.getParameter("filterKeyword");
+        String filterMaTheLoai = req.getParameter("filterMaTheLoai");
+        String filterTrangThai = req.getParameter("filterTrangThai");
+        hienThiVaPhanTrang(req, resp, filterKeyword, filterMaTheLoai, filterTrangThai);
     }
 
     private String trimParam(HttpServletRequest req, String name) {

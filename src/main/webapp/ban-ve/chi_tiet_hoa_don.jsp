@@ -7,7 +7,7 @@
      File: /ban-ve/chi_tiet_hoa_don.jsp
      ========================================================================= --%>
 
-<aside class="pos-cart-panel" id="posMiniCart" data-base-price="${not empty selectedSuat ? selectedSuat.giaVeCoBan : 0}">
+<aside class="pos-cart-panel" id="posMiniCart" data-base-price="${not empty selectedSuat ? giaVeSuat : 0}">
     <!-- Tiêu đề cột -->
     <div class="cart-title-top">
         CHI TIẾT HÓA ĐƠN
@@ -90,7 +90,8 @@
                 </c:when>
 
                 <c:when test="${currentStep == 3}">
-                    <a href="${pageContext.request.contextPath}/thanh-toan?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}"
+                    <a href="javascript:void(0)"
+                       onclick="proceedToCheckout('${pageContext.request.contextPath}/thanh-toan?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}')"
                        class="btn-pos-action" style="text-align:center; text-decoration:none; display:block;">
                         ✓ Xác nhận đơn & Thu tiền
                     </a>

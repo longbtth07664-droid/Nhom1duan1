@@ -50,8 +50,10 @@ public class SuatChieuServlet extends HttpServlet {
             for (int i = 0; i < list.size(); i++) {
                 DinhDang dd = list.get(i);
                 if (i > 0) sb.append(",");
+                BigDecimal phuThu = dd.getPhuThu() != null ? dd.getPhuThu() : BigDecimal.ZERO;
                 sb.append("{\"maDinhDang\":").append(dd.getMaDinhDang())
                   .append(",\"tenDinhDang\":\"").append(dd.getTenDinhDang() != null ? dd.getTenDinhDang().replace("\"", "\\\"") : "").append("\"")
+                  .append(",\"phuThu\":").append(phuThu)
                   .append("}");
             }
             sb.append("]");
@@ -223,9 +225,24 @@ public class SuatChieuServlet extends HttpServlet {
             }
         }
 
+        List<PhongChieu> listPhong = phongChieuRepo.getAll();
+        java.util.Map<Integer, String> mapPhongDinhDang = new java.util.HashMap<>();
+        for (PhongChieu pc : listPhong) {
+            List<DinhDang> dds = dinhDangRepo.getByPhong(pc.getMaPhong());
+            if (!dds.isEmpty()) {
+                StringBuilder sbDd = new StringBuilder();
+                for (int i = 0; i < dds.size(); i++) {
+                    if (i > 0) sbDd.append(", ");
+                    sbDd.append(dds.get(i).getTenDinhDang());
+                }
+                mapPhongDinhDang.put(pc.getMaPhong(), sbDd.toString());
+            }
+        }
+
         req.setAttribute("listPhim", allPhim);
         req.setAttribute("listPhimDangChieu", listPhimDangChieu);
-        req.setAttribute("listPhong", phongChieuRepo.getAll());
+        req.setAttribute("listPhong", listPhong);
+        req.setAttribute("mapPhongDinhDang", mapPhongDinhDang);
 
         req.setAttribute("statTotal", total);
         req.setAttribute("statActive", active);
@@ -286,9 +303,15 @@ public class SuatChieuServlet extends HttpServlet {
         LocalTime gioBatDau = null;
         LocalTime gioKetThuc = null;
 
+        LocalDate today = LocalDate.now();
+        LocalTime now = LocalTime.now();
+
         if (error == null) {
             try {
                 ngayChieu = LocalDate.parse(ngayChieuStr);
+                if (ngayChieu.isBefore(today)) {
+                    error = "Không thể xếp suất chiếu cho ngày trong quá khứ (" + ngayChieu + ")!";
+                }
             } catch (DateTimeParseException e) {
                 error = "Định dạng ngày chiếu không hợp lệ (yyyy-MM-dd)!";
             }
@@ -300,17 +323,23 @@ public class SuatChieuServlet extends HttpServlet {
                     gioBatDauStr += ":00";
                 }
                 gioBatDau = LocalTime.parse(gioBatDauStr);
+                if (ngayChieu.isEqual(today) && !gioBatDau.isAfter(now)) {
+                    error = "Giờ bắt đầu (" + gioBatDauStr.substring(0, 5) + ") đã qua so với hiện tại! Vui lòng chọn giờ chiếu ở tương lai.";
+                }
             } catch (DateTimeParseException e) {
                 error = "Định dạng giờ bắt đầu không hợp lệ (HH:mm)!";
             }
         }
 
-        BigDecimal giaVeCoBan = BigDecimal.valueOf(80000);
+        BigDecimal giaVeCoBan = BigDecimal.valueOf(50000);
         if (error == null && !giaVeStr.isEmpty()) {
             try {
                 giaVeCoBan = new BigDecimal(giaVeStr.replace(".", "").replace(",", "").trim());
+                if (giaVeCoBan.compareTo(BigDecimal.ZERO) <= 0) {
+                    error = "Giá vé cơ bản phải lớn hơn 0đ!";
+                }
             } catch (Exception e) {
-                giaVeCoBan = BigDecimal.valueOf(80000);
+                error = "Giá vé cơ bản không hợp lệ!";
             }
         }
 
@@ -331,6 +360,10 @@ public class SuatChieuServlet extends HttpServlet {
                     error = "Không thể xếp suất chiếu cho phim '" + phim.getTenPhim()
                             + "' vì phim đang ở trạng thái [" + (ttPhim.isEmpty() ? "Không xác định" : ttPhim)
                             + "]. Chỉ được chọn phim Đang chiếu!";
+                } else if (phim.getNgayKhoiChieu() != null && ngayChieu.isBefore(phim.getNgayKhoiChieu())) {
+                    error = "Ngày chiếu (" + ngayChieu + ") không được trước ngày khởi chiếu của phim (" + phim.getNgayKhoiChieu() + ")!";
+                } else if (phim.getNgayKetThuc() != null && ngayChieu.isAfter(phim.getNgayKetThuc())) {
+                    error = "Ngày chiếu (" + ngayChieu + ") không được sau ngày kết thúc của phim (" + phim.getNgayKetThuc() + ")!";
                 }
             }
         }
@@ -364,56 +397,71 @@ public class SuatChieuServlet extends HttpServlet {
         }
 
         if (error == null) {
-            boolean trungLich = suatChieuRepo.checkTrungLich(maPhong, ngayChieu, gioBatDau, gioKetThuc, maSuat);
-            if (trungLich) {
-                error = "Phòng '" + phong.getTenPhong() + "' đã có suất chiếu khác trong khung giờ "
-                        + gioBatDau + " - " + gioKetThuc + " ngày " + ngayChieu + "!";
+            synchronized (SuatChieuServlet.class) {
+                boolean trungLich = suatChieuRepo.checkTrungLich(maPhong, ngayChieu, gioBatDau, gioKetThuc, maSuat);
+                if (trungLich) {
+                    error = "Phòng '" + phong.getTenPhong() + "' đã có suất chiếu khác trong khung giờ "
+                            + gioBatDau + " - " + gioKetThuc + " ngày " + ngayChieu + "!";
+                } else {
+                    SuatChieu sc = isUpdate ? suatChieuRepo.getOne(maSuat) : new SuatChieu();
+                    if (isUpdate && sc == null) {
+                        req.setAttribute("errorMessage", "Suất chiếu không tồn tại hoặc đã bị xóa ở tab khác!");
+                        renderView(req, resp);
+                        return;
+                    }
+                    if (sc == null) sc = new SuatChieu();
+
+                    // Tự động tính trạng thái theo ngày/giờ chiếu (giữ nguyên nếu đã hủy)
+                    String trangThaiTuDong;
+                    if (isUpdate && "Đã hủy".equalsIgnoreCase(sc.getTrangThai())) {
+                        trangThaiTuDong = "Đã hủy";
+                    } else if (ngayChieu.isAfter(today)) {
+                        trangThaiTuDong = "Sắp diễn ra";
+                    } else {
+                        trangThaiTuDong = "Đang mở bán";
+                    }
+
+                    sc.setPhim(phim);
+                    sc.setPhongChieu(phong);
+                    sc.setDinhDang(dinhDang);
+                    sc.setNgayChieu(ngayChieu);
+                    sc.setGioBatDau(gioBatDau);
+                    sc.setGioKetThuc(gioKetThuc);
+                    sc.setGiaVeCoBan(giaVeCoBan);
+                    sc.setTrangThai(trangThaiTuDong);
+
+                    if (isUpdate) {
+                        suatChieuRepo.update(sc);
+                    } else {
+                        suatChieuRepo.add(sc);
+                    }
+
+                    resp.sendRedirect(req.getContextPath() + "/suat-chieu/view");
+                    return;
+                }
             }
         }
 
-        if (error != null) {
-            SuatChieu formSc = new SuatChieu();
-            formSc.setMaSuat(maSuat);
-            formSc.setPhim(phim);
-            formSc.setPhongChieu(phong);
-            formSc.setDinhDang(dinhDang);
-            formSc.setNgayChieu(ngayChieu);
-            formSc.setGioBatDau(gioBatDau);
-            formSc.setGioKetThuc(gioKetThuc);
-            formSc.setGiaVeCoBan(giaVeCoBan);
-            formSc.setTrangThai(trangThai);
+        SuatChieu formSc = new SuatChieu();
+        formSc.setMaSuat(maSuat);
+        formSc.setPhim(phim);
+        formSc.setPhongChieu(phong);
+        formSc.setDinhDang(dinhDang);
+        formSc.setNgayChieu(ngayChieu);
+        formSc.setGioBatDau(gioBatDau);
+        formSc.setGioKetThuc(gioKetThuc);
+        formSc.setGiaVeCoBan(giaVeCoBan);
+        formSc.setTrangThai(trangThai);
 
-            req.setAttribute("errorMessage", error);
-            req.setAttribute("formSc", formSc);
-            req.setAttribute("rawMaPhim", maPhim);
-            req.setAttribute("rawMaPhong", maPhong);
-            req.setAttribute("rawNgayChieu", ngayChieuStr);
-            req.setAttribute("rawGioBatDau", gioBatDauStr);
-            req.setAttribute("rawThoiGianDonDep", thoiGianDonDep);
-            req.setAttribute("openModal", isUpdate ? "update" : "add");
-            renderView(req, resp);
-            return;
-        }
-
-        SuatChieu sc = isUpdate ? suatChieuRepo.getOne(maSuat) : new SuatChieu();
-        if (sc == null) sc = new SuatChieu();
-
-        sc.setPhim(phim);
-        sc.setPhongChieu(phong);
-        sc.setDinhDang(dinhDang);
-        sc.setNgayChieu(ngayChieu);
-        sc.setGioBatDau(gioBatDau);
-        sc.setGioKetThuc(gioKetThuc);
-        sc.setGiaVeCoBan(giaVeCoBan);
-        sc.setTrangThai(trangThai);
-
-        if (isUpdate) {
-            suatChieuRepo.update(sc);
-        } else {
-            suatChieuRepo.add(sc);
-        }
-
-        resp.sendRedirect(req.getContextPath() + "/suat-chieu/view");
+        req.setAttribute("errorMessage", error);
+        req.setAttribute("formSc", formSc);
+        req.setAttribute("rawMaPhim", maPhim);
+        req.setAttribute("rawMaPhong", maPhong);
+        req.setAttribute("rawNgayChieu", ngayChieuStr);
+        req.setAttribute("rawGioBatDau", gioBatDauStr);
+        req.setAttribute("rawThoiGianDonDep", thoiGianDonDep);
+        req.setAttribute("openModal", isUpdate ? "update" : "add");
+        renderView(req, resp);
     }
 
     private String trimParam(HttpServletRequest req, String name) {

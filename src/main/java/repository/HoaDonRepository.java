@@ -268,6 +268,112 @@ public class HoaDonRepository {
         return taoHoaDonThanhToan(maTK, maKH, maKM, tongTien, tienGiam, tienGiamDiem, phuongThuc, listVe, listCombo, isPending);
     }
 
+    /**
+     * Kiểm tra ngắn gọn xem suất chiếu còn mở không, ghế có hỏng/bảo trì hoặc đã bán chưa.
+     * Trả về thông báo lỗi nếu có vấn đề, hoặc null nếu hợp lệ.
+     */
+    public String kiemTraGheHopLe(int maSuat, List<Integer> danhSachMaGhe) {
+        if (danhSachMaGhe == null || danhSachMaGhe.isEmpty()) return null;
+
+        String sqlSuat = "SELECT TrangThai FROM SuatChieu WHERE MaSuat = ?";
+        String sqlGhe = "SELECT g.HangGhe, g.SoGhe, g.TrangThai AS TTGhe, v.TrangThai AS TTVe " +
+                        "FROM Ghe g LEFT JOIN Ve v ON g.MaGhe = v.MaGhe AND v.MaSuat = ? AND v.TrangThai <> N'Đã hủy' " +
+                        "WHERE g.MaGhe = ?";
+
+        try (Connection conn = getConnection();
+             PreparedStatement psSuat = conn.prepareStatement(sqlSuat);
+             PreparedStatement psGhe = conn.prepareStatement(sqlGhe)) {
+
+            // 1. Kiểm tra suất chiếu
+            psSuat.setInt(1, maSuat);
+            try (ResultSet rs = psSuat.executeQuery()) {
+                if (!rs.next()) return "Suất chiếu không tồn tại!";
+                String tt = rs.getString("TrangThai");
+                if ("Đã hủy".equalsIgnoreCase(tt) || "Đã đóng bán".equalsIgnoreCase(tt)) {
+                    return "Suất chiếu đã " + tt.toLowerCase() + " ở tab khác!";
+                }
+            }
+
+            // 2. Kiểm tra từng ghế (bảo trì / đã bán)
+            for (Integer maGhe : danhSachMaGhe) {
+                psGhe.setInt(1, maSuat);
+                psGhe.setInt(2, maGhe);
+                try (ResultSet rs = psGhe.executeQuery()) {
+                    if (!rs.next()) return "Ghế #" + maGhe + " không còn tồn tại!";
+                    String tenGhe = rs.getString("HangGhe") + rs.getInt("SoGhe");
+                    String ttGhe = rs.getString("TTGhe");
+                    if ("Bảo trì".equalsIgnoreCase(ttGhe) || "Hỏng".equalsIgnoreCase(ttGhe)) {
+                        return "Ghế " + tenGhe + " đang bảo trì/hỏng! Vui lòng chọn ghế khác.";
+                    }
+                    if (rs.getString("TTVe") != null) {
+                        return "Ghế " + tenGhe + " vừa có người mua ở tab/quầy khác!";
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    /**
+     * Kiểm tra ngắn gọn Combo / Sản phẩm lẻ trước khi thanh toán (còn bán, đúng giá, đủ tồn kho).
+     */
+    public String kiemTraComboHopLe(List<ChiTietHoaDon> danhSachCombo) {
+        if (danhSachCombo == null || danhSachCombo.isEmpty()) return null;
+
+        String sqlCombo = "SELECT TenCombo, GiaCombo, TrangThai FROM Combo WHERE MaCombo = ?";
+        String sqlSP = "SELECT TenSP, GiaBan, SoLuongTon, TrangThai FROM SanPham WHERE MaSP = ?";
+
+        try (Connection conn = getConnection();
+             PreparedStatement psCombo = conn.prepareStatement(sqlCombo);
+             PreparedStatement psSP = conn.prepareStatement(sqlSP)) {
+
+            for (ChiTietHoaDon ct : danhSachCombo) {
+                if (ct.getSoLuong() == null || ct.getSoLuong() <= 0) continue;
+
+                if (ct.getMaCombo() != null && ct.getMaCombo() > 0) {
+                    psCombo.setInt(1, ct.getMaCombo());
+                    try (ResultSet rs = psCombo.executeQuery()) {
+                        if (!rs.next()) return "Một gói Combo đã bị xóa ở tab khác!";
+                        String ten = rs.getString("TenCombo");
+                        String tt = rs.getString("TrangThai");
+                        BigDecimal giaDb = rs.getBigDecimal("GiaCombo");
+
+                        if (tt != null && !"Đang bán".equalsIgnoreCase(tt.trim())) {
+                            return "Combo '" + ten + "' đã ngừng bán ở tab khác!";
+                        }
+                        if (ct.getDonGia() != null && giaDb != null && giaDb.compareTo(ct.getDonGia()) != 0) {
+                            return "Giá Combo '" + ten + "' vừa được cập nhật ở tab khác! Vui lòng tải lại đơn.";
+                        }
+                    }
+                } else if (ct.getMaSP() != null && ct.getMaSP() > 0) {
+                    psSP.setInt(1, ct.getMaSP());
+                    try (ResultSet rs = psSP.executeQuery()) {
+                        if (!rs.next()) return "Một sản phẩm lẻ đã bị xóa ở tab khác!";
+                        String ten = rs.getString("TenSP");
+                        String tt = rs.getString("TrangThai");
+                        BigDecimal giaDb = rs.getBigDecimal("GiaBan");
+                        int ton = rs.getInt("SoLuongTon");
+
+                        if (tt != null && !("Đang kinh doanh".equalsIgnoreCase(tt.trim()) || "Đang bán".equalsIgnoreCase(tt.trim()))) {
+                            return "Sản phẩm '" + ten + "' đã ngừng bán ở tab khác!";
+                        }
+                        if (ct.getDonGia() != null && giaDb != null && giaDb.compareTo(ct.getDonGia()) != 0) {
+                            return "Giá sản phẩm '" + ten + "' vừa được cập nhật ở tab khác! Vui lòng tải lại đơn.";
+                        }
+                        if (ton < ct.getSoLuong()) {
+                            return "Sản phẩm '" + ten + "' chỉ còn " + ton + " trong kho!";
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
     public int taoHoaDonThanhToan(int maTK, String maKH, Integer maKM, BigDecimal tongTien, BigDecimal tienGiam, BigDecimal tienGiamDiem,
                                   String phuongThuc, List<Ve> listVe, List<ChiTietHoaDon> listCombo, boolean isPending) {
         Connection conn = null;
@@ -325,13 +431,12 @@ public class HoaDonRepository {
                 return -1;
             }
 
-            // 2. Insert hoặc Update danh sách Vé (tránh trùng khóa UQ_Suat_Ghe khi test lại ghế đã chọn)
+            // 2. Xóa vé cũ nếu trước đó đã bị hủy, rồi thêm mới vé (để DB tự chặn nếu trùng)
             if (listVe != null && !listVe.isEmpty()) {
-                String sqlUpsertVe = "IF EXISTS (SELECT 1 FROM Ve WHERE MaSuat = ? AND MaGhe = ?) " +
-                        "UPDATE Ve SET MaDatVe = ?, GiaVe = ?, MaQR = ?, TrangThai = ? WHERE MaSuat = ? AND MaGhe = ? " +
-                        "ELSE " +
-                        "INSERT INTO Ve (MaDatVe, MaSuat, MaGhe, GiaVe, MaQR, TrangThai) VALUES (?, ?, ?, ?, ?, ?)";
-                try (PreparedStatement psVe = conn.prepareStatement(sqlUpsertVe)) {
+                String sqlDeleteCancelled = "DELETE FROM Ve WHERE MaSuat = ? AND MaGhe = ? AND TrangThai = N'Đã hủy'";
+                String sqlInsertVe = "INSERT INTO Ve (MaDatVe, MaSuat, MaGhe, GiaVe, MaQR, TrangThai) VALUES (?, ?, ?, ?, ?, ?)";
+                try (PreparedStatement psDel = conn.prepareStatement(sqlDeleteCancelled);
+                     PreparedStatement psVe = conn.prepareStatement(sqlInsertVe)) {
                     for (Ve v : listVe) {
                         int mSuat = v.getMaSuat() != null ? v.getMaSuat() : 1;
                         int mGhe = v.getMaGhe() != null ? v.getMaGhe() : 1;
@@ -343,25 +448,16 @@ public class HoaDonRepository {
                                     UUID.randomUUID().toString().substring(0, 8).toUpperCase();
                         }
 
-                        // 1, 2: IF EXISTS
-                        psVe.setInt(1, mSuat);
-                        psVe.setInt(2, mGhe);
-                        // 3, 4, 5, 6: UPDATE (MaDatVe, GiaVe, MaQR, TrangThai)
-                        psVe.setInt(3, generatedMaDatVe);
+                        psDel.setInt(1, mSuat);
+                        psDel.setInt(2, mGhe);
+                        psDel.executeUpdate();
+
+                        psVe.setInt(1, generatedMaDatVe);
+                        psVe.setInt(2, mSuat);
+                        psVe.setInt(3, mGhe);
                         psVe.setBigDecimal(4, gVe);
                         psVe.setString(5, qrCode);
                         psVe.setString(6, trangThaiVe);
-                        // 7, 8: WHERE MaSuat = ?, MaGhe = ?
-                        psVe.setInt(7, mSuat);
-                        psVe.setInt(8, mGhe);
-                        // 9, 10, 11, 12, 13, 14: INSERT (MaDatVe, MaSuat, MaGhe, GiaVe, MaQR, TrangThai)
-                        psVe.setInt(9, generatedMaDatVe);
-                        psVe.setInt(10, mSuat);
-                        psVe.setInt(11, mGhe);
-                        psVe.setBigDecimal(12, gVe);
-                        psVe.setString(13, qrCode);
-                        psVe.setString(14, trangThaiVe);
-
                         psVe.executeUpdate();
                     }
                 }

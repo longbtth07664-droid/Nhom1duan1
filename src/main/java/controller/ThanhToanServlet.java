@@ -370,6 +370,23 @@ public class ThanhToanServlet extends HttpServlet {
             return;
         }
 
+        // Kiểm tra suất chiếu và ghế trước khi lưu hóa đơn
+        List<Integer> dsMaGhe = new ArrayList<>();
+        for (Ve v : listVe) {
+            if (v.getMaGhe() != null) dsMaGhe.add(v.getMaGhe());
+        }
+        String loiGhe = hoaDonRepo.kiemTraGheHopLe(maSuat, dsMaGhe);
+        if (loiGhe != null) {
+            resp.getWriter().write("{\"success\":false,\"seatConflict\":true,\"message\":\"" + escapeJson(loiGhe) + "\"}");
+            return;
+        }
+
+        String loiCombo = hoaDonRepo.kiemTraComboHopLe(listCombo);
+        if (loiCombo != null) {
+            resp.getWriter().write("{\"success\":false,\"message\":\"" + escapeJson(loiCombo) + "\"}");
+            return;
+        }
+
         // Gọi Repository tạo hóa đơn và thanh toán (có cờ isPending để lưu Chờ thanh toán)
         int maDatVe = (tienGiamDiem != null)
                 ? hoaDonRepo.taoHoaDonThanhToan(maTK, maKH, maKM, tongTien, tienGiam, tienGiamDiem, phuongThuc, listVe, listCombo, isPending)

@@ -744,7 +744,7 @@
                         </td>
                         <td>
                             <strong style="color: #059669;">
-                                <fmt:formatNumber value="${sc.giaVeCoBan != null ? sc.giaVeCoBan : 80000}" type="currency" currencySymbol="đ" maxFractionDigits="0"/>
+                                <fmt:formatNumber value="${sc.giaVeCoBan != null ? sc.giaVeCoBan : 50000}" type="currency" currencySymbol="đ" maxFractionDigits="0"/>
                             </strong>
                         </td>
                         <td style="text-align: right;">
@@ -1048,7 +1048,7 @@
             <div class="alert-error" id="addSuatChieuError" style="margin-bottom: 16px;"><c:out value="${errorMessage}"/></div>
         </c:if>
 
-        <form action="${pageContext.request.contextPath}/suat-chieu/add" method="POST">
+        <form action="${pageContext.request.contextPath}/suat-chieu/add" method="POST" onsubmit="return lockSubmitBtn(this);">
             <div class="modal-form-grid">
                 <div class="form-group full-col">
                     <label>Bộ Phim <span class="required-star">*</span></label>
@@ -1068,7 +1068,7 @@
                         <option value="">-- Chọn phòng chiếu --</option>
                         <c:forEach items="${listPhong}" var="pc">
                             <option value="${pc.maPhong}" data-loai="${pc.loaiPhong}" ${pc.maPhong == rawMaPhong ? 'selected' : ''}>
-                                ${pc.tenPhong} (${pc.sucChua} ghế - ${pc.loaiPhong})
+                                ${pc.tenPhong} (${pc.sucChua} ghế)<c:if test="${not empty mapPhongDinhDang[pc.maPhong]}"> - Hỗ trợ: ${mapPhongDinhDang[pc.maPhong]}</c:if>
                             </option>
                         </c:forEach>
                     </select>
@@ -1085,7 +1085,7 @@
 
                 <div class="form-group">
                     <label>Ngày chiếu <span class="required-star">*</span></label>
-                    <input type="date" id="addNgayChieu" name="ngayChieu" class="form-control" value="${rawNgayChieu}" required>
+                    <input type="date" id="addNgayChieu" name="ngayChieu" class="form-control" min="<%= java.time.LocalDate.now() %>" value="${rawNgayChieu}" required>
                 </div>
 
                 <div class="form-group">
@@ -1114,16 +1114,12 @@
 
                 <div class="form-group">
                     <label>Giá vé cơ bản (VNĐ) <span class="required-star">*</span></label>
-                    <input type="number" id="addGiaVeCoBan" name="giaVeCoBan" class="form-control" value="${formSc.giaVeCoBan != null ? formSc.giaVeCoBan : '80000'}" step="5000" min="40000" required>
+                    <input type="number" id="addGiaVeCoBan" name="giaVeCoBan" class="form-control" value="${formSc.giaVeCoBan != null ? formSc.giaVeCoBan : '50000'}" step="5000" min="40000" required>
                 </div>
 
                 <div class="form-group full-col">
                     <label>Trạng thái suất chiếu</label>
-                    <select id="addTrangThai" name="trangThai" class="form-control">
-                        <option value="Đang mở bán" ${formSc.trangThai == 'Đang mở bán' ? 'selected' : ''}>Đang mở bán</option>
-                        <option value="Sắp diễn ra" ${formSc.trangThai == 'Sắp diễn ra' ? 'selected' : ''}>Sắp diễn ra</option>
-                        <option value="Đã đóng bán" ${formSc.trangThai == 'Đã đóng bán' ? 'selected' : ''}>Đã đóng bán</option>
-                    </select>
+                    <input type="text" class="form-control" value="Tự động tính theo ngày/giờ chiếu (Đang mở bán / Sắp diễn ra)" readonly style="background: #f1f5f9; color: #475569; font-weight: 600;">
                 </div>
             </div>
 
@@ -1147,7 +1143,7 @@
             <div class="alert-error" id="editSuatChieuError" style="margin-bottom: 16px;"><c:out value="${errorMessage}"/></div>
         </c:if>
 
-        <form action="${pageContext.request.contextPath}/suat-chieu/update" method="POST">
+        <form action="${pageContext.request.contextPath}/suat-chieu/update" method="POST" onsubmit="return lockSubmitBtn(this);">
             <input type="hidden" id="editMaSuat" name="maSuat" value="${scUpdate != null ? scUpdate.maSuat : formSc.maSuat}">
 
             <div class="modal-form-grid">
@@ -1158,13 +1154,7 @@
 
                 <div class="form-group">
                     <label>Trạng thái suất chiếu</label>
-                    <select id="editTrangThai" name="trangThai" class="form-control">
-                        <c:set var="curSt" value="${scUpdate != null ? scUpdate.trangThai : formSc.trangThai}" />
-                        <option value="Đang mở bán" ${curSt == 'Đang mở bán' ? 'selected' : ''}>Đang mở bán</option>
-                        <option value="Sắp diễn ra" ${curSt == 'Sắp diễn ra' ? 'selected' : ''}>Sắp diễn ra</option>
-                        <option value="Đã đóng bán" ${curSt == 'Đã đóng bán' ? 'selected' : ''}>Đã đóng bán</option>
-                        <option value="Đã hủy" ${curSt == 'Đã hủy' ? 'selected' : ''}>Đã hủy</option>
-                    </select>
+                    <input type="text" id="editTrangThai" class="form-control" value="${scUpdate != null ? scUpdate.trangThai : (formSc != null ? formSc.trangThai : 'Tự động tính')}" readonly style="background: #f1f5f9; color: #475569; font-weight: 600;">
                 </div>
 
                 <div class="form-group full-col">
@@ -1185,7 +1175,7 @@
                         <c:set var="curPhongId" value="${scUpdate != null ? scUpdate.phongChieu.maPhong : (formSc != null ? formSc.phongChieu.maPhong : rawMaPhong)}" />
                         <c:forEach items="${listPhong}" var="pc">
                             <option value="${pc.maPhong}" data-loai="${pc.loaiPhong}" ${pc.maPhong == curPhongId ? 'selected' : ''}>
-                                ${pc.tenPhong} (${pc.sucChua} ghế - ${pc.loaiPhong})
+                                ${pc.tenPhong} (${pc.sucChua} ghế)<c:if test="${not empty mapPhongDinhDang[pc.maPhong]}"> - Hỗ trợ: ${mapPhongDinhDang[pc.maPhong]}</c:if>
                             </option>
                         </c:forEach>
                     </select>
@@ -1204,7 +1194,7 @@
                 <div class="form-group">
                     <label>Ngày chiếu <span class="required-star">*</span></label>
                     <c:set var="curNgay" value="${scUpdate != null ? scUpdate.ngayChieu : (formSc != null ? formSc.ngayChieu : rawNgayChieu)}" />
-                    <input type="date" id="editNgayChieu" name="ngayChieu" class="form-control" value="${curNgay}" required>
+                    <input type="date" id="editNgayChieu" name="ngayChieu" class="form-control" min="<%= java.time.LocalDate.now() %>" value="${curNgay}" required>
                 </div>
 
                 <div class="form-group">
@@ -1233,7 +1223,7 @@
 
                 <div class="form-group">
                     <label>Giá vé cơ bản (VNĐ) <span class="required-star">*</span></label>
-                    <c:set var="curGia" value="${scUpdate != null ? scUpdate.giaVeCoBan : (formSc != null ? formSc.giaVeCoBan : 80000)}" />
+                    <c:set var="curGia" value="${scUpdate != null ? scUpdate.giaVeCoBan : (formSc != null ? formSc.giaVeCoBan : 50000)}" />
                     <input type="number" id="editGiaVeCoBan" name="giaVeCoBan" class="form-control" value="${curGia}" step="5000" min="40000" required>
                 </div>
             </div>
@@ -1319,6 +1309,17 @@
 
 <script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=15"></script>
 <script>
+    // Chống bấm đúp (double-click) gửi 2 lần khi lưu suất chiếu
+    function lockSubmitBtn(form) {
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) {
+            if (btn.disabled) return false;
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+        }
+        return true;
+    }
+
     // Mở popup Thêm
     function openAddSuatChieu() {
         const err = document.getElementById('addSuatChieuError');
@@ -1337,18 +1338,11 @@
         const code = btn.getAttribute('data-code') || '';
         const phim = btn.getAttribute('data-phim') || '';
         const phong = btn.getAttribute('data-phong') || '';
-        let dinhdang = btn.getAttribute('data-dinhdang') || '2D';
-        if (dinhdang.toUpperCase().includes('IMAX')) {
-            dinhdang = 'IMAX';
-        } else if (dinhdang.toUpperCase().includes('3D')) {
-            dinhdang = '3D';
-        } else {
-            dinhdang = '2D';
-        }
+        let dinhdang = (btn.getAttribute('data-dinhdang') || '2D').trim();
         const ngay = btn.getAttribute('data-ngay') || '';
         let gio = btn.getAttribute('data-gio') || '';
         if (gio && gio.length > 5) gio = gio.substring(0, 5);
-        const gia = btn.getAttribute('data-gia') || '80000';
+        const gia = btn.getAttribute('data-gia') || '50000';
         const trangthai = btn.getAttribute('data-trangthai') || 'Đang mở bán';
 
         document.getElementById('editMaSuat').value = id;

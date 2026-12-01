@@ -271,6 +271,10 @@
         </c:if>
 
         <form action="${pageContext.request.contextPath}/phim/add" method="post" onsubmit="return validatePhimForm(this);">
+            <input type="hidden" name="filterKeyword" value="<c:out value='${keyword}'/>">
+            <input type="hidden" name="filterMaTheLoai" value="<c:out value='${selectedTheLoai}'/>">
+            <input type="hidden" name="filterTrangThai" value="<c:out value='${selectedTrangThai}'/>">
+            <input type="hidden" name="page" value="${currentPage != null ? currentPage : 1}">
             <div class="form-grid">
                 <div class="form-group">
                     <label for="addMaPhim">Mã phim</label>
@@ -408,6 +412,10 @@
         </c:if>
 
         <form action="${pageContext.request.contextPath}/phim/update" method="post" onsubmit="return validatePhimForm(this);">
+            <input type="hidden" name="filterKeyword" value="<c:out value='${keyword}'/>">
+            <input type="hidden" name="filterMaTheLoai" value="<c:out value='${selectedTheLoai}'/>">
+            <input type="hidden" name="filterTrangThai" value="<c:out value='${selectedTrangThai}'/>">
+            <input type="hidden" name="page" value="${currentPage != null ? currentPage : 1}">
             <div class="form-grid">
                 <div class="form-group">
                     <label for="editMaPhim">Mã phim<span class="required-star">*</span></label>
@@ -608,6 +616,6 @@
 </div>
 
 <script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=14"></script>
-<script src="${pageContext.request.contextPath}/assets/js/phim.js?v=1"></script>
+<script src="${pageContext.request.contextPath}/assets/js/phim.js?v=2"></script>
 </body>
 </html>

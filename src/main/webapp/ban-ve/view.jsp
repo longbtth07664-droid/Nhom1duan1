@@ -55,7 +55,8 @@
                            class="step-pill-btn ${currentStep == 3 ? 'active' : ''}">
                             3. Chọn Bắp nước & Combo
                         </a>
-                        <a href="${pageContext.request.contextPath}/thanh-toan?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}"
+                        <a href="javascript:void(0)"
+                           onclick="proceedToCheckout('${pageContext.request.contextPath}/thanh-toan?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}')"
                            class="step-pill-btn ${currentStep == 4 ? 'active' : ''}">
                             4. Thanh toán
                         </a>
@@ -102,6 +103,6 @@
 
 <!-- Scripts xử lý JavaScript -->
 <script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=13"></script>
-<script src="${pageContext.request.contextPath}/assets/js/ban-ve.js?v=4"></script>
+<script src="${pageContext.request.contextPath}/assets/js/ban-ve.js?v=7"></script>
 </body>
 </html>

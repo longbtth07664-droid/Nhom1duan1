@@ -36,12 +36,6 @@
             <c:if test="${param.msg == 'update_ok'}">
                 <div class="alert-success">Cập nhật định dạng thành công!</div>
             </c:if>
-            <c:if test="${param.msg == 'delete_ok'}">
-                <div class="alert-success">Đã xóa định dạng thành công!</div>
-            </c:if>
-            <c:if test="${param.msg == 'in_use'}">
-                <div class="alert-error">Không thể xóa! Định dạng này đang được gắn với Phim hoặc Phòng chiếu.</div>
-            </c:if>
             <c:if test="${param.msg == 'error'}">
                 <div class="alert-error">Thao tác thất bại, vui lòng thử lại!</div>
             </c:if>
@@ -87,12 +81,6 @@
                                                 data-ten="<c:out value='${item.tenDinhDang}'/>"
                                                 data-phuthu="${item.phuThu != null ? item.phuThu.intValue() : 0}"
                                                 onclick="openEditDinhDang(this)">Sửa</button>
-                                        <form action="${pageContext.request.contextPath}/dinh-dang/delete" method="post" style="display:inline;"
-                                              onsubmit="return confirm('Bạn có chắc muốn xóa định dạng này không?');">
-                                            <input type="hidden" name="id" value="${item.maDinhDang}">
-                                            <button type="submit" class="btn btn-outline btn-sm"
-                                                    style="color:#DC2626; border-color:#FECACA;">Xóa</button>
-                                        </form>
                                     </div>
                                 </td>
                             </tr>

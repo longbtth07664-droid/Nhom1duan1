@@ -51,23 +51,13 @@ public class DinhDangRepository {
     }
 
     public boolean update(DinhDang dd) {
+        if (dd == null || dd.getMaDinhDang() == null) return false;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            DinhDang existing = session.get(DinhDang.class, dd.getMaDinhDang());
+            if (existing == null) return false;
             session.getTransaction().begin();
-            session.merge(dd);
-            session.getTransaction().commit();
-            return true;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    public boolean delete(Integer id) {
-        try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            DinhDang dd = session.get(DinhDang.class, id);
-            if (dd == null) return false;
-            session.getTransaction().begin();
-            session.delete(dd);
+            existing.setTenDinhDang(dd.getTenDinhDang());
+            existing.setPhuThu(dd.getPhuThu());
             session.getTransaction().commit();
             return true;
         } catch (Exception e) {

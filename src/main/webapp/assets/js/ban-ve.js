@@ -15,6 +15,19 @@ document.addEventListener('DOMContentLoaded', function () {
         POS_STATE.basePrice = parseFloat(cartEl.dataset.basePrice) || 0;
     }
 
+    // Nếu quay về bước 1 hoặc đổi sang suất chiếu khác -> xóa ghế cũ để không bị dính giá/ghế của suất trước
+    const urlParams = new URLSearchParams(window.location.search);
+    const currentMaSuat = urlParams.get('maSuat') || '';
+    const savedMaSuat = sessionStorage.getItem('pos_ma_suat') || '';
+    if (!currentMaSuat || (savedMaSuat && savedMaSuat !== currentMaSuat)) {
+        sessionStorage.removeItem('pos_selected_seats');
+    }
+    if (currentMaSuat) {
+        sessionStorage.setItem('pos_ma_suat', currentMaSuat);
+    } else {
+        sessionStorage.removeItem('pos_ma_suat');
+    }
+
     initStoredState();
     renderCart();
 
@@ -38,15 +51,73 @@ function goToStep(step) {
 }
 
 /**
- * Kiểm tra bắt buộc phải chọn ghế trước khi sang bước Chọn Combo
+ * Kiểm tra bắt buộc phải chọn ghế và kiểm tra ghế/combo còn hợp lệ trước khi sang bước tiếp theo
  */
-function proceedToCombo(nextUrl) {
+function kiemTraGheVaChuyenBuoc(nextUrl, checkCombo) {
     if (!POS_STATE.selectedSeats || POS_STATE.selectedSeats.length === 0) {
         alert('⚠️ Vui lòng click chọn ít nhất 1 ghế ngồi trên sơ đồ trước khi tiếp tục!');
         return false;
     }
-    window.location.href = nextUrl;
-    return true;
+
+    const params = new URLSearchParams(window.location.search);
+    let maSuat = params.get('maSuat');
+    if (!maSuat && nextUrl) {
+        try {
+            maSuat = new URL(nextUrl, window.location.origin).searchParams.get('maSuat');
+        } catch (e) {}
+    }
+
+    if (!maSuat) {
+        window.location.href = nextUrl;
+        return true;
+    }
+
+    const seatIds = POS_STATE.selectedSeats.map(s => s.maGhe).join(',');
+    const ctx = window.location.pathname.replace(/\/ban-ve.*$/, '');
+    let checkUrl = ctx + '/ban-ve?action=checkSeats&maSuat=' + encodeURIComponent(maSuat) + '&seatIds=' + encodeURIComponent(seatIds);
+
+    if (checkCombo && POS_STATE.selectedCombos) {
+        const comboList = Object.values(POS_STATE.selectedCombos)
+            .filter(c => c && c.soLuong > 0)
+            .map(c => (c.isProduct ? ('s_' + c.maSP) : ('c_' + c.maCombo)) + ':' + c.soLuong + ':' + c.gia)
+            .join(',');
+        if (comboList) {
+            checkUrl += '&comboItems=' + encodeURIComponent(comboList);
+        }
+    }
+
+    fetch(checkUrl)
+        .then(r => r.json())
+        .then(data => {
+            if (data && data.ok === false) {
+                alert('⚠️ ' + data.message);
+                const reloadParams = new URLSearchParams(window.location.search);
+                reloadParams.set('maSuat', maSuat);
+                if (data.comboError) {
+                    sessionStorage.removeItem('pos_selected_combos');
+                    reloadParams.set('step', '3');
+                } else {
+                    sessionStorage.removeItem('pos_selected_seats');
+                    reloadParams.set('step', '2');
+                }
+                window.location.href = ctx + '/ban-ve?' + reloadParams.toString();
+            } else {
+                window.location.href = nextUrl;
+            }
+        })
+        .catch(() => {
+            window.location.href = nextUrl;
+        });
+
+    return false;
+}
+
+function proceedToCombo(nextUrl) {
+    return kiemTraGheVaChuyenBuoc(nextUrl, false);
+}
+
+function proceedToCheckout(nextUrl) {
+    return kiemTraGheVaChuyenBuoc(nextUrl, true);
 }
 
 /**
@@ -170,14 +241,27 @@ function searchFnbItems(query) {
 function initStoredState() {
     try {
         const storedSeats = sessionStorage.getItem('pos_selected_seats');
+        const hasSeatMap = document.querySelectorAll('.pos-seat').length > 0;
         if (storedSeats) {
-            POS_STATE.selectedSeats = JSON.parse(storedSeats);
-            POS_STATE.selectedSeats.forEach(s => {
-                const el = document.querySelector(`.pos-seat[data-maghe="${s.maGhe}"]`);
-                if (el && !el.classList.contains('sold')) {
-                    el.classList.add('selected');
-                }
-            });
+            const parsedSeats = JSON.parse(storedSeats);
+            if (hasSeatMap) {
+                POS_STATE.selectedSeats = [];
+                parsedSeats.forEach(s => {
+                    const el = document.querySelector(`.pos-seat[data-maghe="${s.maGhe}"]`);
+                    if (el && !el.classList.contains('sold') && !el.classList.contains('disabled')) {
+                        el.classList.add('selected');
+                        POS_STATE.selectedSeats.push({
+                            maGhe: el.dataset.maghe,
+                            tenGhe: el.dataset.tenghe,
+                            loaiGhe: el.dataset.loaighe,
+                            gia: parseFloat(el.dataset.gia) || 0
+                        });
+                    }
+                });
+                sessionStorage.setItem('pos_selected_seats', JSON.stringify(POS_STATE.selectedSeats));
+            } else {
+                POS_STATE.selectedSeats = parsedSeats;
+            }
         }
 
         const storedCombos = sessionStorage.getItem('pos_selected_combos');

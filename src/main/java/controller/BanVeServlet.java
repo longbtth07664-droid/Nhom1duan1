@@ -1,7 +1,10 @@
 package controller;
 
+import entity.ChiTietHoaDon;
 import entity.Combo;
+import entity.DinhDang;
 import entity.Ghe;
+import entity.LoaiGhe;
 import entity.Phim;
 import entity.SanPham;
 import entity.SuatChieu;
@@ -11,13 +14,16 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import repository.ComboRepository;
+import repository.DinhDangRepository;
 import repository.GheRepository;
+import repository.HoaDonRepository;
 import repository.PhimRepository;
 import repository.SanPhamRepository;
 import repository.SuatChieuRepository;
 import repository.TheLoaiRepository;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -38,12 +44,75 @@ public class BanVeServlet extends HttpServlet {
     private final GheRepository gheRepo = new GheRepository();
     private final ComboRepository comboRepo = new ComboRepository();
     private final SanPhamRepository sanPhamRepo = new SanPhamRepository();
+    private final DinhDangRepository dinhDangRepo = new DinhDangRepository();
+    private final HoaDonRepository hoaDonRepo = new HoaDonRepository();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
         resp.setCharacterEncoding("UTF-8");
+
+        // API kiểm tra nhanh trạng thái ghế/suất chiếu trước khi chuyển bước
+        if ("checkSeats".equalsIgnoreCase(req.getParameter("action"))) {
+            resp.setContentType("application/json;charset=UTF-8");
+            String maSuatParam = req.getParameter("maSuat");
+            String seatIdsParam = req.getParameter("seatIds");
+            int maSuat = 0;
+            try {
+                if (maSuatParam != null) maSuat = Integer.parseInt(maSuatParam.trim());
+            } catch (NumberFormatException ignored) {}
+
+            List<Integer> seatIds = new ArrayList<>();
+            if (seatIdsParam != null && !seatIdsParam.trim().isEmpty()) {
+                for (String s : seatIdsParam.split(",")) {
+                    try {
+                        seatIds.add(Integer.parseInt(s.trim()));
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+
+            String loi = hoaDonRepo.kiemTraGheHopLe(maSuat, seatIds);
+            if (loi != null) {
+                String safeMsg = loi.replace("\\", "\\\\").replace("\"", "\\\"");
+                resp.getWriter().write("{\"ok\":false,\"message\":\"" + safeMsg + "\"}");
+                return;
+            }
+
+            // Kiểm tra luôn Combo / Sản phẩm lẻ nếu có gửi kèm từ Bước 3
+            String comboItemsParam = req.getParameter("comboItems");
+            if (comboItemsParam != null && !comboItemsParam.trim().isEmpty()) {
+                List<ChiTietHoaDon> comboList = new ArrayList<>();
+                for (String item : comboItemsParam.split(",")) {
+                    String[] parts = item.trim().split(":");
+                    if (parts.length == 3) {
+                        try {
+                            String idPart = parts[0];
+                            int soLuong = Integer.parseInt(parts[1]);
+                            BigDecimal donGia = new BigDecimal(parts[2]);
+                            ChiTietHoaDon ct = new ChiTietHoaDon();
+                            ct.setSoLuong(soLuong);
+                            ct.setDonGia(donGia);
+                            if (idPart.startsWith("c_")) {
+                                ct.setMaCombo(Integer.parseInt(idPart.substring(2)));
+                            } else if (idPart.startsWith("s_")) {
+                                ct.setMaSP(Integer.parseInt(idPart.substring(2)));
+                            }
+                            comboList.add(ct);
+                        } catch (Exception ignored) {}
+                    }
+                }
+                String loiCombo = hoaDonRepo.kiemTraComboHopLe(comboList);
+                if (loiCombo != null) {
+                    String safeMsg = loiCombo.replace("\\", "\\\\").replace("\"", "\\\"");
+                    resp.getWriter().write("{\"ok\":false,\"comboError\":true,\"message\":\"" + safeMsg + "\"}");
+                    return;
+                }
+            }
+
+            resp.getWriter().write("{\"ok\":true}");
+            return;
+        }
 
         // 1. Xác định ngày chiếu (mặc định hôm nay)
         LocalDate today = LocalDate.now();
@@ -107,19 +176,47 @@ public class BanVeServlet extends HttpServlet {
         Phim selectedPhim = null;
         Map<String, List<Ghe>> mapHangGhe = new LinkedHashMap<>();
         List<Integer> bookedSeatIds = new ArrayList<>();
+        BigDecimal phuThuDinhDang = BigDecimal.ZERO;
+        BigDecimal giaVeSuat = BigDecimal.ZERO;
+        List<LoaiGhe> listLoaiGhePhong = new ArrayList<>();
 
         if (maSuatStr != null && !maSuatStr.trim().isEmpty()) {
             try {
                 selectedSuat = suatChieuRepo.getOne(Integer.parseInt(maSuatStr.trim()));
                 if (selectedSuat != null) {
                     selectedPhim = selectedSuat.getPhim();
+
+                    // Tính phụ thu định dạng (2D/3D/IMAX...) + giá vé cơ bản của suất chiếu
+                    if (selectedSuat.getDinhDang() != null) {
+                        String tenDd = selectedSuat.getDinhDang().trim();
+                        for (DinhDang dd : dinhDangRepo.getAll()) {
+                            if (dd.getTenDinhDang() != null && dd.getTenDinhDang().trim().equalsIgnoreCase(tenDd)) {
+                                if (dd.getPhuThu() != null) {
+                                    phuThuDinhDang = dd.getPhuThu();
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    BigDecimal giaCoBan = selectedSuat.getGiaVeCoBan() != null
+                            ? selectedSuat.getGiaVeCoBan()
+                            : BigDecimal.valueOf(50000);
+                    giaVeSuat = giaCoBan.add(phuThuDinhDang);
+
                     if (selectedSuat.getPhongChieu() != null) {
                         // Tải sơ đồ ghế của phòng chiếu
                         List<Ghe> listGhe = gheRepo.getAllByPhong(selectedSuat.getPhongChieu().getMaPhong());
+                        Map<Integer, LoaiGhe> loaiGheMap = new LinkedHashMap<>();
                         for (Ghe g : listGhe) {
                             String hang = g.getHangGhe().toUpperCase();
                             mapHangGhe.computeIfAbsent(hang, k -> new ArrayList<>()).add(g);
+                            if (g.getLoaiGhe() != null && g.getLoaiGhe().getMaLoaiGhe() != null) {
+                                loaiGheMap.putIfAbsent(g.getLoaiGhe().getMaLoaiGhe(), g.getLoaiGhe());
+                            }
                         }
+                        listLoaiGhePhong.addAll(loaiGheMap.values());
+                        listLoaiGhePhong.sort(Comparator.comparing(lg -> lg.getPhuThu() != null ? lg.getPhuThu() : BigDecimal.ZERO));
+
                         // Lấy các ghế đã bán
                         bookedSeatIds = suatChieuRepo.getBookedSeatIds(selectedSuat.getMaSuat());
                     }
@@ -134,18 +231,18 @@ public class BanVeServlet extends HttpServlet {
             }
         }
 
-        // 5. Tải danh sách Combo bắp nước đang kinh doanh
+        // 5. Tải danh sách Combo bắp nước đang kinh doanh (không fallback sang getAll để tránh hiện Combo đã ngừng bán)
         List<Combo> listCombo = comboRepo.search(null, "Đang bán");
-        if (listCombo.isEmpty()) {
-            listCombo = comboRepo.getAll();
+        if (listCombo == null) {
+            listCombo = Collections.emptyList();
         }
 
-        // Tải danh sách Sản phẩm lẻ (Bắp / Nước / Đồ ăn vặt đang kinh doanh)
+        // Tải danh sách Sản phẩm lẻ đang kinh doanh
         List<SanPham> listSanPham = Collections.emptyList();
         try {
-            listSanPham = sanPhamRepo.getAllDangKinhDoanh();
-            if (listSanPham == null || listSanPham.isEmpty()) {
-                listSanPham = sanPhamRepo.getAll();
+            List<SanPham> activeSp = sanPhamRepo.getAllDangKinhDoanh();
+            if (activeSp != null) {
+                listSanPham = activeSp;
             }
         } catch (Exception ex) {
             System.err.println("Không tải được danh sách sản phẩm lẻ: " + ex.getMessage());
@@ -174,6 +271,9 @@ public class BanVeServlet extends HttpServlet {
         req.setAttribute("keyword", keyword != null ? keyword.trim() : "");
         req.setAttribute("selectedPhim", selectedPhim);
         req.setAttribute("selectedSuat", selectedSuat);
+        req.setAttribute("phuThuDinhDang", phuThuDinhDang);
+        req.setAttribute("giaVeSuat", giaVeSuat);
+        req.setAttribute("listLoaiGhePhong", listLoaiGhePhong);
         req.setAttribute("mapHangGhe", mapHangGhe);
         req.setAttribute("bookedSeatIds", bookedSeatIds);
         req.setAttribute("listCombo", listCombo);
