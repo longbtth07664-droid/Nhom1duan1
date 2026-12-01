@@ -57,6 +57,7 @@
                             <th>Mã phòng</th>
                             <th>Tên phòng</th>
                             <th>Loại phòng</th>
+                            <th>Định dạng hỗ trợ</th>
                             <th>Sức chứa</th>
                             <th>Hành động</th>
                         </tr>
@@ -68,6 +69,20 @@
                                 <td><strong><c:out value="${item.maPhong}"/></strong></td>
                                 <td><c:out value="${item.tenPhong}"/></td>
                                 <td><c:out value="${item.loaiPhong}"/></td>
+                                <td>
+                                    <c:choose>
+                                        <c:when test="${not empty mapDinhDang[item.maPhong]}">
+                                            <c:forEach items="${mapDinhDang[item.maPhong]}" var="dd">
+                                                <span style="display:inline-block; background:#FCE7F3; color:#DB2777; font-size:11px; font-weight:700; padding:2px 8px; border-radius:99px; margin:2px 2px 2px 0;">
+                                                    <c:out value="${dd.tenDinhDang}"/>
+                                                </span>
+                                            </c:forEach>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <span style="color:var(--text-muted); font-size:12px;">Chưa gán</span>
+                                        </c:otherwise>
+                                    </c:choose>
+                                </td>
                                 <td><c:out value="${item.sucChua}"/> ghế</td>
                                 <td>
                                     <div class="action-group">
@@ -96,7 +111,7 @@
                         </c:forEach>
                         <c:if test="${empty listPhongChieu}">
                             <tr>
-                                <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 30px;">
+                                <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 30px;">
                                     Chưa có phòng chiếu nào!
                                 </td>
                             </tr>

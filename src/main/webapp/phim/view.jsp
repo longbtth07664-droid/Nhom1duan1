@@ -270,7 +270,7 @@
             <div class="alert-error" id="addPhimError"><c:out value="${error}"/></div>
         </c:if>
 
-        <form action="${pageContext.request.contextPath}/phim/add" method="post">
+        <form action="${pageContext.request.contextPath}/phim/add" method="post" onsubmit="return validatePhimForm(this);">
             <div class="form-grid">
                 <div class="form-group">
                     <label for="addMaPhim">Mã phim</label>
@@ -360,7 +360,7 @@
                     </div>
                 </div>
                 <div class="form-group full">
-                    <label>Định dạng phim</label>
+                    <label>Định dạng phim<span class="required-star">*</span></label>
                     <div class="checkbox-group">
                         <c:forEach items="${listDinhDang}" var="dd">
                             <c:set var="ddChecked" value="false"/>
@@ -407,7 +407,7 @@
             <div class="alert-error" id="editPhimError"><c:out value="${error}"/></div>
         </c:if>
 
-        <form action="${pageContext.request.contextPath}/phim/update" method="post">
+        <form action="${pageContext.request.contextPath}/phim/update" method="post" onsubmit="return validatePhimForm(this);">
             <div class="form-grid">
                 <div class="form-group">
                     <label for="editMaPhim">Mã phim<span class="required-star">*</span></label>
@@ -498,7 +498,7 @@
                     </div>
                 </div>
                 <div class="form-group full">
-                    <label>Định dạng phim</label>
+                    <label>Định dạng phim<span class="required-star">*</span></label>
                     <div class="checkbox-group">
                         <c:forEach items="${listDinhDang}" var="dd">
                             <c:set var="ddChecked" value="false"/>

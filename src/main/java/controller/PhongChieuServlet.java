@@ -323,14 +323,17 @@ public class PhongChieuServlet extends HttpServlet {
                 : Collections.emptyList();
 
         Map<Integer, Integer> mapSeatCount = new java.util.HashMap<>();
+        Map<Integer, List<DinhDang>> mapDinhDang = new java.util.HashMap<>();
         for (PhongChieu p : pagedList) {
             if (p.getMaPhong() != null) {
                 mapSeatCount.put(p.getMaPhong(), gheRepo.countTotalChoNgoiByPhong(p.getMaPhong()));
+                mapDinhDang.put(p.getMaPhong(), dinhDangRepo.getByPhong(p.getMaPhong()));
             }
         }
 
         request.setAttribute("listPhongChieu", pagedList);
         request.setAttribute("mapSeatCount", mapSeatCount);
+        request.setAttribute("mapDinhDang", mapDinhDang);
         request.setAttribute("currentPage", page);
         request.setAttribute("totalPages", totalPages);
         request.setAttribute("totalItems", totalItems);

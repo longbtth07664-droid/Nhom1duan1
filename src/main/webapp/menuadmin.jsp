@@ -47,6 +47,7 @@
             <div class="nav-submenu">
                 <a href="${pageContext.request.contextPath}/phim/view" class="nav-subitem">Danh sách phim</a>
                 <a href="${pageContext.request.contextPath}/the-loai/view" class="nav-subitem">Quản lí thể loại</a>
+                <a href="${pageContext.request.contextPath}/dinh-dang/view" class="nav-subitem">Quản lí định dạng</a>
             </div>
         </div>
 

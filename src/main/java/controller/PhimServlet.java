@@ -194,6 +194,8 @@ public class PhimServlet extends HttpServlet {
         if ((isUpdate && ma.isEmpty()) || ten.isEmpty() || thoiLuongStr.isEmpty()
                 || ngayKhoiChieuStr.isEmpty() || ngayKetThucStr.isEmpty()) {
             error = "Vui lòng nhập đầy đủ các trường bắt buộc (*)!";
+        } else if (selectedDinhDangs.isEmpty()) {
+            error = "Vui lòng chọn ít nhất 1 định dạng chiếu cho phim!";
         }
 
         Integer thoiLuong = null;

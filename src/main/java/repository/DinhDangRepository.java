@@ -38,6 +38,54 @@ public class DinhDangRepository {
         }
     }
 
+    public boolean add(DinhDang dd) {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            session.getTransaction().begin();
+            session.save(dd);
+            session.getTransaction().commit();
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean update(DinhDang dd) {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            session.getTransaction().begin();
+            session.merge(dd);
+            session.getTransaction().commit();
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean delete(Integer id) {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            DinhDang dd = session.get(DinhDang.class, id);
+            if (dd == null) return false;
+            session.getTransaction().begin();
+            session.delete(dd);
+            session.getTransaction().commit();
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean isTenTrung(String ten, Integer excludeId) {
+        for (DinhDang dd : getAll()) {
+            boolean khacId = (excludeId == null || !dd.getMaDinhDang().equals(excludeId));
+            if (khacId && dd.getTenDinhDang().equalsIgnoreCase(ten.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Lấy danh sách định dạng mà một Phòng chiếu hỗ trợ (từ bảng Phong_DinhDang)
      */
