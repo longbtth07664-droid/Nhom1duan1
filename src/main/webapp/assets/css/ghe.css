@@ -5,35 +5,55 @@
 
 /* Cố định popup modal phủ toàn màn hình với nền mờ làm mờ không gian phía sau */
 .modal-backdrop {
+    /* Xác định cơ chế định vị phần tử. */
     position: fixed !important;
+    /* Căn từ cạnh trên. */
     top: 0 !important;
+    /* Căn từ cạnh trái. */
     left: 0 !important;
+    /* Căn từ cạnh phải. */
     right: 0 !important;
+    /* Căn từ cạnh dưới. */
     bottom: 0 !important;
+    /* Đặt chiều rộng phần tử. */
     width: 100vw !important;
+    /* Đặt chiều cao phần tử. */
     height: 100vh !important;
+    /* Đặt nền cho phần tử. */
     background: rgba(15, 23, 42, 0.55) !important;
     backdrop-filter: blur(4px) !important;
     -webkit-backdrop-filter: blur(4px) !important;
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: none !important;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center !important;
+    /* Phân bố phần tử theo trục chính. */
     justify-content: center !important;
+    /* Xếp thứ tự hiển thị khi các lớp chồng nhau. */
     z-index: 9999 !important;
+    /* Đặt khoảng trống phía trong phần tử. */
     padding: 20px !important;
 }
 
 /* Kích hoạt hiển thị popup dạng flex ở chính giữa màn hình khi có class open */
 .modal-backdrop.open {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex !important;
 }
 
 /* Hộp nội dung popup màu trắng bo góc nổi bật */
 .modal-backdrop .modal-box {
+    /* Đặt chiều rộng phần tử. */
     width: 100%;
+    /* Giới hạn chiều rộng tối đa. */
     max-width: 480px;
+    /* Đặt nền cho phần tử. */
     background: #ffffff;
+    /* Bo góc của phần tử. */
     border-radius: 16px;
+    /* Đặt khoảng trống phía trong phần tử. */
     padding: 24px;
+    /* Tạo bóng để phân biệt lớp giao diện. */
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
     animation: modalSlideDown 0.2s ease-out;
 }
@@ -46,58 +66,89 @@
 
 /* Khung màn chiếu rạp cong tạo cảm giác khán phòng chuyên nghiệp */
 .screen-container {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex;
     flex-direction: column;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center;
+    /* Đặt khoảng cách giữa phần tử và các khối xung quanh. */
     margin: 15px auto 35px auto;
+    /* Giới hạn chiều rộng tối đa. */
     max-width: 760px;
 }
 
 /* Vòm cong của màn hình chính phát sáng ánh hồng */
 .cinema-screen {
+    /* Đặt chiều rộng phần tử. */
     width: 100%;
+    /* Đặt chiều cao phần tử. */
     height: 14px;
+    /* Đặt nền cho phần tử. */
     background: linear-gradient(180deg, #db2777 0%, rgba(219, 39, 119, 0.08) 100%);
+    /* Bo góc của phần tử. */
     border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    /* Tạo bóng để phân biệt lớp giao diện. */
     box-shadow: 0 8px 24px rgba(219, 39, 119, 0.3);
+    /* Căn khoảng cách ở cạnh được chỉ định. */
     margin-bottom: 8px;
 }
 
 /* Nhãn chữ MÀN HÌNH CHÍNH hiển thị trung tâm dưới màn chiếu */
 .screen-label {
+    /* Điều chỉnh cỡ chữ. */
     font-size: 11px;
+    /* Điều chỉnh độ đậm của chữ. */
     font-weight: 800;
+    /* Căn khoảng cách giữa các ký tự. */
     letter-spacing: 4px;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: var(--text-secondary, #64748b);
     text-transform: uppercase;
 }
 
 /* Khung viền bao trọn toàn bộ sơ đồ rạp chiếu */
 .auditorium-wrapper {
+    /* Đặt nền cho phần tử. */
     background: #ffffff;
+    /* Vẽ đường viền của khối. */
     border: 1px solid var(--border-subtle, #e2e8f0);
+    /* Bo góc của phần tử. */
     border-radius: var(--radius-lg, 16px);
+    /* Đặt khoảng trống phía trong phần tử. */
     padding: 30px 24px 24px 24px;
+    /* Tạo bóng để phân biệt lớp giao diện. */
     box-shadow: var(--shadow-sm, 0 4px 16px rgba(0, 0, 0, 0.04));
+    /* Kiểm soát cuộn ngang. */
     overflow-x: auto;
+    /* Căn khoảng cách ở cạnh được chỉ định. */
     margin-bottom: 24px;
 }
 
 /* Dòng chứa một hàng ghế theo chiều ngang */
 .seat-row {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center;
+    /* Phân bố phần tử theo trục chính. */
     justify-content: center;
+    /* Căn khoảng cách ở cạnh được chỉ định. */
     margin-bottom: 12px;
+    /* Tạo khoảng cách giữa các phần tử con. */
     gap: 16px;
 }
 
 /* Nhãn tên hàng ghế hiển thị bên trái (VD: Hàng A, Hàng B) */
 .row-label {
+    /* Đặt chiều rộng phần tử. */
     width: 65px;
+    /* Điều chỉnh cỡ chữ. */
     font-size: 13px;
+    /* Điều chỉnh độ đậm của chữ. */
     font-weight: 700;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: var(--text-secondary, #475569);
+    /* Căn lề nội dung chữ. */
     text-align: right;
     user-select: none;
     flex-shrink: 0;
@@ -105,134 +156,210 @@
 
 /* Khung chứa danh sách các ô ghế trong cùng một hàng */
 .row-seats {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex;
+    /* Tạo khoảng cách giữa các phần tử con. */
     gap: 8px;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center;
+    /* Phân bố phần tử theo trục chính. */
     justify-content: center;
+    /* Cho phép nội dung tự xuống hàng. */
     flex-wrap: nowrap;
 }
 
 /* Ô ghế đơn với thiết kế bo góc và kích thước chuẩn */
 .seat-box {
+    /* Đặt chiều rộng phần tử. */
     width: 44px;
+    /* Đặt chiều cao phần tử. */
     height: 38px;
+    /* Bo góc của phần tử. */
     border-radius: 8px;
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center;
+    /* Phân bố phần tử theo trục chính. */
     justify-content: center;
+    /* Điều chỉnh cỡ chữ. */
     font-size: 13px;
+    /* Điều chỉnh độ đậm của chữ. */
     font-weight: 700;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: #ffffff;
+    /* Đổi con trỏ để báo phần tử có thể tương tác. */
     cursor: pointer;
     user-select: none;
+    /* Làm mượt thay đổi giữa các trạng thái. */
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    /* Tạo bóng để phân biệt lớp giao diện. */
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    /* Vẽ đường viền của khối. */
     border: 2px solid transparent;
+    /* Xác định cơ chế định vị phần tử. */
     position: relative;
 }
 
 /* Hiệu ứng nhấc nổi ghế và đổ bóng khi di chuột qua */
 .seat-box:hover {
+    /* Dịch chuyển hoặc biến đổi phần tử. */
     transform: translateY(-3px) scale(1.08);
+    /* Tạo bóng để phân biệt lớp giao diện. */
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+    /* Xếp thứ tự hiển thị khi các lớp chồng nhau. */
     z-index: 5;
 }
 
 /* Màu xanh dương dành riêng cho Ghế Thường (chuẩn theo ảnh mẫu 2) */
 .seat-box.type-thuong {
+    /* Đặt nền cho phần tử. */
     background: #3b82f6;
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
     border-color: #2563eb;
 }
 
 /* Màu vàng cam dành cho Ghế VIP trung tâm (chuẩn theo ảnh mẫu 2) */
 .seat-box.type-vip {
+    /* Đặt nền cho phần tử. */
     background: #f59e0b;
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
     border-color: #d97706;
 }
 
 /* Màu xanh cyan và kích thước đôi dành cho Ghế Đôi Sweetbox (chuẩn theo ảnh mẫu 2) */
 .seat-box.type-doi {
+    /* Đặt chiều rộng phần tử. */
     width: 96px;
+    /* Đặt nền cho phần tử. */
     background: #06b6d4;
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
     border-color: #0891b2;
 }
 
 /* Định dạng màu xám cho ghế đang trong quá trình bảo trì hoặc bị hỏng */
 .seat-box.status-baotri {
+    /* Đặt nền cho phần tử. */
     background: #e2e8f0 !important;
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
     border-color: #cbd5e1 !important;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: #94a3b8 !important;
+    /* Đổi con trỏ để báo phần tử có thể tương tác. */
     cursor: pointer;
+    /* Tạo bóng để phân biệt lớp giao diện. */
     box-shadow: none;
 }
 
 /* Thanh bảng màu chú thích đặt dưới chân sơ đồ ghế */
 .seat-legend {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex;
+    /* Cho phép nội dung tự xuống hàng. */
     flex-wrap: wrap;
+    /* Phân bố phần tử theo trục chính. */
     justify-content: center;
+    /* Tạo khoảng cách giữa các phần tử con. */
     gap: 20px;
+    /* Căn khoảng cách ở cạnh được chỉ định. */
     margin-top: 28px;
+    /* Bổ sung khoảng đệm ở cạnh được chỉ định. */
     padding-top: 18px;
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
     border-top: 1px solid var(--border-subtle, #e2e8f0);
 }
 
 /* Mỗi mục chú thích gồm một ô màu mẫu và tên gọi */
 .legend-item {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center;
+    /* Tạo khoảng cách giữa các phần tử con. */
     gap: 8px;
+    /* Điều chỉnh cỡ chữ. */
     font-size: 13px;
+    /* Điều chỉnh độ đậm của chữ. */
     font-weight: 600;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: var(--text-primary, #1e293b);
 }
 
 /* Ô màu minh họa trong bảng chú thích */
 .legend-color {
+    /* Đặt chiều rộng phần tử. */
     width: 22px;
+    /* Đặt chiều cao phần tử. */
     height: 20px;
+    /* Bo góc của phần tử. */
     border-radius: 5px;
     flex-shrink: 0;
 }
 
 /* Thanh công cụ lựa chọn phòng chiếu trên đỉnh trang */
 .room-picker-bar {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex;
+    /* Cho phép nội dung tự xuống hàng. */
     flex-wrap: wrap;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center;
+    /* Phân bố phần tử theo trục chính. */
     justify-content: space-between;
+    /* Tạo khoảng cách giữa các phần tử con. */
     gap: 14px;
+    /* Căn khoảng cách ở cạnh được chỉ định. */
     margin-bottom: 20px;
+    /* Đặt nền cho phần tử. */
     background: #ffffff;
+    /* Đặt khoảng trống phía trong phần tử. */
     padding: 16px 20px;
+    /* Bo góc của phần tử. */
     border-radius: var(--radius-md, 12px);
+    /* Vẽ đường viền của khối. */
     border: 1px solid var(--border-subtle, #e2e8f0);
 }
 
 /* Dải hiển thị nhanh các thẻ số liệu thống kê */
 .seat-stats-strip {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex;
+    /* Tạo khoảng cách giữa các phần tử con. */
     gap: 12px;
+    /* Cho phép nội dung tự xuống hàng. */
     flex-wrap: wrap;
+    /* Căn khoảng cách ở cạnh được chỉ định. */
     margin-bottom: 20px;
 }
 
 /* Thẻ viên thuốc nhỏ hiển thị số lượng từng loại ghế */
 .stat-mini-pill {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center;
+    /* Tạo khoảng cách giữa các phần tử con. */
     gap: 8px;
+    /* Đặt khoảng trống phía trong phần tử. */
     padding: 8px 14px;
+    /* Đặt nền cho phần tử. */
     background: #ffffff;
+    /* Vẽ đường viền của khối. */
     border: 1px solid var(--border-subtle, #e2e8f0);
+    /* Bo góc của phần tử. */
     border-radius: 99px;
+    /* Điều chỉnh cỡ chữ. */
     font-size: 13px;
+    /* Điều chỉnh độ đậm của chữ. */
     font-weight: 600;
 }
 
 /* Chấm tròn màu phân biệt loại ghế trong thẻ thống kê */
 .stat-dot {
+    /* Đặt chiều rộng phần tử. */
     width: 10px;
+    /* Đặt chiều cao phần tử. */
     height: 10px;
+    /* Bo góc của phần tử. */
     border-radius: 50%;
 }

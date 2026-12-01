@@ -1,3 +1,4 @@
+// Khai báo gói chứa phần xử lý phòng chiếu.
 package entity;
 
 import jakarta.persistence.Column;
@@ -34,27 +35,55 @@ public class PhongChieu {
     @Column(name = "LoaiPhong", length = 50)
     private String loaiPhong;
 
+    // Ánh xạ mã loại phòng với cột MaLoaiPhong.
+    @Column(name = "MaLoaiPhong", length = 50)
+    private String maLoaiPhong;
+
     // Sức chứa số lượng chỗ ngồi tối đa cho phép của phòng chiếu
     @Column(name = "SucChua", nullable = false)
     private Integer sucChua;
 
+    // Khởi tạo đối tượng phòng chiếu từ các giá trị truyền vào.
     public PhongChieu(String tenPhong, String loaiPhong, Integer sucChua) {
+        // Lưu tên phòng vào đối tượng.
         this.tenPhong = tenPhong;
+        // Lưu loại phòng vào đối tượng.
         this.loaiPhong = loaiPhong;
+        // Lưu sức chứa vào đối tượng.
         this.sucChua = sucChua;
     }
 
+    // Khởi tạo đối tượng phòng chiếu từ các giá trị truyền vào.
+    public PhongChieu(Integer maPhong, String tenPhong, String loaiPhong, Integer sucChua) {
+        this(tenPhong, loaiPhong, sucChua);
+        // Lưu mã phòng vào đối tượng.
+        this.maPhong = maPhong;
+    }
+
+    // Khởi tạo đối tượng phòng chiếu từ các giá trị truyền vào.
     public PhongChieu(String maPhong, String tenPhong, String loaiPhong, Integer sucChua) {
+        // Xử lý trường hợp dữ liệu thiếu hoặc danh sách rỗng.
         if (maPhong != null && !maPhong.trim().isEmpty()) {
             try {
+                // Lưu mã phòng vào đối tượng.
                 this.maPhong = Integer.parseInt(maPhong.trim());
+            // Xử lý giá trị nhập không thể chuyển sang số.
             } catch (NumberFormatException ignored) {}
         }
+        // Lưu tên phòng vào đối tượng.
         this.tenPhong = tenPhong;
+        // Lưu loại phòng vào đối tượng.
         this.loaiPhong = loaiPhong;
+        // Lưu sức chứa vào đối tượng.
         this.sucChua = sucChua;
     }
 
+    // Ưu tiên mã loại phòng chuẩn khi đọc dữ liệu hiển thị.
+    public String getMaLoaiPhongHienThi() {
+        return maLoaiPhong != null ? maLoaiPhong : loaiPhong;
+    }
+
+    // Trả mã phòng dưới dạng chuỗi để dùng trong giao diện.
     public String getMaPhongStr() {
         return maPhong != null ? String.valueOf(maPhong) : "";
     }

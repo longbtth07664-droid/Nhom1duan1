@@ -374,25 +374,16 @@ public class SuatChieuServlet extends HttpServlet {
         }
 
         if (error == null && phim != null && phong != null) {
-            List<DinhDang> phimFormats = dinhDangRepo.getByPhim(phim.getMaPhim());
-            List<DinhDang> phongFormats = dinhDangRepo.getByPhong(phong.getMaPhong());
-            if (!phimFormats.isEmpty() && !phongFormats.isEmpty()) {
-                List<DinhDang> common = dinhDangRepo.getCommonFormats(phim.getMaPhim(), phong.getMaPhong());
-                if (common.isEmpty()) {
-                    error = "Phim '" + phim.getTenPhim() + "' và Phòng '" + phong.getTenPhong()
-                            + "' không có định dạng trình chiếu nào trùng khớp!";
-                } else {
-                    boolean matched = false;
-                    for (DinhDang dd : common) {
-                        if (dd.getTenDinhDang() != null && dd.getTenDinhDang().equalsIgnoreCase(dinhDang)) {
-                            matched = true;
-                            break;
-                        }
-                    }
-                    if (!matched) {
-                        error = "Định dạng '" + dinhDang + "' không nằm trong danh sách định dạng chung của Phim và Phòng!";
-                    }
+            List<DinhDang> common = dinhDangRepo.getCommonFormats(phim.getMaPhim(), phong.getMaPhong());
+            boolean hopLe = false;
+            for (DinhDang dd : common) {
+                if (dinhDang.equalsIgnoreCase(dd.getTenDinhDang())) {
+                    hopLe = true;
+                    break;
                 }
+            }
+            if (!hopLe) {
+                error = "Định dạng '" + dinhDang + "' không được phim và phòng đã chọn hỗ trợ.";
             }
         }
 
