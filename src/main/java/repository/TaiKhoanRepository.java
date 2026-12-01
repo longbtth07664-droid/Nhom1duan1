@@ -76,16 +76,24 @@ public class TaiKhoanRepository {
             transaction = session.beginTransaction();
 
             if (tkMoi.getMaTK() != null) {
-                // Lấy bản ghi cũ đang có trong CSDL lên trước
                 TaiKhoan tkCu = session.get(TaiKhoan.class, tkMoi.getMaTK());
                 if (tkCu != null) {
-                    // Chỉ cập nhật các thông tin thay đổi từ form sửa
+                    String roleGoc = tkCu.getVaiTro() != null ? tkCu.getVaiTro().trim() : "";
+                    boolean isManager = "QuanLy".equalsIgnoreCase(roleGoc) || "Quản lý".equalsIgnoreCase(roleGoc);
+
+                    String trangThaiMoi = tkMoi.getTrangThai() != null ? tkMoi.getTrangThai().trim() : "";
+                    if (!"Đang làm việc".equals(trangThaiMoi) && !"Nghỉ việc".equals(trangThaiMoi)) {
+                        trangThaiMoi = "Đang làm việc";
+                    }
+                    if (isManager) {
+                        trangThaiMoi = "Đang làm việc";
+                    }
+
                     tkCu.setUsername(tkMoi.getUsername());
                     tkCu.setPassword(tkMoi.getPassword());
-                    tkCu.setVaiTro(tkMoi.getVaiTro());
-                    tkCu.setTrangThai(tkMoi.getTrangThai());
+                    tkCu.setVaiTro(roleGoc); // Giữ nguyên vai trò gốc, không đổi qua lại
+                    tkCu.setTrangThai(trangThaiMoi);
 
-                    // Gộp và lưu lại bản ghi đã có đủ thông tin cũ
                     session.merge(tkCu);
                 }
             }
