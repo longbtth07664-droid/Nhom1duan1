@@ -92,17 +92,68 @@ public class TaiKhoanServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/tai-khoan/view");
     }
 
-    private void update(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    private void update(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         try {
             String idStr = req.getParameter("maTK");
-            if (idStr != null && !idStr.isEmpty()) {
+            if (idStr != null && !idStr.trim().isEmpty()) {
+                Integer maTK = Integer.valueOf(idStr.trim());
+                TaiKhoan tkCu = taiKhoanRepository.getOne(maTK);
+                if (tkCu == null) {
+                    resp.sendRedirect(req.getContextPath() + "/tai-khoan/view");
+                    return;
+                }
+
+                String username = req.getParameter("username");
+                String password = req.getParameter("password");
+                String vaiTroGuiLen = req.getParameter("vaiTro");
+                String trangThaiGuiLen = req.getParameter("trangThai");
+
+                String vaiTroGoc = tkCu.getVaiTro() != null ? tkCu.getVaiTro().trim() : "";
+                boolean isQuanLy = "QuanLy".equalsIgnoreCase(vaiTroGoc) || "Quản lý".equalsIgnoreCase(vaiTroGoc);
+
+                // Kiểm tra nếu cố tình đổi vai trò khác với vai trò hiện tại
+                if (vaiTroGuiLen != null && !vaiTroGuiLen.trim().isEmpty()
+                        && !vaiTroGuiLen.trim().equalsIgnoreCase(vaiTroGoc)) {
+                    TaiKhoan tkForm = new TaiKhoan();
+                    tkForm.setMaTK(maTK);
+                    tkForm.setHoTen(tkCu.getHoTen());
+                    tkForm.setUsername(username);
+                    tkForm.setPassword(password);
+                    tkForm.setVaiTro(vaiTroGoc);
+                    tkForm.setTrangThai(isQuanLy ? "Đang làm việc" : tkCu.getTrangThai());
+
+                    req.setAttribute("tk", tkForm);
+                    req.setAttribute("errorMessage", "Không được phép thay đổi vai trò giữa Quản lý và Nhân viên!");
+                    req.getRequestDispatcher("/tai-khoan/view-update.jsp").forward(req, resp);
+                    return;
+                }
+
+                String tt = trangThaiGuiLen != null ? trangThaiGuiLen.trim() : "";
+                if (!"Đang làm việc".equals(tt) && !"Nghỉ việc".equals(tt)) {
+                    tt = "Đang làm việc";
+                }
+
+                if (isQuanLy && "Nghỉ việc".equals(tt)) {
+                    TaiKhoan tkForm = new TaiKhoan();
+                    tkForm.setMaTK(maTK);
+                    tkForm.setHoTen(tkCu.getHoTen());
+                    tkForm.setUsername(username);
+                    tkForm.setPassword(password);
+                    tkForm.setVaiTro(vaiTroGoc);
+                    tkForm.setTrangThai("Đang làm việc");
+
+                    req.setAttribute("tk", tkForm);
+                    req.setAttribute("errorMessage", "Không thể chuyển tài khoản Quản lý sang trạng thái Nghỉ việc!");
+                    req.getRequestDispatcher("/tai-khoan/view-update.jsp").forward(req, resp);
+                    return;
+                }
+
                 TaiKhoan tk = new TaiKhoan();
-                // Ép kiểu sang Integer để khớp với thuộc tính maTK kiểu Integer trong Entity & Database
-                tk.setMaTK(Integer.valueOf(idStr));
-                tk.setUsername(req.getParameter("username"));
-                tk.setPassword(req.getParameter("password"));
-                tk.setVaiTro(req.getParameter("vaiTro"));
-                tk.setTrangThai(req.getParameter("trangThai"));
+                tk.setMaTK(maTK);
+                tk.setUsername(username != null ? username.trim() : null);
+                tk.setPassword(password);
+                tk.setVaiTro(vaiTroGoc);
+                tk.setTrangThai(isQuanLy ? "Đang làm việc" : tt);
 
                 taiKhoanRepository.update(tk);
             }
