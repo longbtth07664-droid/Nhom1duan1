@@ -51,12 +51,6 @@
             <c:if test="${param.msg == 'update_ok'}">
                 <div class="alert-success">Cập nhật combo thành công!</div>
             </c:if>
-            <c:if test="${param.msg == 'delete_ok'}">
-                <div class="alert-success">Đã xóa combo thành công!</div>
-            </c:if>
-            <c:if test="${param.msg == 'delete_fail'}">
-                <div class="alert-error">Không thể xóa! Combo này đã được sử dụng trong hóa đơn.</div>
-            </c:if>
             <c:if test="${param.msg == 'empty_products'}">
                 <div class="alert-error">Vui lòng tích chọn ít nhất 1 sản phẩm bên trong combo!</div>
             </c:if>
@@ -137,6 +131,10 @@
                                 </td>
                                 <td>
                                     <div class="action-group">
+                                        <c:url var="comboDetailUrl" value="/quan-ly-combo">
+                                            <c:param name="action" value="chiTiet"/>
+                                            <c:param name="id" value="${cb.maCombo}"/>
+                                        </c:url>
                                         <button type="button" class="btn btn-ghost btn-sm"
                                                 data-ma="<c:out value='${cb.maCombo}'/>"
                                                 data-ten="<c:out value='${cb.tenCombo}'/>"
@@ -144,14 +142,10 @@
                                                 data-mota="<c:out value='${cb.moTa}'/>"
                                                 data-anh="<c:out value='${anhCombo}'/>"
                                                 data-trangthai="<c:out value='${cb.trangThai}'/>"
+                                                data-detail-url="<c:out value='${comboDetailUrl}'/>"
                                                 onclick="xemChiTietCombo(this)">Chi tiết</button>
                                         <a href="${pageContext.request.contextPath}/quan-ly-combo?action=edit&id=${cb.maCombo}"
                                            class="btn btn-outline btn-sm">Sửa</a>
-                                        <button type="button" class="btn btn-outline btn-sm"
-                                                style="color:#DC2626; border-color:#FECACA;"
-                                                data-ma="<c:out value='${cb.maCombo}'/>"
-                                                data-ten="<c:out value='${cb.tenCombo}'/>"
-                                                onclick="xoaCombo(this)">Xóa</button>
                                     </div>
                                 </td>
                             </tr>
@@ -178,7 +172,7 @@
             <button type="button" class="modal-close" onclick="closeModal('addComboModal')">&times;</button>
         </div>
 
-        <%-- [CB-FORM] action=add: thêm; update: sửa; delete: xóa. --%>
+        <%-- [CB-FORM] action=add: thêm; update: sửa. --%>
 <form action="${pageContext.request.contextPath}/quan-ly-combo" method="post" enctype="multipart/form-data" onsubmit="return validateComboForm('add')">
             <input type="hidden" name="token" value="${sessionScope.comboToken}">
 <input type="hidden" name="action" value="add">
@@ -283,7 +277,7 @@
                 <a href="${pageContext.request.contextPath}/quan-ly-combo" class="modal-close">&times;</a>
             </div>
 
-            <%-- [CB-FORM] action=add: thêm; update: sửa; delete: xóa. --%>
+            <%-- [CB-FORM] action=add: thêm; update: sửa. --%>
 <form action="${pageContext.request.contextPath}/quan-ly-combo" method="post" enctype="multipart/form-data" onsubmit="return validateComboForm('edit')">
                 <input type="hidden" name="token" value="${sessionScope.comboToken}">
 <input type="hidden" name="version" value="${version}">
@@ -445,12 +439,6 @@
 <script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=5"></script>
 <script src="${pageContext.request.contextPath}/assets/js/anh-danh-muc.js?v=3"></script>
 <%-- [CB-XOA-FORM] Chỉ gửi POST; token được tạo trong phiên làm việc. --%>
-<%-- [CB-FORM] action=add: thêm; update: sửa; delete: xóa. --%>
-<form id="deleteComboForm" method="post" action="${pageContext.request.contextPath}/quan-ly-combo">
-    <input type="hidden" name="action" value="delete">
-    <input type="hidden" name="id">
-    <input type="hidden" name="token" value="${sessionScope.comboToken}">
-</form>
-<script src="${pageContext.request.contextPath}/assets/js/quan-ly-combo.js?v=1"></script>
+<script src="${pageContext.request.contextPath}/assets/js/quan-ly-combo.js?v=2"></script>
 </body>
 </html>

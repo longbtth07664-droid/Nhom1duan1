@@ -182,7 +182,7 @@ function xemChiTietCombo(btn) {
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Đang tải...</td></tr>';
     openModal('detailComboModal');
 
-    fetch(document.getElementById('deleteComboForm').action + '?action=chiTiet&id=' + encodeURIComponent(ma))
+    fetch(btn.dataset.detailUrl)
         .then(function (res) { if(!res.ok) throw new Error("Không tải được chi tiết"); return res.json(); })
         .then(function (data) {
             if(requestId!==detailRequest) return;
@@ -217,16 +217,3 @@ function xemChiTietCombo(btn) {
             tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#DC2626;">Lỗi tải chi tiết combo!</td></tr>';
         });
 }
-
-// [CB-XAC-NHAN-XOA] Bấm Xóa combo thì trình duyệt làm gì?
-// confirm hỏi lại. Nếu đồng ý, hàm gán mã vào form và gọi form.submit(). Repository quyết định có được xóa hay không.
-function xoaCombo(btn) {
-    var ma = btn.getAttribute('data-ma');
-    var ten = btn.getAttribute('data-ten');
-    if (confirm('Bạn có chắc muốn xóa combo "' + ten + '" (' + ma + ') không?')) {
-        var form = document.getElementById('deleteComboForm');
-        form.elements.namedItem('id').value = ma;
-        form.submit();
-    }
-}
-
