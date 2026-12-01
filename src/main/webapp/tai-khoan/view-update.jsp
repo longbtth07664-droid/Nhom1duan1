@@ -31,12 +31,16 @@
                     </div>
                 </div>
 
+                <c:if test="${not empty errorMessage}">
+                    <div style="margin: 16px 20px 0; padding: 10px 14px; border-radius: 6px; background: #ffe3e3; color: #c92a2a; font-weight: 500;">
+                        <c:out value="${errorMessage}"/>
+                    </div>
+                </c:if>
+
                 <form action="${pageContext.request.contextPath}/tai-khoan/update" method="post" style="padding: 20px;">
-                    <!-- ID ẩn để định danh khi update -->
                     <input type="hidden" name="maTK" value="${tk.maTK}">
 
                     <div class="form-stack">
-                        <!-- Hiển thị Họ Tên nhưng ở chế độ chỉ đọc (readonly) -->
                         <div class="form-group">
                             <label>Họ Tên (Nhân sự sở hữu)</label>
                             <input type="text" class="form-control" value="<c:out value='${tk.hoTen}'/>" readonly style="background: #f1f3f5; color: #495057; cursor: not-allowed;">
@@ -46,23 +50,44 @@
                             <label>Username <span class="required-star">*</span></label>
                             <input type="text" name="username" class="form-control" value="<c:out value='${tk.username}'/>" required>
                         </div>
+
                         <div class="form-group">
                             <label>Password <span class="required-star">*</span></label>
                             <input type="text" name="password" class="form-control" value="<c:out value='${tk.password}'/>" required>
                         </div>
+
+                        <!-- Khóa vai trò: không cho QuanLy xuống NhanVien hoặc NhanVien lên QuanLy -->
                         <div class="form-group">
                             <label>Vai Trò</label>
-                            <select name="vaiTro" class="form-control" style="background:var(--bg-card, #fff);">
-                                <option value="NhanVien" ${tk.vaiTro == 'NhanVien' ? 'selected' : ''}>Nhân Viên</option>
-                                <option value="QuanLy" ${tk.vaiTro == 'QuanLy' ? 'selected' : ''}>Quản Lý</option>
-                            </select>
+                            <c:choose>
+                                <c:when test="${tk.vaiTro == 'QuanLy' || tk.vaiTro == 'Quản lý'}">
+                                    <input type="text" class="form-control" value="Quản Lý" readonly style="background: #f1f3f5; color: #495057; cursor: not-allowed;">
+                                    <input type="hidden" name="vaiTro" value="QuanLy">
+                                </c:when>
+                                <c:otherwise>
+                                    <input type="text" class="form-control" value="Nhân Viên" readonly style="background: #f1f3f5; color: #495057; cursor: not-allowed;">
+                                    <input type="hidden" name="vaiTro" value="NhanVien">
+                                </c:otherwise>
+                            </c:choose>
+                            <small style="color: #6c757d;">Không hỗ trợ thay đổi vai trò giữa Quản lý và Nhân viên.</small>
                         </div>
+
+                        <!-- Trạng thái chỉ có Đang làm việc hoặc Nghỉ việc; QuanLy luôn Đang làm việc -->
                         <div class="form-group">
                             <label>Trạng Thái</label>
-                            <select name="trangThai" class="form-control" style="background:var(--bg-card, #fff);">
-                                <option value="Đang làm việc" ${tk.trangThai == 'Đang làm việc' ? 'selected' : ''}>Đang làm việc</option>
-                                <option value="Đã khóa" ${tk.trangThai == 'Đã khóa' ? 'selected' : ''}>Nghỉ việc</option>
-                            </select>
+                            <c:choose>
+                                <c:when test="${tk.vaiTro == 'QuanLy' || tk.vaiTro == 'Quản lý'}">
+                                    <input type="text" class="form-control" value="Đang làm việc" readonly style="background: #f1f3f5; color: #495057; cursor: not-allowed;">
+                                    <input type="hidden" name="trangThai" value="Đang làm việc">
+                                    <small style="color: #6c757d;">Tài khoản Quản lý không được chuyển sang Nghỉ việc.</small>
+                                </c:when>
+                                <c:otherwise>
+                                    <select name="trangThai" class="form-control" style="background:var(--bg-card, #fff);">
+                                        <option value="Đang làm việc" ${tk.trangThai == 'Đang làm việc' ? 'selected' : ''}>Đang làm việc</option>
+                                        <option value="Nghỉ việc" ${tk.trangThai == 'Nghỉ việc' ? 'selected' : ''}>Nghỉ việc</option>
+                                    </select>
+                                </c:otherwise>
+                            </c:choose>
                         </div>
                     </div>
 

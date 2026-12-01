@@ -68,8 +68,8 @@ public class SanPhamServlet extends HttpServlet {
     }
 
     @Override
-    // [SP-NHAN-FORM] Bấm Thêm, Lưu hoặc Xóa thì code nào nhận yêu cầu?
-    // doPost kiểm tra token của phiên rồi chuyển action add/update/delete đến hàm tương ứng.
+    // [SP-NHAN-FORM] Bấm Thêm hoặc Lưu thì code nào nhận yêu cầu?
+    // doPost kiểm tra token của phiên rồi chuyển action add/update đến hàm tương ứng.
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws IOException, ServletException {
 
@@ -87,7 +87,6 @@ public class SanPhamServlet extends HttpServlet {
             String action = req.getParameter("action");
             if ("add".equals(action)) themSanPham(req, resp);
             else if ("update".equals(action)) capNhatSanPham(req, resp);
-            else if ("delete".equals(action)) xoaSanPham(req, resp);
             else resp.sendError(400);
         } catch (IllegalArgumentException e) {
             log("Dữ liệu sản phẩm không hợp lệ", e);
@@ -186,19 +185,6 @@ public class SanPhamServlet extends HttpServlet {
         } finally {
             if (!daLuu) AnhDanhMuc.huyTepMoi(anhMoi);
         }
-    }
-
-    // [SP-XOA] Bấm Xóa sản phẩm thì code nào kiểm tra trước?
-    // isSanPhamUsed kiểm tra sản phẩm đã dùng trong combo hoặc hóa đơn. Chưa dùng thì mới gọi delete.
-    private void xoaSanPham(HttpServletRequest req, HttpServletResponse resp)
-            throws IOException {
-        String maSP = req.getParameter("id");
-        if (sanPhamRepo.isSanPhamUsed(maSP)) {
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-san-pham?msg=delete_fail");
-            return;
-        }
-        boolean ok = sanPhamRepo.delete(maSP);
-        resp.sendRedirect(req.getContextPath() + "/quan-ly-san-pham?msg=" + (ok ? "delete_ok" : "error"));
     }
 
     // [SP-KIEM-TRA] Đoạn nào chặn giá hoặc tồn kho không hợp lệ?

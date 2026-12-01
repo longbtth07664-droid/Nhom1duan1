@@ -22,7 +22,7 @@ import java.util.Map;
 
 // Controller điều phối toàn bộ chức năng Quản lý Combo bắp nước
 // URL: /quan-ly-combo
-// Chức năng: Xem danh sách, Tìm kiếm, Thêm, Sửa, Xóa, Xem chi tiết JSON
+// Chức năng: Xem danh sách, Tìm kiếm, Thêm, Sửa, Xem chi tiết JSON
 // Tra cứu chức năng: docs/TRA_CUU_COMBO_SAN_PHAM_THONG_KE.txt
 @WebServlet(name = "ComboServlet", urlPatterns = {"/quan-ly-combo"})
 @MultipartConfig(maxFileSize = AnhDanhMuc.GIOI_HAN_TEP, maxRequestSize = AnhDanhMuc.GIOI_HAN_YEU_CAU)
@@ -66,7 +66,7 @@ public class ComboServlet extends HttpServlet {
         switch (action) {
             case "search":   timKiemCombo(req, resp);    break;  // ?action=search
             case "edit":     moFormSua(req, resp);       break;  // ?action=edit&id=1
-            case "delete":   resp.sendError(405);        break;  // Xóa chỉ nhận POST.
+            case "delete":   resp.sendError(405);        break;
             case "chiTiet":  traChiTietJson(req, resp);  break;  // ?action=chiTiet&id=1
             default:         hienThiDanhSach(req, resp); break;  // Mặc định: hiển thị danh sách
         }
@@ -75,8 +75,8 @@ public class ComboServlet extends HttpServlet {
     // ======================== XỬ LÝ POST ========================
 
     @Override
-    // [CB-NHAN-FORM] Bấm Lưu hoặc Xóa combo thì code nào nhận yêu cầu?
-    // doPost so token gửi lên với token trong phiên. add/update gọi luuCombo, delete gọi xoaCombo.
+    // [CB-NHAN-FORM] Bấm Lưu combo thì code nào nhận yêu cầu?
+    // doPost so token gửi lên với token trong phiên. add/update gọi luuCombo.
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws IOException, ServletException {
 
@@ -94,7 +94,6 @@ public class ComboServlet extends HttpServlet {
             String action = req.getParameter("action");
             if ("add".equals(action)) luuCombo(req, resp, true);
             else if ("update".equals(action)) luuCombo(req, resp, false);
-            else if ("delete".equals(action)) xoaCombo(req, resp);
             else resp.sendError(400);
         } catch (RuntimeException e) {
             log("Không lưu được combo", e);
@@ -207,16 +206,6 @@ public class ComboServlet extends HttpServlet {
             if (!daLuu) AnhDanhMuc.huyTepMoi(anhMoi);
         }
         resp.sendRedirect(req.getContextPath() + "/quan-ly-combo?msg=" + (adding ? "add_ok" : "update_ok"));
-    }
-
-    // [CB-XOA] Bấm Xóa combo thì mã cần xóa đi đâu?
-    // xoaCombo đọc id rồi gọi comboRepo.delete. Điều kiện chặn xóa nằm trong repository.
-    private void xoaCombo(HttpServletRequest req, HttpServletResponse resp)
-            throws IOException {
-        String maCombo = req.getParameter("id");
-
-        boolean ok = comboRepo.delete(maCombo);
-        resp.sendRedirect(req.getContextPath() + "/quan-ly-combo?msg=" + (ok ? "delete_ok" : "error"));
     }
 
     // [CB-CHI-TIET] Bấm Xem chi tiết thì danh sách món được trả ở đâu?

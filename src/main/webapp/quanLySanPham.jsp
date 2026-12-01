@@ -52,12 +52,6 @@
             <c:if test="${param.msg == 'stale'}">
                 <div class="alert-error">Sản phẩm đã thay đổi hoặc đã bị xóa. Hãy mở lại form sửa để xem dữ liệu mới nhất.</div>
             </c:if>
-            <c:if test="${param.msg == 'delete_ok'}">
-                <div class="alert-success">Đã xóa sản phẩm thành công!</div>
-            </c:if>
-            <c:if test="${param.msg == 'delete_fail'}">
-                <div class="alert-error">Không thể xóa! Sản phẩm đang nằm trong Combo hoặc Hóa đơn (hãy chuyển sang Ngừng kinh doanh).</div>
-            </c:if>
             <c:if test="${param.msg == 'duplicate_id'}">
                 <div class="alert-error">Mã sản phẩm đã tồn tại!</div>
             </c:if>
@@ -145,11 +139,6 @@
                                     <div class="action-group">
                                         <a href="${pageContext.request.contextPath}/quan-ly-san-pham?action=edit&id=${sp.maSP}"
                                            class="btn btn-outline btn-sm">Sửa</a>
-                                        <button type="button" class="btn btn-outline btn-sm"
-                                                style="color:#DC2626; border-color:#FECACA;"
-                                                data-ma="<c:out value='${sp.maSP}'/>"
-                                                data-ten="<c:out value='${sp.tenSP}'/>"
-                                                onclick="xoaSP(this)">Xóa</button>
                                     </div>
                                 </td>
                             </tr>
@@ -176,7 +165,7 @@
             <button type="button" class="modal-close" onclick="closeModal('addSPModal')">&times;</button>
         </div>
 
-        <%-- [SP-FORM] action=add: thêm; update: sửa; delete: xóa. --%>
+        <%-- [SP-FORM] action=add: thêm; update: sửa. --%>
 <form action="${pageContext.request.contextPath}/quan-ly-san-pham" method="post" enctype="multipart/form-data">
             <input type="hidden" name="token" value="${sessionScope.sanPhamToken}">
             <input type="hidden" name="action" value="add">
@@ -254,7 +243,7 @@
                 <a href="${pageContext.request.contextPath}/quan-ly-san-pham" class="modal-close">&times;</a>
             </div>
 
-            <%-- [SP-FORM] action=add: thêm; update: sửa; delete: xóa. --%>
+            <%-- [SP-FORM] action=add: thêm; update: sửa. --%>
 <form action="${pageContext.request.contextPath}/quan-ly-san-pham" method="post" enctype="multipart/form-data">
                 <input type="hidden" name="token" value="${sessionScope.sanPhamToken}">
                 <input type="hidden" name="version" value="${version}">
@@ -327,15 +316,8 @@
     </div>
 </c:if>
 
-<%-- [SP-XOA] Nút xóa xác nhận rồi gửi mã qua form POST. --%>
-<%-- [SP-FORM] action=add: thêm; update: sửa; delete: xóa. --%>
-<form id="deleteProductForm" method="post" action="${pageContext.request.contextPath}/quan-ly-san-pham">
-    <input type="hidden" name="action" value="delete">
-    <input type="hidden" name="token" value="${sessionScope.sanPhamToken}">
-    <input type="hidden" name="id">
-</form>
 <script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=5"></script>
 <script src="${pageContext.request.contextPath}/assets/js/san-pham-anh.js?v=1"></script>
-<script src="${pageContext.request.contextPath}/assets/js/quan-ly-san-pham.js?v=2"></script>
+<script src="${pageContext.request.contextPath}/assets/js/quan-ly-san-pham.js?v=3"></script>
 </body>
 </html>
