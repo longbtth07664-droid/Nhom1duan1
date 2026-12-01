@@ -5,433 +5,202 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+    <%-- Khai báo mã UTF-8 để hiển thị đúng tiếng Việt. --%>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản Lý Khuyến Mãi & Voucher - Rạp Chiếu Phim CINEMAX</title>
+    <title>Quản lý khuyến mãi · CINEMAX</title>
+    <%-- Nạp bộ kiểu giao diện chung của CINEMAX. --%>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/cinema-theme.css?v=12">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        .km-layout {
-            display: grid;
-            grid-template-columns: 400px 1fr;
-            gap: 20px;
-            align-items: flex-start;
-        }
-        @media (max-width: 1180px) {
-            .km-layout {
-                grid-template-columns: 1fr;
-            }
-        }
-        .km-card {
-            background: #ffffff;
-            border-radius: 12px;
-            padding: 20px;
-            border: 1px solid var(--border-subtle);
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-        }
-        .km-card-title {
-            font-size: 15px;
-            font-weight: 800;
-            color: #0f172a;
-            margin-bottom: 16px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #f1f5f9;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .form-grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-        .form-group {
-            margin-bottom: 12px;
-        }
-        .form-group label {
-            display: block;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #475569;
-            margin-bottom: 4px;
-            text-transform: uppercase;
-        }
-        .form-control {
-            width: 100%;
-            height: 36px;
-            padding: 0 10px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            font-size: 13px;
-            color: #0f172a;
-            background: #fff;
-            box-sizing: border-box;
-        }
-        .form-control:focus {
-            outline: none;
-            border-color: #e11d48;
-        }
-        .thu-group {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-        .thu-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 4px 8px;
-            background: #f8fafc;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .km-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
-        .km-table th {
-            text-align: left;
-            padding: 10px 12px;
-            background: #f8fafc;
-            color: #475569;
-            font-size: 11.5px;
-            font-weight: 800;
-            text-transform: uppercase;
-            border-bottom: 2px solid #e2e8f0;
-        }
-        .km-table td {
-            padding: 12px;
-            border-bottom: 1px solid #f1f5f9;
-            vertical-align: top;
-        }
-        .code-badge {
-            display: inline-block;
-            background: #fff1f2;
-            color: #e11d48;
-            border: 1px dashed #fda4af;
-            padding: 3px 8px;
-            border-radius: 6px;
-            font-weight: 800;
-            font-size: 12px;
-            letter-spacing: 0.5px;
-        }
-        .cond-pill {
-            display: inline-block;
-            font-size: 11px;
-            font-weight: 600;
-            padding: 2px 7px;
-            border-radius: 99px;
-            background: #eff6ff;
-            color: #1d4ed8;
-            margin: 2px 2px 0 0;
-        }
-        .cond-pill.age {
-            background: #fef3c7;
-            color: #92400e;
-        }
-        .cond-pill.day {
-            background: #f3e8ff;
-            color: #6b21a8;
-        }
-        .status-active {
-            background: #dcfce7;
-            color: #166534;
-            padding: 3px 8px;
-            border-radius: 99px;
-            font-size: 11px;
-            font-weight: 700;
-        }
-        .status-inactive {
-            background: #f1f5f9;
-            color: #64748b;
-            padding: 3px 8px;
-            border-radius: 99px;
-            font-size: 11px;
-            font-weight: 700;
-        }
-        .flash-banner {
-            padding: 12px 16px;
-            border-radius: 10px;
-            margin-bottom: 16px;
-            font-size: 13px;
-            font-weight: 700;
-        }
-        .flash-success {
-            background: #dcfce7;
-            color: #166534;
-            border: 1px solid #86efac;
-        }
-        .flash-error {
-            background: #fee2e2;
-            color: #991b1b;
-            border: 1px solid #fca5a5;
-        }
-    </style>
+    <%-- Nạp bộ kiểu dành cho màn hình này. --%>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/khuyen-mai.css">
 </head>
 <body>
+<%-- Tạo đường dẫn theo đúng ngữ cảnh triển khai. --%>
+<c:url var="voucherUrl" value="/quan-ly-khuyen-mai"/>
+<%-- Dùng quy ước tiếng Việt khi hiển thị số và tiền. --%>
+<fmt:setLocale value="vi_VN"/>
 <div class="app-shell">
-    <jsp:include page="/menuadmin.jsp" />
+    <%-- Nạp thanh điều hướng quản lý dùng chung. --%>
+    <jsp:include page="/menuadmin.jsp"/>
+    <%-- Đánh dấu vùng nội dung chính của trang. --%>
+    <main class="main-wrapper">
+        <div class="voucher-page">
+            <%-- Nhóm tiêu đề và các thao tác chính của màn hình. --%>
+            <header class="voucher-header">
+                <div class="voucher-navigation">
+                    <%-- Đóng hoặc mở thanh điều hướng trên màn hình nhỏ. --%>
+                    <button type="button" class="mobile-menu-btn" aria-label="Menu quản lý" aria-controls="sidebar" onclick="toggleSidebar()">☰</button>
+                    <h1>Quản lý khuyến mãi</h1>
+                </div>
+                <%-- Mở biểu mẫu thêm bản ghi mới. --%>
+                <a href="${voucherUrl}?action=add" class="btn btn-pink voucher-primary">
+                    <span aria-hidden="true">+</span> Thêm voucher
+                </a>
+            </header>
 
-    <main class="main-content">
-        <header class="topbar" style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
-            <div>
-                <h2 style="font-size:20px; font-weight:800; color:var(--text-primary); margin:0;">
-                    QUẢN LÝ MÃ GIẢM GIÁ & KHUYẾN MÃI
-                </h2>
-                <span style="font-size:13px; color:var(--text-secondary);">
-                    Cấu hình voucher theo khung giờ chiếu, thứ trong tuần, độ tuổi khách hàng &amp; giá trị đơn
-                </span>
-            </div>
-            <form method="get" action="${pageContext.request.contextPath}/quan-ly-khuyen-mai" style="display:flex; gap:8px;">
-                <input type="text" name="keyword" value="${keyword}" class="form-control" style="width:240px;" placeholder="Tìm tên hoặc mã code...">
-                <button type="submit" class="btn btn-pink">Tìm kiếm</button>
-                <c:if test="${not empty keyword}">
-                    <a href="${pageContext.request.contextPath}/quan-ly-khuyen-mai" class="btn btn-outline">Xóa lọc</a>
-                </c:if>
-            </form>
-        </header>
+            <%-- Chỉ hiện thông báo khi có nội dung phản hồi. --%>
+            <c:if test="${not empty sessionScope.kmFlashMsg}">
+                <%-- Hiển thị phản hồi kiểm tra hoặc lưu dữ liệu. --%>
+                <div class="voucher-notice ${sessionScope.kmFlashType == 'success' ? 'is-success' : 'is-error'}" role="status">
+                    <%-- Xuất nội dung dưới dạng văn bản HTML đã được thoát ký tự. --%>
+                    <c:out value="${sessionScope.kmFlashMsg}"/>
+                </div>
+                <%-- Xóa thông báo khỏi phiên sau khi đã hiển thị. --%>
+                <c:remove var="kmFlashMsg" scope="session"/>
+                <c:remove var="kmFlashType" scope="session"/>
+            </c:if>
 
-        <c:if test="${not empty sessionScope.kmFlashMsg}">
-            <div class="flash-banner ${sessionScope.kmFlashType == 'success' ? 'flash-success' : 'flash-error'}">
-                <i class="fa-solid ${sessionScope.kmFlashType == 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'}" style="margin-right:6px;"></i>
-                ${sessionScope.kmFlashMsg}
-            </div>
-            <c:remove var="kmFlashMsg" scope="session" />
-            <c:remove var="kmFlashType" scope="session" />
-        </c:if>
-
-        <div class="km-layout">
-            <!-- FORM THÊM / SỬA KHUYẾN MÃI -->
-            <div class="km-card" style="border-top: 4px solid #e11d48;">
-                <div class="km-card-title">
-                    <span>
-                        <i class="fa-solid fa-ticket" style="color:#e11d48; margin-right:6px;"></i>
-                        ${editingKM != null ? 'CẬP NHẬT MÃ KHUYẾN MÃI' : 'THÊM MÃ KHUYẾN MÃI MỚI'}
-                    </span>
-                    <c:if test="${editingKM != null}">
-                        <a href="${pageContext.request.contextPath}/quan-ly-khuyen-mai" style="font-size:12px; color:#64748b;">+ Tạo mới</a>
-                    </c:if>
+            <%-- Tách vùng nội dung theo chức năng để dễ theo dõi. --%>
+            <section class="voucher-panel" aria-labelledby="voucher-list-title">
+                <%-- Nhóm bộ tìm kiếm và các nút thao tác danh sách. --%>
+                <div class="voucher-toolbar">
+                    <div class="voucher-list-heading">
+                        <h2 id="voucher-list-title">Danh sách voucher</h2>
+                        <span class="voucher-count">${fn:length(listKhuyenMai)} voucher</span>
+                    </div>
+                    <%-- Gửi bộ lọc hoặc từ khóa theo phương thức GET. --%>
+                    <form method="get" action="${voucherUrl}" class="voucher-search" role="search">
+                        <%-- Gắn nhãn từ khóa tìm kiếm với ô nhập tương ứng. --%>
+                        <label class="voucher-sr-only" for="voucher-keyword">Tìm voucher</label>
+                        <%-- Tạo ô nhập từ khóa tìm kiếm trong biểu mẫu. --%>
+                        <input id="voucher-keyword" type="search" name="keyword" class="form-control"
+                               value="<c:out value='${keyword}'/>" placeholder="Tìm tên hoặc mã voucher">
+                        <%-- Gửi dữ liệu từ biểu mẫu này. --%>
+                        <button type="submit" class="btn btn-outline">Tìm</button>
+                        <%-- Kiểm tra từ khóa để trình bày đúng trạng thái tìm kiếm. --%>
+                        <c:if test="${not empty keyword}">
+                            <a href="${voucherUrl}" class="btn btn-ghost">Xóa lọc</a>
+                        </c:if>
+                    </form>
                 </div>
 
-                <form method="post" action="${pageContext.request.contextPath}/quan-ly-khuyen-mai">
-                    <input type="hidden" name="action" value="save">
-                    <input type="hidden" name="maKM" value="${editingKM != null ? editingKM.maKM : ''}">
-
-                    <div class="form-group">
-                        <label>Tên chương trình *</label>
-                        <input type="text" name="tenKM" class="form-control" required
-                               value="${editingKM != null ? editingKM.tenKM : ''}"
-                               placeholder="VD: Ưu đãi HSSV U22 / Suất chiếu sớm">
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group">
-                            <label>Mã Code *</label>
-                            <input type="text" name="maCode" class="form-control" required style="text-transform:uppercase; font-weight:700;"
-                                   value="${editingKM != null ? editingKM.maCode : ''}"
-                                   placeholder="VD: U22_STUDENT">
+                <%-- Chọn một nhánh giao diện dựa trên dữ liệu. --%>
+                <c:choose>
+                    <%-- Hiện trạng thái rỗng khi danh sách voucher không có kết quả. --%>
+                    <c:when test="${empty listKhuyenMai}">
+                        <div class="voucher-empty">
+                            <h3>${empty keyword ? 'Chưa có voucher' : 'Không tìm thấy voucher'}</h3>
+                            <%-- Chọn một nhánh giao diện dựa trên dữ liệu. --%>
+                            <c:choose>
+                                <%-- Kiểm tra từ khóa để trình bày đúng trạng thái tìm kiếm. --%>
+                                <c:when test="${empty keyword}">
+                                    <%-- Mở biểu mẫu thêm bản ghi mới. --%>
+                                    <a href="${voucherUrl}?action=add" class="btn btn-outline">Tạo voucher đầu tiên</a>
+                                </c:when>
+                                <%-- Hiển thị nhánh mặc định khi các điều kiện trên không khớp. --%>
+                                <c:otherwise>
+                                    <p>Thử tìm bằng tên hoặc mã khác.</p>
+                                </c:otherwise>
+                            </c:choose>
                         </div>
-                        <div class="form-group">
-                            <label>Phần trăm giảm (%)</label>
-                            <input type="number" name="phanTramGiam" class="form-control" min="0" max="100" step="1"
-                                   value="${editingKM != null ? editingKM.phanTramGiam.intValue() : 15}">
+                    </c:when>
+                    <%-- Hiển thị nhánh mặc định khi các điều kiện trên không khớp. --%>
+                    <c:otherwise>
+                        <%-- Cho bảng cuộn khi chiều rộng vùng chứa bị giới hạn. --%>
+                        <div class="voucher-table-wrap">
+                            <%-- Hiển thị danh sách bản ghi theo từng cột. --%>
+                            <table class="voucher-table" aria-labelledby="voucher-list-title">
+                                <%-- Khai báo tiêu đề các cột để đọc bảng dễ hơn. --%>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Voucher</th>
+                                        <th scope="col">Mức giảm</th>
+                                        <th scope="col">Điều kiện áp dụng</th>
+                                        <th scope="col">Thời hạn</th>
+                                        <th scope="col">Trạng thái</th>
+                                        <th scope="col" class="voucher-action-heading">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <%-- Chứa các dòng dữ liệu được dựng từ kết quả truy vấn. --%>
+                                <tbody>
+                                    <%-- Duyệt danh sách voucher để dựng các mục giao diện. --%>
+                                    <c:forEach items="${listKhuyenMai}" var="km">
+                                        <tr>
+                                            <td data-label="Voucher">
+                                                <span class="voucher-code"><c:out value="${km.maCode}"/></span>
+                                                <strong class="voucher-name"><c:out value="${km.tenKM}"/></strong>
+                                            </td>
+                                            <td data-label="Mức giảm">
+                                                <strong class="voucher-discount">−<fmt:formatNumber value="${km.phanTramGiam}" pattern="0.##"/>%</strong>
+                                                <%-- Kiểm tra điều kiện về voucher và mức giảm tối đa. --%>
+                                                <c:if test="${km.soTienGiamToiDa > 0}">
+                                                    <small>Tối đa <fmt:formatNumber value="${km.soTienGiamToiDa}" pattern="#,##0"/> đ</small>
+                                                </c:if>
+                                            </td>
+                                            <td data-label="Điều kiện">
+                                                <%-- Hiển thị điều kiện áp dụng dưới dạng nhãn. --%>
+                                                <div class="voucher-tags">
+                                                    <%-- Kiểm tra điều kiện về voucher và giá trị đơn tối thiểu. --%>
+                                                    <c:if test="${km.donToiThieu > 0}">
+                                                        <span>Đơn từ <fmt:formatNumber value="${km.donToiThieu}" pattern="#,##0"/> đ</span>
+                                                    </c:if>
+                                                    <%-- Kiểm tra dữ liệu có tồn tại trước khi tiếp tục. --%>
+                                                    <c:if test="${km.gioChieuTu != null || km.gioChieuDen != null}">
+                                                        <span><c:out value="${km.gioChieuTu != null ? km.gioChieuTu : '00:00'}"/> – <c:out value="${km.gioChieuDen != null ? km.gioChieuDen : '23:59'}"/></span>
+                                                    </c:if>
+                                                    <%-- Kiểm tra dữ liệu có tồn tại trước khi tiếp tục. --%>
+                                                    <c:if test="${km.tuoiToiThieu != null || km.tuoiToiDa != null}">
+                                                        <span><c:out value="${km.tuoiToiThieu != null ? km.tuoiToiThieu : '0'}"/> – <c:out value="${km.tuoiToiDa != null ? km.tuoiToiDa : '100+'}"/> tuổi</span>
+                                                    </c:if>
+                                                    <%-- Xử lý trường hợp dữ liệu thiếu hoặc danh sách rỗng. --%>
+                                                    <c:if test="${not empty km.thuTrongTuan && km.thuTrongTuan != 'ALL'}">
+                                                        <span>
+                                                            <%-- Tách các ngày áp dụng để hiển thị thành danh sách. --%>
+                                                            <c:forTokens items="${km.thuTrongTuan}" delims="," var="day" varStatus="dayStatus"><c:if test="${not dayStatus.first}">, </c:if><c:out value="${day == '8' || day == 'CN' ? 'CN' : 'T'.concat(day)}"/></c:forTokens>
+                                                        </span>
+                                                    </c:if>
+                                                    <%-- Kiểm tra điều kiện về voucher và số vé tối thiểu. --%>
+                                                    <c:if test="${km.soVeToiThieu > 1}">
+                                                        <span>Từ ${km.soVeToiThieu} vé</span>
+                                                    </c:if>
+                                                    <%-- Xử lý trường hợp dữ liệu thiếu hoặc danh sách rỗng. --%>
+                                                    <c:if test="${km.donToiThieu <= 0 && km.gioChieuTu == null && km.gioChieuDen == null && km.tuoiToiThieu == null && km.tuoiToiDa == null && (empty km.thuTrongTuan || km.thuTrongTuan == 'ALL') && km.soVeToiThieu <= 1}">
+                                                        <small>Không giới hạn</small>
+                                                    </c:if>
+                                                </div>
+                                            </td>
+                                            <td data-label="Thời hạn" class="voucher-dates">
+                                                <span>Từ ${km.ngayBatDau != null ? km.ngayBatDau.format(displayDate) : '—'}</span>
+                                                <span>Đến ${km.ngayKetThuc != null ? km.ngayKetThuc.format(displayDate) : '—'}</span>
+                                            </td>
+                                            <td data-label="Trạng thái">
+                                                <span class="voucher-status ${km.trangThai == 'Đang áp dụng' ? 'is-active' : ''}">
+                                                    <%-- Xuất nội dung dưới dạng văn bản HTML đã được thoát ký tự. --%>
+                                                    <c:out value="${km.trangThai}"/>
+                                                </span>
+                                            </td>
+                                            <td data-label="Thao tác">
+                                                <div class="voucher-actions">
+                                                    <%-- Mở biểu mẫu sửa bản ghi đã chọn. --%>
+                                                    <a class="btn btn-outline" href="${voucherUrl}?action=edit&amp;id=${km.maKM}">Sửa</a>
+                                                    <%-- Gửi biểu mẫu theo phương thức POST tới servlet xử lý. --%>
+                                                    <form method="post" action="${voucherUrl}">
+                                                        <%-- Gửi kèm thao tác với biểu mẫu. --%>
+                                                        <input type="hidden" name="action" value="toggle">
+                                                        <%-- Gửi kèm mã bản ghi với biểu mẫu. --%>
+                                                        <input type="hidden" name="id" value="${km.maKM}">
+                                                        <%-- Gửi dữ liệu từ biểu mẫu này. --%>
+                                                        <button type="submit" class="btn btn-ghost">${km.trangThai == 'Đang áp dụng' ? 'Tạm ngưng' : 'Kích hoạt'}</button>
+                                                    </form>
+                                                    <%-- Gửi biểu mẫu theo phương thức POST tới servlet xử lý. --%>
+                                                    <form method="post" action="${voucherUrl}" onsubmit="return confirm('Xác nhận xóa hoặc hủy voucher này?');">
+                                                        <%-- Gửi kèm thao tác với biểu mẫu. --%>
+                                                        <input type="hidden" name="action" value="delete">
+                                                        <%-- Gửi kèm mã bản ghi với biểu mẫu. --%>
+                                                        <input type="hidden" name="id" value="${km.maKM}">
+                                                        <%-- Gửi dữ liệu từ biểu mẫu này. --%>
+                                                        <button type="submit" class="btn btn-ghost voucher-delete">Xóa</button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </c:forEach>
+                                </tbody>
+                            </table>
                         </div>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group">
-                            <label>Giảm tối đa (VNĐ)</label>
-                            <input type="number" name="soTienGiamToiDa" class="form-control" min="0" step="1000"
-                                   value="${editingKM != null ? editingKM.soTienGiamToiDa.longValue() : 50000}">
-                        </div>
-                        <div class="form-group">
-                            <label>Đơn tối thiểu (VNĐ)</label>
-                            <input type="number" name="donToiThieu" class="form-control" min="0" step="1000"
-                                   value="${editingKM != null ? editingKM.donToiThieu.longValue() : 0}">
-                        </div>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group">
-                            <label>Khung giờ chiếu từ</label>
-                            <input type="time" name="gioChieuTu" class="form-control"
-                                   value="${editingKM != null && editingKM.gioChieuTu != null ? editingKM.gioChieuTu.toString().substring(0,5) : ''}">
-                        </div>
-                        <div class="form-group">
-                            <label>Khung giờ chiếu đến</label>
-                            <input type="time" name="gioChieuDen" class="form-control"
-                                   value="${editingKM != null && editingKM.gioChieuDen != null ? editingKM.gioChieuDen.toString().substring(0,5) : ''}">
-                        </div>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group">
-                            <label>Độ tuổi tối thiểu</label>
-                            <input type="number" name="tuoiToiThieu" class="form-control" min="0" max="120"
-                                   value="${editingKM != null ? editingKM.tuoiToiThieu : ''}"
-                                   placeholder="Bỏ trống = không giới hạn">
-                        </div>
-                        <div class="form-group">
-                            <label>Độ tuổi tối đa</label>
-                            <input type="number" name="tuoiToiDa" class="form-control" min="0" max="120"
-                                   value="${editingKM != null ? editingKM.tuoiToiDa : ''}"
-                                   placeholder="Bỏ trống = không giới hạn">
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Thứ trong tuần áp dụng (Bỏ trống = Tất cả các ngày)</label>
-                        <c:set var="thuStr" value="${editingKM != null ? editingKM.thuTrongTuan : 'ALL'}" />
-                        <div class="thu-group">
-                            <label class="thu-chip"><input type="checkbox" name="thuTrongTuan" value="2" ${fn:contains(thuStr, '2') ? 'checked' : ''}> T2</label>
-                            <label class="thu-chip"><input type="checkbox" name="thuTrongTuan" value="3" ${fn:contains(thuStr, '3') ? 'checked' : ''}> T3</label>
-                            <label class="thu-chip"><input type="checkbox" name="thuTrongTuan" value="4" ${fn:contains(thuStr, '4') ? 'checked' : ''}> T4</label>
-                            <label class="thu-chip"><input type="checkbox" name="thuTrongTuan" value="5" ${fn:contains(thuStr, '5') ? 'checked' : ''}> T5</label>
-                            <label class="thu-chip"><input type="checkbox" name="thuTrongTuan" value="6" ${fn:contains(thuStr, '6') ? 'checked' : ''}> T6</label>
-                            <label class="thu-chip"><input type="checkbox" name="thuTrongTuan" value="7" ${fn:contains(thuStr, '7') ? 'checked' : ''}> T7</label>
-                            <label class="thu-chip"><input type="checkbox" name="thuTrongTuan" value="8" ${fn:contains(thuStr, '8') ? 'checked' : ''}> CN</label>
-                        </div>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group">
-                            <label>Số vé tối thiểu</label>
-                            <input type="number" name="soVeToiThieu" class="form-control" min="1"
-                                   value="${editingKM != null ? editingKM.soVeToiThieu : 1}">
-                        </div>
-                        <div class="form-group">
-                            <label>Trạng thái</label>
-                            <select name="trangThai" class="form-control">
-                                <option value="Đang áp dụng" ${editingKM == null || editingKM.trangThai == 'Đang áp dụng' ? 'selected' : ''}>Đang áp dụng</option>
-                                <option value="Tạm ngưng" ${editingKM != null && editingKM.trangThai == 'Tạm ngưng' ? 'selected' : ''}>Tạm ngưng</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group">
-                            <label>Ngày bắt đầu</label>
-                            <input type="date" name="ngayBatDau" class="form-control"
-                                   value="${editingKM != null && editingKM.ngayBatDau != null ? editingKM.ngayBatDau.toLocalDate() : ''}">
-                        </div>
-                        <div class="form-group">
-                            <label>Ngày kết thúc</label>
-                            <input type="date" name="ngayKetThuc" class="form-control"
-                                   value="${editingKM != null && editingKM.ngayKetThuc != null ? editingKM.ngayKetThuc.toLocalDate() : ''}">
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn btn-pink" style="width:100%; height:40px; font-weight:800; margin-top:6px;">
-                        <i class="fa-solid fa-floppy-disk" style="margin-right:6px;"></i>
-                        ${editingKM != null ? 'LƯU THAY ĐỔI' : 'TẠO MÃ KHUYẾN MÃI'}
-                    </button>
-                </form>
-            </div>
-
-            <!-- DANH SÁCH KHUYẾN MÃI -->
-            <div class="km-card">
-                <div class="km-card-title">
-                    <span>DANH SÁCH CHƯƠNG TRÌNH KHUYẾN MÃI (${fn:length(listKhuyenMai)})</span>
-                </div>
-
-                <div style="overflow-x:auto;">
-                    <table class="km-table">
-                        <thead>
-                            <tr>
-                                <th>Mã &amp; Tên chương trình</th>
-                                <th>Mức giảm</th>
-                                <th>Điều kiện áp dụng</th>
-                                <th>Thời hạn</th>
-                                <th>Trạng thái</th>
-                                <th style="text-align:right;">Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <c:forEach items="${listKhuyenMai}" var="km">
-                                <tr>
-                                    <td>
-                                        <span class="code-badge">${km.maCode}</span>
-                                        <div style="font-weight:700; color:#0f172a; margin-top:4px;">${km.tenKM}</div>
-                                    </td>
-                                    <td>
-                                        <strong style="color:#e11d48; font-size:14px;">-${km.phanTramGiam.intValue()}%</strong>
-                                        <div style="font-size:11.5px; color:#64748b;">
-                                            Tối đa: <fmt:formatNumber value="${km.soTienGiamToiDa}" pattern="#,##0"/> đ
-                                        </div>
-                                        <c:if test="${km.donToiThieu > 0}">
-                                            <div style="font-size:11px; color:#64748b;">
-                                                Đơn từ: <fmt:formatNumber value="${km.donToiThieu}" pattern="#,##0"/> đ
-                                            </div>
-                                        </c:if>
-                                    </td>
-                                    <td>
-                                        <c:if test="${km.gioChieuTu != null || km.gioChieuDen != null}">
-                                            <span class="cond-pill">
-                                                🕒 ${km.gioChieuTu != null ? km.gioChieuTu.toString().substring(0,5) : '00:00'} - ${km.gioChieuDen != null ? km.gioChieuDen.toString().substring(0,5) : '23:59'}
-                                            </span>
-                                        </c:if>
-                                        <c:if test="${km.tuoiToiThieu != null || km.tuoiToiDa != null}">
-                                            <span class="cond-pill age">
-                                                👤 ${km.tuoiToiThieu != null ? km.tuoiToiThieu : '0'} - ${km.tuoiToiDa != null ? km.tuoiToiDa : '100+'} tuổi
-                                            </span>
-                                        </c:if>
-                                        <c:if test="${not empty km.thuTrongTuan && km.thuTrongTuan != 'ALL'}">
-                                            <span class="cond-pill day">📅 Thứ ${km.thuTrongTuan}</span>
-                                        </c:if>
-                                        <c:if test="${km.soVeToiThieu > 1}">
-                                            <span class="cond-pill">🎟️ Từ ${km.soVeToiThieu} vé</span>
-                                        </c:if>
-                                        <c:if test="${km.gioChieuTu == null && km.gioChieuDen == null && km.tuoiToiThieu == null && km.tuoiToiDa == null && (empty km.thuTrongTuan || km.thuTrongTuan == 'ALL') && km.soVeToiThieu <= 1}">
-                                            <span style="font-size:11.5px; color:#64748b;">Mọi suất chiếu</span>
-                                        </c:if>
-                                    </td>
-                                    <td style="font-size:12px; color:#475569; white-space:nowrap;">
-                                        <div>Từ: ${km.ngayBatDau != null ? km.ngayBatDau.toLocalDate() : '-'}</div>
-                                        <div>Đến: ${km.ngayKetThuc != null ? km.ngayKetThuc.toLocalDate() : '-'}</div>
-                                    </td>
-                                    <td>
-                                        <span class="${km.trangThai == 'Đang áp dụng' ? 'status-active' : 'status-inactive'}">
-                                            ${km.trangThai}
-                                        </span>
-                                    </td>
-                                    <td style="text-align:right; white-space:nowrap;">
-                                        <a href="${pageContext.request.contextPath}/quan-ly-khuyen-mai?action=edit&id=${km.maKM}"
-                                           class="btn btn-sm btn-outline" title="Sửa">
-                                            <i class="fa-solid fa-pen"></i>
-                                        </a>
-                                        <form method="post" action="${pageContext.request.contextPath}/quan-ly-khuyen-mai" style="display:inline;">
-                                            <input type="hidden" name="action" value="toggle">
-                                            <input type="hidden" name="id" value="${km.maKM}">
-                                            <button type="submit" class="btn btn-sm btn-outline" title="Đổi trạng thái">
-                                                <i class="fa-solid fa-power-off"></i>
-                                            </button>
-                                        </form>
-                                        <form method="post" action="${pageContext.request.contextPath}/quan-ly-khuyen-mai" style="display:inline;"
-                                              onsubmit="return confirm('Xác nhận xóa/hủy mã khuyến mãi [${km.maCode}]?');">
-                                            <input type="hidden" name="action" value="delete">
-                                            <input type="hidden" name="id" value="${km.maKM}">
-                                            <button type="submit" class="btn btn-sm btn-outline" style="color:#dc2626;" title="Xóa">
-                                                <i class="fa-solid fa-trash"></i>
-                                            </button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            </c:forEach>
-                            <c:if test="${empty listKhuyenMai}">
-                                <tr>
-                                    <td colspan="6" style="text-align:center; padding:30px; color:#94a3b8;">
-                                        Chưa có chương trình khuyến mãi nào. Hãy tạo mã mới ở form bên trái!
-                                    </td>
-                                </tr>
-                            </c:if>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+                    </c:otherwise>
+                </c:choose>
+            </section>
         </div>
     </main>
 </div>

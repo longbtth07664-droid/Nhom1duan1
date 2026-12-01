@@ -1,3 +1,4 @@
+// Khai báo gói chứa phần xử lý ghế.
 package entity;
 
 import jakarta.persistence.*;
@@ -50,7 +51,9 @@ public class Ghe {
 
     // Kiểm tra xem ghế này có phải là ghế đôi (Sweetbox) hay không
     public boolean isGheDoi() {
+        // Kiểm tra dữ liệu có tồn tại trước khi tiếp tục.
         if (loaiGhe == null) return false;
+        // Lưu tên để dùng ở các bước sau.
         String ten = loaiGhe.getTenLoaiGhe() != null ? loaiGhe.getTenLoaiGhe().toLowerCase() : "";
         return (loaiGhe.getMaLoaiGhe() != null && loaiGhe.getMaLoaiGhe() == 3)
                 || ten.contains("đôi")

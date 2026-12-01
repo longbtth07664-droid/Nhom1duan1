@@ -1,3 +1,4 @@
+// Khai báo gói chứa phần xử lý khách hàng.
 package entity;
 
 import jakarta.persistence.Column;
@@ -38,27 +39,42 @@ public class KhachHang {
     @Column(name = "NgaySinh")
     private LocalDate ngaySinh;
 
+    // Tạo đối tượng khách hàng rỗng để nạp dữ liệu.
     public KhachHang() {}
 
+    // Khởi tạo đối tượng khách hàng từ các giá trị truyền vào.
     public KhachHang(String maKH, String hoTen, String sdt, Integer diemTichLuy, String gioiTinh) {
+        // Lưu mã khách hàng vào đối tượng.
         this.maKH = maKH;
+        // Lưu họ tên vào đối tượng.
         this.hoTen = hoTen;
+        // Lưu số điện thoại vào đối tượng.
         this.sdt = sdt;
+        // Lưu điểm tích lũy vào đối tượng.
         this.diemTichLuy = diemTichLuy != null ? diemTichLuy : 0;
+        // Lưu giới tính vào đối tượng.
         this.gioiTinh = gioiTinh;
     }
 
+    // Khởi tạo đối tượng khách hàng từ các giá trị truyền vào.
     public KhachHang(String maKH, String hoTen, String sdt, Integer diemTichLuy, String gioiTinh, LocalDate ngaySinh) {
+        // Lưu mã khách hàng vào đối tượng.
         this.maKH = maKH;
+        // Lưu họ tên vào đối tượng.
         this.hoTen = hoTen;
+        // Lưu số điện thoại vào đối tượng.
         this.sdt = sdt;
+        // Lưu điểm tích lũy vào đối tượng.
         this.diemTichLuy = diemTichLuy != null ? diemTichLuy : 0;
+        // Lưu giới tính vào đối tượng.
         this.gioiTinh = gioiTinh;
+        // Lưu ngày sinh vào đối tượng.
         this.ngaySinh = ngaySinh;
     }
 
     // Tính tuổi khách hàng dựa trên ngày sinh
     public int getTuoi() {
+        // Kiểm tra dữ liệu có tồn tại trước khi tiếp tục.
         if (ngaySinh == null) return 0;
         return Period.between(ngaySinh, LocalDate.now()).getYears();
     }
@@ -76,18 +92,23 @@ public class KhachHang {
     public String getMaKH() { return maKH; }
     public void setMaKH(String maKH) { this.maKH = maKH; }
 
+    // Trả về họ tên.
     public String getHoTen() { return hoTen; }
     public void setHoTen(String hoTen) { this.hoTen = hoTen; }
 
+    // Trả về số điện thoại.
     public String getSdt() { return sdt; }
     public void setSdt(String sdt) { this.sdt = sdt; }
 
+    // Trả về điểm tích lũy, mặc định 0 khi chưa có dữ liệu.
     public Integer getDiemTichLuy() { return diemTichLuy != null ? diemTichLuy : 0; }
     public void setDiemTichLuy(Integer diemTichLuy) { this.diemTichLuy = diemTichLuy; }
 
+    // Trả về giới tính.
     public String getGioiTinh() { return gioiTinh; }
     public void setGioiTinh(String gioiTinh) { this.gioiTinh = gioiTinh; }
 
+    // Trả về ngày sinh.
     public LocalDate getNgaySinh() { return ngaySinh; }
     public void setNgaySinh(LocalDate ngaySinh) { this.ngaySinh = ngaySinh; }
 }

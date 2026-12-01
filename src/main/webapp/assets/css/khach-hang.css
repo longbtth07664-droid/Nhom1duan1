@@ -5,35 +5,55 @@
 
 /* Cố định popup phủ toàn màn hình với nền mờ làm mờ giao diện phía sau */
 .modal-backdrop {
+    /* Xác định cơ chế định vị phần tử. */
     position: fixed !important;
+    /* Căn từ cạnh trên. */
     top: 0 !important;
+    /* Căn từ cạnh trái. */
     left: 0 !important;
+    /* Căn từ cạnh phải. */
     right: 0 !important;
+    /* Căn từ cạnh dưới. */
     bottom: 0 !important;
+    /* Đặt chiều rộng phần tử. */
     width: 100vw !important;
+    /* Đặt chiều cao phần tử. */
     height: 100vh !important;
+    /* Đặt nền cho phần tử. */
     background: rgba(15, 23, 42, 0.55) !important;
     backdrop-filter: blur(4px) !important;
     -webkit-backdrop-filter: blur(4px) !important;
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: none !important;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center !important;
+    /* Phân bố phần tử theo trục chính. */
     justify-content: center !important;
+    /* Xếp thứ tự hiển thị khi các lớp chồng nhau. */
     z-index: 9999 !important;
+    /* Đặt khoảng trống phía trong phần tử. */
     padding: 20px !important;
 }
 
 /* Kích hoạt hiển thị popup dạng flex ở chính giữa màn hình khi có class open */
 .modal-backdrop.open {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex !important;
 }
 
 /* Hộp nội dung popup màu trắng bo góc nổi bật */
 .modal-backdrop .modal-box {
+    /* Đặt chiều rộng phần tử. */
     width: 100%;
+    /* Giới hạn chiều rộng tối đa. */
     max-width: 520px;
+    /* Đặt nền cho phần tử. */
     background: #ffffff;
+    /* Bo góc của phần tử. */
     border-radius: 16px;
+    /* Đặt khoảng trống phía trong phần tử. */
     padding: 24px;
+    /* Tạo bóng để phân biệt lớp giao diện. */
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
     animation: modalSlideDown 0.2s ease-out;
 }
@@ -46,131 +66,205 @@
 
 /* Thanh công cụ tìm kiếm và lọc khách hàng */
 .kh-search-bar {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex;
+    /* Cho phép nội dung tự xuống hàng. */
     flex-wrap: wrap;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center;
+    /* Phân bố phần tử theo trục chính. */
     justify-content: space-between;
+    /* Tạo khoảng cách giữa các phần tử con. */
     gap: 12px;
+    /* Căn khoảng cách ở cạnh được chỉ định. */
     margin-bottom: 20px;
+    /* Đặt nền cho phần tử. */
     background: #ffffff;
+    /* Đặt khoảng trống phía trong phần tử. */
     padding: 16px 20px;
+    /* Bo góc của phần tử. */
     border-radius: 12px;
+    /* Vẽ đường viền của khối. */
     border: 1px solid var(--border-subtle, #e2e8f0);
 }
 
 /* Ô nhập từ khóa tìm kiếm kèm biểu tượng kính lúp */
 .kh-search-input-wrap {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center;
+    /* Tạo khoảng cách giữa các phần tử con. */
     gap: 8px;
+    /* Quy định khả năng co giãn trong vùng flex. */
     flex: 1;
+    /* Giữ chiều rộng tối thiểu của phần tử. */
     min-width: 280px;
 }
 
 /* Khối avatar chữ cái đầu của tên khách hàng */
 .kh-avatar {
+    /* Đặt chiều rộng phần tử. */
     width: 36px;
+    /* Đặt chiều cao phần tử. */
     height: 36px;
+    /* Bo góc của phần tử. */
     border-radius: 50%;
+    /* Đặt nền cho phần tử. */
     background: linear-gradient(135deg, #e11d48, #ec4899);
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: #ffffff;
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: inline-flex;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center;
+    /* Phân bố phần tử theo trục chính. */
     justify-content: center;
+    /* Điều chỉnh cỡ chữ. */
     font-size: 14px;
+    /* Điều chỉnh độ đậm của chữ. */
     font-weight: 700;
     flex-shrink: 0;
+    /* Tạo bóng để phân biệt lớp giao diện. */
     box-shadow: 0 2px 6px rgba(225, 29, 72, 0.25);
 }
 
 /* Định dạng huy hiệu phân cấp hạng thành viên */
 .badge-rank {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: inline-flex;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center;
+    /* Tạo khoảng cách giữa các phần tử con. */
     gap: 4px;
+    /* Đặt khoảng trống phía trong phần tử. */
     padding: 4px 10px;
+    /* Bo góc của phần tử. */
     border-radius: 99px;
+    /* Điều chỉnh cỡ chữ. */
     font-size: 12px;
+    /* Điều chỉnh độ đậm của chữ. */
     font-weight: 700;
 }
 
 /* Huy hiệu hạng Chuẩn (Đồng) */
 .badge-rank-standard {
+    /* Đặt nền cho phần tử. */
     background: #f1f5f9;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: #475569;
+    /* Vẽ đường viền của khối. */
     border: 1px solid #cbd5e1;
 }
 
 /* Huy hiệu hạng Bạc (Silver) */
 .badge-rank-silver {
+    /* Đặt nền cho phần tử. */
     background: #f0f9ff;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: #0284c7;
+    /* Vẽ đường viền của khối. */
     border: 1px solid #bae6fd;
 }
 
 /* Huy hiệu hạng Vàng (Gold) */
 .badge-rank-gold {
+    /* Đặt nền cho phần tử. */
     background: #fffbeb;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: #d97706;
+    /* Vẽ đường viền của khối. */
     border: 1px solid #fde68a;
 }
 
 /* Huy hiệu hạng Kim Cương (Diamond) */
 .badge-rank-diamond {
+    /* Đặt nền cho phần tử. */
     background: #f5f3ff;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: #7c3aed;
+    /* Vẽ đường viền của khối. */
     border: 1px solid #ddd6fe;
 }
 
 /* Huy hiệu giới tính Nam */
 .badge-gender-male {
+    /* Đặt nền cho phần tử. */
     background: #eff6ff;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: #2563eb;
+    /* Đặt khoảng trống phía trong phần tử. */
     padding: 3px 8px;
+    /* Bo góc của phần tử. */
     border-radius: 6px;
+    /* Điều chỉnh cỡ chữ. */
     font-size: 12px;
+    /* Điều chỉnh độ đậm của chữ. */
     font-weight: 600;
 }
 
 /* Huy hiệu giới tính Nữ */
 .badge-gender-female {
+    /* Đặt nền cho phần tử. */
     background: #fdf2f8;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: #db2777;
+    /* Đặt khoảng trống phía trong phần tử. */
     padding: 3px 8px;
+    /* Bo góc của phần tử. */
     border-radius: 6px;
+    /* Điều chỉnh cỡ chữ. */
     font-size: 12px;
+    /* Điều chỉnh độ đậm của chữ. */
     font-weight: 600;
 }
 
 /* Huy hiệu giới tính Khác */
 .badge-gender-other {
+    /* Đặt nền cho phần tử. */
     background: #f8fafc;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: #64748b;
+    /* Đặt khoảng trống phía trong phần tử. */
     padding: 3px 8px;
+    /* Bo góc của phần tử. */
     border-radius: 6px;
+    /* Điều chỉnh cỡ chữ. */
     font-size: 12px;
+    /* Điều chỉnh độ đậm của chữ. */
     font-weight: 600;
 }
 
 /* Nhãn trường thông tin xem chi tiết khách hàng */
 .detail-info-row {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
     display: flex;
+    /* Phân bố phần tử theo trục chính. */
     justify-content: space-between;
+    /* Căn các phần tử theo trục phụ. */
     align-items: center;
+    /* Đặt khoảng trống phía trong phần tử. */
     padding: 10px 0;
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
     border-bottom: 1px dashed var(--border-subtle, #e2e8f0);
 }
 
 /* Chữ tiêu đề bên trái trong dòng chi tiết */
 .detail-info-row .detail-label {
+    /* Điều chỉnh cỡ chữ. */
     font-size: 13px;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: var(--text-secondary, #64748b);
+    /* Điều chỉnh độ đậm của chữ. */
     font-weight: 600;
 }
 
 /* Giá trị hiển thị bên phải trong dòng chi tiết */
 .detail-info-row .detail-value {
+    /* Điều chỉnh cỡ chữ. */
     font-size: 14px;
+    /* Đặt màu chữ hoặc biểu tượng. */
     color: var(--text-primary, #0f172a);
+    /* Điều chỉnh độ đậm của chữ. */
     font-weight: 700;
 }

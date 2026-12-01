@@ -1,3 +1,4 @@
+// Khai báo gói chứa phần xử lý loại phòng.
 package entity;
 
 import jakarta.persistence.Column;

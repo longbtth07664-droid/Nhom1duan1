@@ -2,7 +2,7 @@
 -- DỰ ÁN 1: HỆ THỐNG QUẢN LÝ VÀ ĐẶT VÉ RẠP CHIẾU PHIM CINEMAX
 -- HỆ QUẢN TRỊ CƠ SỞ DỮ LIỆU: MICROSOFT SQL SERVER 2016+
 -- TÊN DATABASE: QuanLyDatVeRapPhim
--- PHIÊN BẢN: HOÀN CHỈNH 100% (CHUẨN HÓA TOÀN BỘ 21 BẢNG THỰC THỂ)
+-- PHIÊN BẢN: HOÀN CHỈNH 100% (CHUẨN HÓA TOÀN BỘ 22 BẢNG THỰC THỂ)
 -- Bao quát toàn bộ nghiệp vụ:
 --   1. Phân quyền & Nhân sự (TaiKhoan / NhanVien)
 --   2. Khách hàng thân thiết & Điểm tích lũy (KhachHang)
@@ -50,6 +50,7 @@ IF OBJECT_ID(N'dbo.Combo', N'U') IS NOT NULL DROP TABLE dbo.Combo;
 IF OBJECT_ID(N'dbo.SanPham', N'U') IS NOT NULL DROP TABLE dbo.SanPham;
 IF OBJECT_ID(N'dbo.SuatChieu', N'U') IS NOT NULL DROP TABLE dbo.SuatChieu;
 IF OBJECT_ID(N'dbo.Phim_DinhDang', N'U') IS NOT NULL DROP TABLE dbo.Phim_DinhDang;
+IF OBJECT_ID(N'dbo.LoaiPhong_DinhDang', N'U') IS NOT NULL DROP TABLE dbo.LoaiPhong_DinhDang;
 IF OBJECT_ID(N'dbo.Phong_DinhDang', N'U') IS NOT NULL DROP TABLE dbo.Phong_DinhDang;
 IF OBJECT_ID(N'dbo.DinhDang', N'U') IS NOT NULL DROP TABLE dbo.DinhDang;
 IF OBJECT_ID(N'dbo.Phim_TheLoai', N'U') IS NOT NULL DROP TABLE dbo.Phim_TheLoai;
@@ -67,7 +68,7 @@ PRINT N'==> Đã dọn dẹp cấu trúc bảng cũ sẵn sàng tạo mới.';
 GO
 
 -- ----------------------------------------------------------------------------
--- PHẦN 3: ĐỊNH NGHĨA CẤU TRÚC 21 BẢNG DỮ LIỆU (DDL)
+-- PHẦN 3: ĐỊNH NGHĨA CẤU TRÚC 22 BẢNG DỮ LIỆU (DDL)
 -- ----------------------------------------------------------------------------
 
 -- 1. BẢNG TÀI KHOẢN (TaiKhoan)
@@ -86,11 +87,17 @@ CREATE TABLE TaiKhoan (
 
 -- 2. BẢNG KHÁCH HÀNG (KhachHang)
 CREATE TABLE KhachHang (
+    -- Đặt khóa chính để nhận diện duy nhất bản ghi.
     MaKH NVARCHAR(20) PRIMARY KEY,                    -- 'KH001', 'KH002'
+    -- Lưu họ tên của bản ghi.
     HoTen NVARCHAR(100) NOT NULL,
+    -- Chặn giá trị trùng trong phạm vi ràng buộc.
     SDT VARCHAR(15) NOT NULL UNIQUE,
+    -- Lưu điểm tích lũy của bản ghi.
     DiemTichLuy INT NOT NULL DEFAULT 0,
+    -- Lưu giới tính của bản ghi.
     GioiTinh NVARCHAR(10) NULL,                       -- 'Nam', 'Nữ', 'Khác'
+    -- Lưu ngày sinh của bản ghi.
     NgaySinh DATE NULL
 );
 
@@ -128,18 +135,26 @@ CREATE TABLE Phim_TheLoai (
 
 -- 6. BẢNG LOẠI PHÒNG (LoaiPhong)
 CREATE TABLE LoaiPhong (
+    -- Đặt khóa chính để nhận diện duy nhất bản ghi.
     MaLoaiPhong VARCHAR(50) PRIMARY KEY,              -- 'STANDARD', 'IMAX', '4DX', 'GOLD_CLASS'
+    -- Lưu tên loại phòng của bản ghi.
     TenLoaiPhong NVARCHAR(100) NOT NULL
 );
 
 -- 7. BẢNG PHÒNG CHIẾU (PhongChieu)
--- Giữ cả LoaiPhong (code hiện tại đang map) và MaLoaiPhong (mở rộng) để không lỗi bất kỳ chức năng nào
+-- MaLoaiPhong liên kết danh mục để lấy tên. LoaiPhong giữ mã cũ phục vụ các màn hình ghế và suất chiếu.
 CREATE TABLE PhongChieu (
+    -- Đặt khóa chính để nhận diện duy nhất bản ghi.
     MaPhong INT IDENTITY(1,1) PRIMARY KEY,
+    -- Lưu tên phòng của bản ghi.
     TenPhong NVARCHAR(100) NOT NULL,                  -- 'Phòng 01 - Tiêu Chuẩn'
+    -- Lưu loại phòng của bản ghi.
     LoaiPhong NVARCHAR(50) NULL DEFAULT N'2D',        -- Khớp PhongChieu.java (@Column LoaiPhong)
+    -- Lưu mã loại phòng của bản ghi.
     MaLoaiPhong VARCHAR(50) NULL,
+    -- Lưu sức chứa của bản ghi.
     SucChua INT NOT NULL DEFAULT 0,
+    -- Giữ liên kết hợp lệ với bảng được tham chiếu.
     CONSTRAINT FK_Phong_LoaiPhong FOREIGN KEY (MaLoaiPhong) REFERENCES LoaiPhong(MaLoaiPhong) ON DELETE SET NULL
 );
 
@@ -151,10 +166,27 @@ CREATE TABLE DinhDang (
 );
 
 -- 9. BẢNG PHÒNG - ĐỊNH DẠNG (Phong_DinhDang: N-N)
-CREATE TABLE Phong_DinhDang (
-    MaPhong INT NOT NULL,
+CREATE TABLE dbo.LoaiPhong_DinhDang (
+    -- Lưu mã loại phòng của bản ghi.
+    MaLoaiPhong VARCHAR(50) NOT NULL,
+    -- Lưu mã định dạng của bản ghi.
     MaDinhDang INT NOT NULL,
+    -- Đặt khóa chính để nhận diện duy nhất bản ghi.
+    CONSTRAINT PK_LoaiPhong_DinhDang PRIMARY KEY (MaLoaiPhong, MaDinhDang),
+    -- Giữ liên kết hợp lệ với bảng được tham chiếu.
+    CONSTRAINT FK_LPDD_LoaiPhong FOREIGN KEY (MaLoaiPhong) REFERENCES dbo.LoaiPhong(MaLoaiPhong) ON DELETE CASCADE,
+    CONSTRAINT FK_LPDD_DinhDang FOREIGN KEY (MaDinhDang) REFERENCES dbo.DinhDang(MaDinhDang) ON DELETE CASCADE
+);
+
+-- Tạo bảng lưu liên kết định dạng theo phòng của dữ liệu cũ.
+CREATE TABLE Phong_DinhDang (
+    -- Lưu mã phòng của bản ghi.
+    MaPhong INT NOT NULL,
+    -- Lưu mã định dạng của bản ghi.
+    MaDinhDang INT NOT NULL,
+    -- Đặt khóa chính để nhận diện duy nhất bản ghi.
     CONSTRAINT PK_Phong_DinhDang PRIMARY KEY (MaPhong, MaDinhDang),
+    -- Giữ liên kết hợp lệ với bảng được tham chiếu.
     CONSTRAINT FK_PDD_Phong FOREIGN KEY (MaPhong) REFERENCES PhongChieu(MaPhong) ON DELETE CASCADE,
     CONSTRAINT FK_PDD_DinhDang FOREIGN KEY (MaDinhDang) REFERENCES DinhDang(MaDinhDang) ON DELETE CASCADE
 );
@@ -170,20 +202,31 @@ CREATE TABLE Phim_DinhDang (
 
 -- 11. BẢNG LOẠI GHẾ (LoaiGhe)
 CREATE TABLE LoaiGhe (
+    -- Đặt khóa chính để nhận diện duy nhất bản ghi.
     MaLoaiGhe INT IDENTITY(1,1) PRIMARY KEY,
+    -- Chặn giá trị trùng trong phạm vi ràng buộc.
     TenLoaiGhe NVARCHAR(50) NOT NULL UNIQUE,          -- 'Thường', 'VIP', 'Đôi (Sweetbox)'
+    -- Lưu phụ thu của bản ghi.
     PhuThu DECIMAL(18,2) NOT NULL DEFAULT 0
 );
 
 -- 12. BẢNG GHẾ NGỒI (Ghe)
 CREATE TABLE Ghe (
+    -- Đặt khóa chính để nhận diện duy nhất bản ghi.
     MaGhe INT IDENTITY(1,1) PRIMARY KEY,
+    -- Lưu mã phòng của bản ghi.
     MaPhong INT NOT NULL,
+    -- Lưu mã loại ghế của bản ghi.
     MaLoaiGhe INT NOT NULL,
+    -- Lưu hàng ghế của bản ghi.
     HangGhe VARCHAR(5) NOT NULL,                      -- 'A', 'B', 'C'
+    -- Lưu số ghế của bản ghi.
     SoGhe INT NOT NULL,                               -- 1, 2, 3
+    -- Lưu trạng thái của bản ghi.
     TrangThai NVARCHAR(30) NOT NULL DEFAULT N'Hoạt động',
+    -- Chặn giá trị trùng trong phạm vi ràng buộc.
     CONSTRAINT UQ_Ghe_Phong UNIQUE (MaPhong, HangGhe, SoGhe),
+    -- Giữ liên kết hợp lệ với bảng được tham chiếu.
     CONSTRAINT FK_Ghe_Phong FOREIGN KEY (MaPhong) REFERENCES PhongChieu(MaPhong) ON DELETE CASCADE,
     CONSTRAINT FK_Ghe_LoaiGhe FOREIGN KEY (MaLoaiGhe) REFERENCES LoaiGhe(MaLoaiGhe)
 );
@@ -209,15 +252,22 @@ CREATE TABLE SuatChieu (
 
 -- 14. BẢNG KHUYẾN MÃI / VOUCHER (KhuyenMai) - NÂNG CẤP ĐIỀU KIỆN THEO GIỜ VÀ ĐỘ TUỔI
 CREATE TABLE KhuyenMai (
+    -- Đặt khóa chính để nhận diện duy nhất bản ghi.
     MaKM INT IDENTITY(1,1) PRIMARY KEY,
+    -- Lưu tên chương trình của bản ghi.
     TenKM NVARCHAR(100) NOT NULL,
+    -- Chặn giá trị trùng trong phạm vi ràng buộc.
     MaCode VARCHAR(50) NOT NULL UNIQUE,
+    -- Lưu phần trăm giảm của bản ghi.
     PhanTramGiam DECIMAL(5,2) NOT NULL DEFAULT 0,
+    -- Lưu mức giảm tối đa của bản ghi.
     SoTienGiamToiDa DECIMAL(18,2) NOT NULL DEFAULT 0,
+    -- Lưu giá trị đơn tối thiểu của bản ghi.
     DonToiThieu DECIMAL(18,2) NOT NULL DEFAULT 0,
     
     -- Điều kiện Khung giờ chiếu (Theo giờ)
     GioChieuTu TIME NULL,                             -- Khung giờ từ (VD: 08:00 cho Early Bird)
+    -- Lưu giờ chiếu kết thúc của bản ghi.
     GioChieuDen TIME NULL,                            -- Khung giờ đến (VD: 12:00)
     
     -- Điều kiện Thứ trong tuần ('2,3,4,5,6,7,CN' hoặc 'ALL')
@@ -225,14 +275,19 @@ CREATE TABLE KhuyenMai (
     
     -- Điều kiện Độ tuổi (Theo tuổi khách hàng)
     TuoiToiThieu INT NULL,                            -- Tuổi từ (VD: 12 tuổi)
+    -- Lưu tuổi tối đa của bản ghi.
     TuoiToiDa INT NULL,                               -- Tuổi đến (VD: 22 tuổi cho HSSV/U22)
     
     -- Điều kiện Số lượng vé tối thiểu & Định dạng
     SoVeToiThieu INT NOT NULL DEFAULT 1,
+    -- Lưu mã định dạng áp dụng của bản ghi.
     MaDinhDangApDung INT NULL,                        -- NULL = Áp dụng mọi định dạng
     
+    -- Lưu ngày bắt đầu của bản ghi.
     NgayBatDau DATETIME NOT NULL,
+    -- Lưu ngày kết thúc của bản ghi.
     NgayKetThuc DATETIME NOT NULL,
+    -- Lưu trạng thái của bản ghi.
     TrangThai NVARCHAR(30) NOT NULL DEFAULT N'Đang áp dụng'
 );
 
@@ -324,7 +379,7 @@ CREATE TABLE ThanhToan (
 );
 GO
 
-PRINT N'==> Đã tạo thành công toàn bộ 21 BẢNG THỰC THỂ chuẩn 100%!';
+PRINT N'==> Đã tạo thành công toàn bộ 22 BẢNG THỰC THỂ chuẩn 100%!';
 GO
 
 -- ----------------------------------------------------------------------------
@@ -364,6 +419,7 @@ INSERT INTO LoaiPhong (MaLoaiPhong, TenLoaiPhong) VALUES
 ('3D_ROOM',    N'Phòng Chiếu 3D'),
 ('IMAX',       N'Phòng Công Nghệ IMAX');
 
+-- Nạp dữ liệu cho phòng chiếu và liên kết tới loại phòng.
 INSERT INTO PhongChieu (TenPhong, LoaiPhong, MaLoaiPhong, SucChua) VALUES
 (N'Phòng 01 - Standard', N'2D',   'STANDARD', 40),
 (N'Phòng 02 - 3D',       N'3D',   '3D_ROOM',  40),
@@ -376,6 +432,11 @@ INSERT INTO DinhDang (TenDinhDang, PhuThu) VALUES
 (N'IMAX 2D', 50000),
 (N'IMAX 3D', 80000);
 
+-- Nạp dữ liệu cho các định dạng chiếu được cấu hình cho từng loại phòng.
+INSERT INTO dbo.LoaiPhong_DinhDang (MaLoaiPhong, MaDinhDang) VALUES
+('STANDARD', 1), ('3D_ROOM', 1), ('3D_ROOM', 2), ('IMAX', 3), ('IMAX', 4);
+
+-- Nạp dữ liệu cho liên kết định dạng theo phòng của dữ liệu cũ.
 INSERT INTO Phong_DinhDang (MaPhong, MaDinhDang) VALUES
 (1, 1),          -- Phòng 1: 2D
 (2, 1), (2, 2),  -- Phòng 2: 2D, 3D
@@ -403,6 +464,7 @@ BEGIN
         DECLARE @so INT = 1;
         WHILE @so <= 8
         BEGIN
+            -- Nạp dữ liệu cho tọa độ và trạng thái ghế trong phòng.
             INSERT INTO Ghe (MaPhong, MaLoaiGhe, HangGhe, SoGhe, TrangThai)
             VALUES (@p, @maLoaiGhe, @hang, @so, N'Hoạt động');
             SET @so = @so + 1;
@@ -451,5 +513,5 @@ INSERT INTO KhuyenMai (TenKM, MaCode, PhanTramGiam, SoTienGiamToiDa, DonToiThieu
 (N'Tri Ân Người Cao Tuổi',    'SENIOR_60',   30.00, 70000,  0,      NULL,       NULL,       'ALL', 60,   120,  1, GETDATE(), DATEADD(year, 1, GETDATE()), N'Đang áp dụng');
 GO
 
-PRINT N'==> Đã khởi tạo toàn bộ 21 BẢNG + DỮ LIỆU MẪU ĐẦY ĐỦ thành công!';
+PRINT N'==> Đã khởi tạo toàn bộ 22 BẢNG + DỮ LIỆU MẪU ĐẦY ĐỦ thành công!';
 GO
