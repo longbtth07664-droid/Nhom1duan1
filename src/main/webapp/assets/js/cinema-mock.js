@@ -44,6 +44,8 @@ function initSidebarHighlight() {
         matchedItem = sidebar.querySelector('a[href*="/ban-ve"]');
     } else if (currentPath.includes('/the-loai')) {
         matchedItem = sidebar.querySelector('a[href*="/the-loai"]');
+    } else if (currentPath.includes('/dinh-dang')) {
+        matchedItem = sidebar.querySelector('a[href*="/dinh-dang"]');
     } else if (currentPath.includes('/phim')) {
         matchedItem = sidebar.querySelector('a[href*="/phim"]');
     } else if (currentPath.includes('/phong-chieu')) {
