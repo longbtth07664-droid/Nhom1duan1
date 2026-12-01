@@ -1,0 +1,149 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- Nhóm các trường có cùng mục đích trong biểu mẫu. --%>
+<fieldset class="voucher-form-section">
+    <legend>Thông tin voucher</legend>
+    <%-- Chia các trường nhập theo lưới để dễ đọc. --%>
+    <div class="voucher-fields">
+        <div class="voucher-field">
+            <%-- Gắn nhãn tên chương trình với ô nhập tương ứng. --%>
+            <label for="voucher-name">Tên chương trình <span aria-hidden="true">*</span></label>
+            <%-- Tạo ô nhập tên chương trình trong biểu mẫu. --%>
+            <input id="voucher-name" name="tenKM" class="form-control" type="text" maxlength="100" required
+                   value="<c:out value='${voucher.tenKM}'/>" placeholder="Ví dụ: Ưu đãi suất chiếu sớm">
+        </div>
+        <div class="voucher-field">
+            <%-- Gắn nhãn mã voucher với ô nhập tương ứng. --%>
+            <label for="voucher-code">Mã voucher <span aria-hidden="true">*</span></label>
+            <%-- Tạo ô nhập mã voucher trong biểu mẫu. --%>
+            <input id="voucher-code" name="maCode" class="form-control voucher-code-input" type="text" maxlength="50" required
+                   value="<c:out value='${voucher.maCode}'/>" placeholder="Ví dụ: EARLYBIRD" autocapitalize="characters">
+        </div>
+        <div class="voucher-field">
+            <%-- Gắn nhãn trạng thái với ô nhập tương ứng. --%>
+            <label for="voucher-status">Trạng thái</label>
+            <%-- Cho phép chọn trạng thái từ danh sách. --%>
+            <select id="voucher-status" name="trangThai" class="form-control">
+                <option value="Đang áp dụng" ${voucher.trangThai == 'Đang áp dụng' ? 'selected' : ''}>Đang áp dụng</option>
+                <option value="Tạm ngưng" ${voucher.trangThai == 'Tạm ngưng' ? 'selected' : ''}>Tạm ngưng</option>
+                <%-- Giữ lựa chọn trạng thái đã lưu khi mở trang sửa. --%>
+                <c:if test="${not empty voucher.trangThai && voucher.trangThai != 'Đang áp dụng' && voucher.trangThai != 'Tạm ngưng'}">
+                    <option value="<c:out value='${voucher.trangThai}'/>" selected><c:out value="${voucher.trangThai}"/></option>
+                </c:if>
+            </select>
+        </div>
+    </div>
+</fieldset>
+
+<%-- Nhóm các trường có cùng mục đích trong biểu mẫu. --%>
+<fieldset class="voucher-form-section">
+    <legend>Mức giảm</legend>
+    <%-- Chia các trường nhập theo lưới để dễ đọc. --%>
+    <div class="voucher-fields">
+        <div class="voucher-field">
+            <%-- Gắn nhãn phần trăm giảm với ô nhập tương ứng. --%>
+            <label for="voucher-percent">Phần trăm giảm (%)</label>
+            <%-- Tạo ô nhập phần trăm giảm trong biểu mẫu. --%>
+            <input id="voucher-percent" name="phanTramGiam" class="form-control" type="number" min="0" max="100" step="0.01"
+                   value="${voucher.phanTramGiam.toPlainString()}">
+        </div>
+        <div class="voucher-field">
+            <%-- Gắn nhãn mức giảm tối đa với ô nhập tương ứng. --%>
+            <label for="voucher-cap">Giảm tối đa (đ)</label>
+            <%-- Tạo ô nhập mức giảm tối đa trong biểu mẫu. --%>
+            <input id="voucher-cap" name="soTienGiamToiDa" class="form-control" type="number" min="0" step="0.01"
+                   value="${voucher.soTienGiamToiDa.toPlainString()}" aria-describedby="voucher-cap-hint">
+            <small id="voucher-cap-hint">Nhập 0 nếu không giới hạn.</small>
+        </div>
+        <div class="voucher-field">
+            <%-- Gắn nhãn đơn hàng tối thiểu với ô nhập tương ứng. --%>
+            <label for="voucher-min-order">Đơn tối thiểu (đ)</label>
+            <%-- Tạo ô nhập giá trị đơn tối thiểu trong biểu mẫu. --%>
+            <input id="voucher-min-order" name="donToiThieu" class="form-control" type="number" min="0" step="0.01"
+                   value="${voucher.donToiThieu.toPlainString()}">
+        </div>
+    </div>
+</fieldset>
+
+<%-- Nhóm các trường có cùng mục đích trong biểu mẫu. --%>
+<fieldset class="voucher-form-section">
+    <legend>Thời hạn</legend>
+    <%-- Chia các trường nhập theo lưới để dễ đọc. --%>
+    <div class="voucher-fields voucher-fields-two">
+        <div class="voucher-field">
+            <%-- Gắn nhãn ngày bắt đầu với ô nhập tương ứng. --%>
+            <label for="voucher-start">Ngày bắt đầu</label>
+            <%-- Tạo ô nhập ngày bắt đầu trong biểu mẫu. --%>
+            <input id="voucher-start" name="ngayBatDau" class="form-control" type="date"
+                   value="${voucher.ngayBatDau != null ? voucher.ngayBatDau.toLocalDate() : ''}">
+        </div>
+        <div class="voucher-field">
+            <%-- Gắn nhãn ngày kết thúc với ô nhập tương ứng. --%>
+            <label for="voucher-end">Ngày kết thúc</label>
+            <%-- Tạo ô nhập ngày kết thúc trong biểu mẫu. --%>
+            <input id="voucher-end" name="ngayKetThuc" class="form-control" type="date"
+                   value="${voucher.ngayKetThuc != null ? voucher.ngayKetThuc.toLocalDate() : ''}">
+        </div>
+    </div>
+</fieldset>
+
+<%-- Nhóm các trường có cùng mục đích trong biểu mẫu. --%>
+<fieldset class="voucher-form-section">
+    <legend>Điều kiện áp dụng</legend>
+    <%-- Chia các trường nhập theo lưới để dễ đọc. --%>
+    <div class="voucher-fields">
+        <div class="voucher-field">
+            <%-- Gắn nhãn số vé tối thiểu với ô nhập tương ứng. --%>
+            <label for="voucher-min-tickets">Số vé tối thiểu</label>
+            <%-- Tạo ô nhập số vé tối thiểu trong biểu mẫu. --%>
+            <input id="voucher-min-tickets" name="soVeToiThieu" class="form-control" type="number" min="1"
+                   value="${voucher.soVeToiThieu}">
+        </div>
+        <div class="voucher-field">
+            <%-- Gắn nhãn giờ bắt đầu với ô nhập tương ứng. --%>
+            <label for="voucher-hour-start">Giờ chiếu từ</label>
+            <%-- Tạo ô nhập giờ chiếu bắt đầu trong biểu mẫu. --%>
+            <input id="voucher-hour-start" name="gioChieuTu" class="form-control" type="time" step="1"
+                   value="${voucher.gioChieuTu}">
+        </div>
+        <div class="voucher-field">
+            <%-- Gắn nhãn giờ kết thúc với ô nhập tương ứng. --%>
+            <label for="voucher-hour-end">Giờ chiếu đến</label>
+            <%-- Tạo ô nhập giờ chiếu kết thúc trong biểu mẫu. --%>
+            <input id="voucher-hour-end" name="gioChieuDen" class="form-control" type="time" step="1"
+                   value="${voucher.gioChieuDen}">
+        </div>
+        <div class="voucher-field">
+            <%-- Gắn nhãn tuổi tối thiểu với ô nhập tương ứng. --%>
+            <label for="voucher-min-age">Tuổi tối thiểu</label>
+            <%-- Tạo ô nhập tuổi tối thiểu trong biểu mẫu. --%>
+            <input id="voucher-min-age" name="tuoiToiThieu" class="form-control" type="number" min="0" max="120"
+                   value="${voucher.tuoiToiThieu}" placeholder="Không giới hạn">
+        </div>
+        <div class="voucher-field">
+            <%-- Gắn nhãn tuổi tối đa với ô nhập tương ứng. --%>
+            <label for="voucher-max-age">Tuổi tối đa</label>
+            <%-- Tạo ô nhập tuổi tối đa trong biểu mẫu. --%>
+            <input id="voucher-max-age" name="tuoiToiDa" class="form-control" type="number" min="0" max="120"
+                   value="${voucher.tuoiToiDa}" placeholder="Không giới hạn">
+        </div>
+        <%-- Nhóm các trường có cùng mục đích trong biểu mẫu. --%>
+        <fieldset class="voucher-week">
+            <legend>Ngày trong tuần</legend>
+            <p>Để trống để áp dụng mọi ngày.</p>
+            <%-- Lưu các ngày đã lưu để tái sử dụng trong JSP. --%>
+            <c:set var="savedDays" value=",${fn:replace(fn:replace(voucher.thuTrongTuan, ' ', ''), 'CN', '8')},"/>
+            <div class="voucher-week-options">
+                <%-- Dựng bảy ô chọn ngày từ thứ Hai đến Chủ nhật. --%>
+                <c:forEach begin="2" end="8" var="day">
+                    <%-- Lưu mã ngày cần đối chiếu để tái sử dụng trong JSP. --%>
+                    <c:set var="dayToken" value=",${day},"/>
+                    <label>
+                        <%-- Tạo ô nhập ngày trong tuần trong biểu mẫu. --%>
+                        <input type="checkbox" name="thuTrongTuan" value="${day}" ${fn:contains(savedDays, dayToken) ? 'checked' : ''}>
+                        <span>${day == 8 ? 'CN' : 'T'.concat(day)}</span>
+                    </label>
+                </c:forEach>
+            </div>
+        </fieldset>
+    </div>
+</fieldset>

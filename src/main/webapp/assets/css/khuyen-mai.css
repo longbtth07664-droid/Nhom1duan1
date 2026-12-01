@@ -1,0 +1,785 @@
+/* Định dạng khung nội dung và khoảng cách của trang. */
+.voucher-page {
+    /* Đặt chiều rộng phần tử. */
+    width: 100%;
+    /* Giới hạn chiều rộng tối đa. */
+    max-width: 1440px;
+    /* Đặt khoảng cách giữa phần tử và các khối xung quanh. */
+    margin: 0 auto;
+    /* Đặt khoảng trống phía trong phần tử. */
+    padding: clamp(16px, 3vw, 38px);
+}
+
+/* Căn tiêu đề và điều hướng của trang. */
+.voucher-header {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: flex;
+    /* Căn các phần tử theo trục phụ. */
+    align-items: center;
+    /* Phân bố phần tử theo trục chính. */
+    justify-content: space-between;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 16px;
+    /* Căn khoảng cách ở cạnh được chỉ định. */
+    margin-bottom: 24px;
+}
+
+/* Căn tiêu đề và điều hướng của trang. */
+.voucher-navigation {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: flex;
+    /* Căn các phần tử theo trục phụ. */
+    align-items: center;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 10px;
+}
+
+/* Căn tiêu đề và điều hướng của trang. */
+.voucher-breadcrumb {
+    /* Căn khoảng cách ở cạnh được chỉ định. */
+    margin-bottom: 10px;
+}
+
+/* Căn tiêu đề và điều hướng của trang. */
+.voucher-header h1 {
+    /* Điều chỉnh cỡ chữ. */
+    font-size: clamp(24px, 3vw, 34px);
+    /* Đặt khoảng cao của mỗi dòng chữ. */
+    line-height: 1.2;
+    /* Căn khoảng cách giữa các ký tự. */
+    letter-spacing: -.03em;
+    /* Điều chỉnh độ đậm của chữ. */
+    font-weight: 800;
+}
+
+/* Định dạng các nút thao tác với voucher. */
+.voucher-primary {
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 7px;
+    /* Giữ chiều cao tối thiểu. */
+    min-height: 42px;
+    /* Bổ sung khoảng đệm ở cạnh được chỉ định. */
+    padding-inline: 16px;
+    /* Đặt nền cho phần tử. */
+    background: #be123c;
+}
+
+/* Định dạng các nút thao tác với voucher. */
+.voucher-primary:hover {
+    /* Đặt nền cho phần tử. */
+    background: #9f1239;
+}
+
+/* Định dạng các nút thao tác với voucher. */
+.voucher-primary span {
+    /* Điều chỉnh cỡ chữ. */
+    font-size: 20px;
+    /* Đặt khoảng cao của mỗi dòng chữ. */
+    line-height: 1;
+}
+
+/* Định dạng khung nội dung và khoảng cách của trang. */
+.voucher-panel {
+    /* Giữ chiều rộng tối thiểu của phần tử. */
+    min-width: 0;
+    /* Đặt nền cho phần tử. */
+    background: var(--bg-card);
+    /* Vẽ đường viền của khối. */
+    border: 1px solid var(--border-subtle);
+    /* Bo góc của phần tử. */
+    border-radius: var(--radius-lg);
+    /* Tạo bóng để phân biệt lớp giao diện. */
+    box-shadow: 0 8px 28px rgba(15, 23, 42, .055);
+}
+
+/* Sắp xếp khu vực tìm kiếm và thao tác trên danh sách. */
+.voucher-toolbar {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: flex;
+    /* Cho phép nội dung tự xuống hàng. */
+    flex-wrap: wrap;
+    /* Căn các phần tử theo trục phụ. */
+    align-items: center;
+    /* Phân bố phần tử theo trục chính. */
+    justify-content: space-between;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 14px;
+    /* Đặt khoảng trống phía trong phần tử. */
+    padding: 18px 22px;
+}
+
+.voucher-list-heading {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: flex;
+    /* Cho phép nội dung tự xuống hàng. */
+    flex-wrap: wrap;
+    /* Căn các phần tử theo trục phụ. */
+    align-items: center;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 8px 12px;
+}
+
+.voucher-list-heading h2 {
+    /* Điều chỉnh cỡ chữ. */
+    font-size: 16px;
+    /* Điều chỉnh độ đậm của chữ. */
+    font-weight: 750;
+}
+
+.voucher-count,
+.voucher-code,
+/* Phân biệt trạng thái hoặc hạng bằng nhãn màu. */
+.voucher-status {
+    /* Đặt chiều rộng phần tử. */
+    width: fit-content;
+    /* Đặt khoảng trống phía trong phần tử. */
+    padding: 4px 9px;
+    /* Bo góc của phần tử. */
+    border-radius: 999px;
+    /* Điều chỉnh cỡ chữ. */
+    font-size: 12px;
+    /* Điều chỉnh độ đậm của chữ. */
+    font-weight: 650;
+}
+
+/* Tạo nhãn để làm nổi bật thông tin voucher. */
+.voucher-count {
+    /* Đặt nền cho phần tử. */
+    background: var(--bg-input);
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: var(--text-secondary);
+}
+
+/* Sắp xếp khu vực tìm kiếm và thao tác trên danh sách. */
+.voucher-search {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: flex;
+    /* Quy định khả năng co giãn trong vùng flex. */
+    flex: 0 1 365px;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 8px;
+}
+
+/* Sắp xếp khu vực tìm kiếm và thao tác trên danh sách. */
+.voucher-search input {
+    /* Giữ chiều rộng tối thiểu của phần tử. */
+    min-width: 0;
+    /* Quy định khả năng co giãn trong vùng flex. */
+    flex: 1;
+}
+
+/* Định dạng cách danh sách voucher trình bày dữ liệu. */
+.voucher-table-wrap {
+    /* Kiểm soát cuộn ngang. */
+    overflow-x: auto;
+}
+
+/* Định dạng cách danh sách voucher trình bày dữ liệu. */
+.voucher-table {
+    /* Đặt chiều rộng phần tử. */
+    width: 100%;
+    /* Giữ chiều rộng tối thiểu của phần tử. */
+    min-width: 850px;
+    /* Gộp đường viền giữa các ô trong bảng. */
+    border-collapse: collapse;
+    /* Điều chỉnh cỡ chữ. */
+    font-size: 13px;
+}
+
+/* Định dạng cách danh sách voucher trình bày dữ liệu. */
+.voucher-table th {
+    /* Đặt khoảng trống phía trong phần tử. */
+    padding: 12px 14px;
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
+    border-block: 1px solid var(--border-subtle);
+    /* Đặt nền cho phần tử. */
+    background: #f8fafc;
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: var(--text-secondary);
+    /* Căn lề nội dung chữ. */
+    text-align: left;
+    /* Điều chỉnh cỡ chữ. */
+    font-size: 12px;
+    /* Điều chỉnh độ đậm của chữ. */
+    font-weight: 650;
+}
+
+.voucher-table th:first-child,
+/* Định dạng cách danh sách voucher trình bày dữ liệu. */
+.voucher-table td:first-child {
+    /* Bổ sung khoảng đệm ở cạnh được chỉ định. */
+    padding-left: 22px;
+}
+
+.voucher-table th:last-child,
+/* Định dạng cách danh sách voucher trình bày dữ liệu. */
+.voucher-table td:last-child {
+    /* Bổ sung khoảng đệm ở cạnh được chỉ định. */
+    padding-right: 22px;
+}
+
+/* Định dạng cách danh sách voucher trình bày dữ liệu. */
+.voucher-table td {
+    /* Đặt khoảng trống phía trong phần tử. */
+    padding: 15px 14px;
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: top;
+}
+
+/* Định dạng cách danh sách voucher trình bày dữ liệu. */
+.voucher-table tbody tr:last-child td {
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
+    border-bottom: 0;
+}
+
+/* Định dạng cách danh sách voucher trình bày dữ liệu. */
+.voucher-table tbody tr:hover {
+    /* Đặt nền cho phần tử. */
+    background: #fafbfd;
+}
+
+/* Định dạng cách danh sách voucher trình bày dữ liệu. */
+.voucher-table td small {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: block;
+    /* Căn khoảng cách ở cạnh được chỉ định. */
+    margin-top: 3px;
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: var(--text-secondary);
+}
+
+/* Tạo nhãn để làm nổi bật thông tin voucher. */
+.voucher-code {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: inline-block;
+    /* Đặt nền cho phần tử. */
+    background: #eef2ff;
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: #3730a3;
+    overflow-wrap: anywhere;
+}
+
+.voucher-name {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: block;
+    /* Giữ chiều rộng tối thiểu của phần tử. */
+    min-width: 118px;
+    /* Căn khoảng cách ở cạnh được chỉ định. */
+    margin-top: 5px;
+    /* Điều chỉnh độ đậm của chữ. */
+    font-weight: 650;
+}
+
+.voucher-discount {
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: #be123c;
+    /* Điều chỉnh cỡ chữ. */
+    font-size: 18px;
+    /* Đặt khoảng cao của mỗi dòng chữ. */
+    line-height: 1.2;
+}
+
+/* Tạo nhãn để làm nổi bật thông tin voucher. */
+.voucher-tags {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: flex;
+    /* Cho phép nội dung tự xuống hàng. */
+    flex-wrap: wrap;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 5px;
+}
+
+/* Tạo nhãn để làm nổi bật thông tin voucher. */
+.voucher-tags span {
+    /* Đặt khoảng trống phía trong phần tử. */
+    padding: 3px 7px;
+    /* Bo góc của phần tử. */
+    border-radius: 5px;
+    /* Đặt nền cho phần tử. */
+    background: #f1f5f9;
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: #334155;
+    /* Quy định cách giữ khoảng trắng và xuống dòng. */
+    white-space: nowrap;
+    /* Điều chỉnh cỡ chữ. */
+    font-size: 12px;
+}
+
+.voucher-dates {
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: var(--text-secondary);
+    /* Quy định cách giữ khoảng trắng và xuống dòng. */
+    white-space: nowrap;
+}
+
+.voucher-dates span {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: block;
+}
+
+/* Phân biệt trạng thái hoặc hạng bằng nhãn màu. */
+.voucher-status {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: inline-block;
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: #475569;
+    /* Đặt nền cho phần tử. */
+    background: #e2e8f0;
+    /* Quy định cách giữ khoảng trắng và xuống dòng. */
+    white-space: nowrap;
+}
+
+/* Phân biệt trạng thái hoặc hạng bằng nhãn màu. */
+.voucher-status.is-active {
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: #166534;
+    /* Đặt nền cho phần tử. */
+    background: #dcfce7;
+}
+
+/* Định dạng cách danh sách voucher trình bày dữ liệu. */
+.voucher-table .voucher-action-heading {
+    /* Căn lề nội dung chữ. */
+    text-align: right;
+}
+
+/* Định dạng các nút thao tác với voucher. */
+.voucher-actions {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: flex;
+    /* Phân bố phần tử theo trục chính. */
+    justify-content: flex-end;
+    /* Căn các phần tử theo trục phụ. */
+    align-items: flex-start;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 4px;
+}
+
+/* Định dạng các nút thao tác với voucher. */
+.voucher-actions .btn {
+    /* Giữ chiều cao tối thiểu. */
+    min-height: 32px;
+    /* Đặt khoảng trống phía trong phần tử. */
+    padding: 4px 8px;
+    /* Điều chỉnh cỡ chữ. */
+    font-size: 12px;
+}
+
+/* Định dạng các nút thao tác với voucher. */
+.voucher-delete {
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: #b91c1c;
+}
+
+/* Định dạng các nút thao tác với voucher. */
+.voucher-delete:hover {
+    /* Đặt nền cho phần tử. */
+    background: #fee2e2;
+}
+
+/* Định dạng khung nội dung và khoảng cách của trang. */
+.voucher-empty {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: grid;
+    justify-items: center;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 10px;
+    /* Đặt khoảng trống phía trong phần tử. */
+    padding: 48px 16px;
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
+    border-top: 1px solid var(--border-subtle);
+    /* Căn lề nội dung chữ. */
+    text-align: center;
+}
+
+/* Định dạng khung nội dung và khoảng cách của trang. */
+.voucher-empty h3 {
+    /* Điều chỉnh cỡ chữ. */
+    font-size: 16px;
+}
+
+.voucher-empty p,
+.voucher-field small,
+/* Trình bày các ô chọn ngày áp dụng voucher. */
+.voucher-week p {
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: var(--text-secondary);
+    /* Điều chỉnh cỡ chữ. */
+    font-size: 12px;
+}
+
+/* Định dạng thông báo xử lý hoặc lỗi biểu mẫu. */
+.voucher-notice {
+    /* Căn khoảng cách ở cạnh được chỉ định. */
+    margin-bottom: 16px;
+    /* Đặt khoảng trống phía trong phần tử. */
+    padding: 10px 14px;
+    /* Vẽ đường viền của khối. */
+    border: 1px solid;
+    /* Bo góc của phần tử. */
+    border-radius: var(--radius-sm);
+    overflow-wrap: anywhere;
+}
+
+/* Định dạng thông báo xử lý hoặc lỗi biểu mẫu. */
+.voucher-notice.is-success {
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: #166534;
+    /* Đặt nền cho phần tử. */
+    background: #f0fdf4;
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
+    border-color: #bbf7d0;
+}
+
+/* Định dạng thông báo xử lý hoặc lỗi biểu mẫu. */
+.voucher-notice.is-error {
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: #9f1239;
+    /* Đặt nền cho phần tử. */
+    background: #fff1f2;
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
+    border-color: #fecdd3;
+}
+
+/* Định dạng khung nội dung và khoảng cách của trang. */
+.voucher-editor {
+    /* Giới hạn chiều rộng tối đa. */
+    max-width: 970px;
+}
+
+/* Định dạng các nút thao tác với voucher. */
+.voucher-back {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: inline-flex;
+    /* Căn các phần tử theo trục phụ. */
+    align-items: center;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 7px;
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: var(--text-secondary);
+    /* Điều chỉnh độ đậm của chữ. */
+    font-weight: 650;
+}
+
+/* Định dạng các nút thao tác với voucher. */
+.voucher-back:hover {
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: #be123c;
+}
+
+/* Định dạng khung nội dung và khoảng cách của trang. */
+.voucher-editor-header {
+    /* Phân bố phần tử theo trục chính. */
+    justify-content: flex-start;
+    /* Căn khoảng cách ở cạnh được chỉ định. */
+    margin-bottom: 20px;
+}
+
+/* Sắp xếp các nhóm trường nhập liệu của voucher. */
+.voucher-form {
+    /* Đặt khoảng trống phía trong phần tử. */
+    padding: clamp(16px, 3vw, 28px);
+}
+
+/* Sắp xếp các nhóm trường nhập liệu của voucher. */
+.voucher-form-section {
+    /* Giữ chiều rộng tối thiểu của phần tử. */
+    min-width: 0;
+    /* Đặt khoảng cách giữa phần tử và các khối xung quanh. */
+    margin: 0 0 22px;
+    /* Đặt khoảng trống phía trong phần tử. */
+    padding: 12px 0 18px;
+    /* Vẽ đường viền của khối. */
+    border: 0;
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Sắp xếp các nhóm trường nhập liệu của voucher. */
+.voucher-form-section > legend {
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: var(--text-primary);
+    /* Điều chỉnh cỡ chữ. */
+    font-size: 16px;
+    /* Điều chỉnh độ đậm của chữ. */
+    font-weight: 750;
+}
+
+/* Sắp xếp các nhóm trường nhập liệu của voucher. */
+.voucher-fields {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: grid;
+    /* Xác định số cột và chiều rộng từng cột. */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Căn các phần tử theo trục phụ. */
+    align-items: start;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 13px 16px;
+}
+
+/* Sắp xếp các nhóm trường nhập liệu của voucher. */
+.voucher-fields-two {
+    /* Xác định số cột và chiều rộng từng cột. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Sắp xếp các nhóm trường nhập liệu của voucher. */
+.voucher-field {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: grid;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 5px;
+    /* Giữ chiều rộng tối thiểu của phần tử. */
+    min-width: 0;
+}
+
+.voucher-field label,
+/* Trình bày các ô chọn ngày áp dụng voucher. */
+.voucher-week legend {
+    /* Điều chỉnh cỡ chữ. */
+    font-size: 13px;
+    /* Điều chỉnh độ đậm của chữ. */
+    font-weight: 650;
+}
+
+/* Sắp xếp các nhóm trường nhập liệu của voucher. */
+.voucher-field label span {
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: #be123c;
+}
+
+/* Sắp xếp các nhóm trường nhập liệu của voucher. */
+.voucher-field .form-control {
+    /* Đặt chiều rộng phần tử. */
+    width: 100%;
+    /* Giữ chiều cao tối thiểu. */
+    min-height: 40px;
+}
+
+/* Tạo nhãn để làm nổi bật thông tin voucher. */
+.voucher-code-input {
+    text-transform: uppercase;
+}
+
+/* Trình bày các ô chọn ngày áp dụng voucher. */
+.voucher-week {
+    /* Chỉ định các cột phần tử chiếm. */
+    grid-column: 1 / -1;
+    /* Đặt khoảng trống phía trong phần tử. */
+    padding: 0;
+    /* Đặt khoảng cách giữa phần tử và các khối xung quanh. */
+    margin: 4px 0 0;
+    /* Vẽ đường viền của khối. */
+    border: 0;
+    /* Giữ chiều rộng tối thiểu của phần tử. */
+    min-width: 0;
+}
+
+/* Trình bày các ô chọn ngày áp dụng voucher. */
+.voucher-week-options {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: flex;
+    /* Cho phép nội dung tự xuống hàng. */
+    flex-wrap: wrap;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 6px;
+    /* Căn khoảng cách ở cạnh được chỉ định. */
+    margin-top: 8px;
+}
+
+/* Trình bày các ô chọn ngày áp dụng voucher. */
+.voucher-week-options label {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: inline-flex;
+    /* Căn các phần tử theo trục phụ. */
+    align-items: center;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 5px;
+    /* Đặt khoảng trống phía trong phần tử. */
+    padding: 6px 8px;
+    /* Vẽ đường viền của khối. */
+    border: 1px solid var(--border-subtle);
+    /* Bo góc của phần tử. */
+    border-radius: var(--radius-sm);
+    /* Đổi con trỏ để báo phần tử có thể tương tác. */
+    cursor: pointer;
+    /* Điều chỉnh cỡ chữ. */
+    font-size: 12px;
+}
+
+/* Trình bày các ô chọn ngày áp dụng voucher. */
+.voucher-week-options input {
+    /* Đặt khoảng cách giữa phần tử và các khối xung quanh. */
+    margin: 0;
+    /* Đặt màu cho điều khiển biểu mẫu. */
+    accent-color: #be123c;
+}
+
+/* Trình bày các ô chọn ngày áp dụng voucher. */
+.voucher-week-options label:has(input:checked) {
+    /* Đặt màu chữ hoặc biểu tượng. */
+    color: #9f1239;
+    /* Đặt nền cho phần tử. */
+    background: #fff1f2;
+    /* Điều chỉnh viền tại cạnh hoặc trạng thái tương ứng. */
+    border-color: #fecdd3;
+}
+
+/* Sắp xếp các nhóm trường nhập liệu của voucher. */
+.voucher-form-actions {
+    /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+    display: flex;
+    /* Phân bố phần tử theo trục chính. */
+    justify-content: flex-end;
+    /* Tạo khoảng cách giữa các phần tử con. */
+    gap: 8px;
+}
+
+.voucher-sr-only {
+    /* Xác định cơ chế định vị phần tử. */
+    position: absolute;
+    /* Đặt chiều rộng phần tử. */
+    width: 1px;
+    /* Đặt chiều cao phần tử. */
+    height: 1px;
+    /* Xử lý nội dung vượt khỏi vùng chứa. */
+    overflow: hidden;
+    clip-path: inset(50%);
+    /* Quy định cách giữ khoảng trắng và xuống dòng. */
+    white-space: nowrap;
+}
+
+/* Đổi bố cục khi chiều rộng màn hình đạt điều kiện này. */
+@media (max-width: 900px) {
+    /* Sắp xếp các nhóm trường nhập liệu của voucher. */
+    .voucher-fields {
+        /* Xác định số cột và chiều rộng từng cột. */
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Đổi bố cục khi chiều rộng màn hình đạt điều kiện này. */
+@media (max-width: 1150px) {
+    /* Định dạng cách danh sách voucher trình bày dữ liệu. */
+    .voucher-table {
+        /* Giữ chiều rộng tối thiểu của phần tử. */
+        min-width: 0;
+        /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+        display: block;
+    }
+
+    /* Định dạng cách danh sách voucher trình bày dữ liệu. */
+    .voucher-table thead {
+        /* Xác định cơ chế định vị phần tử. */
+        position: absolute;
+        /* Đặt chiều rộng phần tử. */
+        width: 1px;
+        /* Đặt chiều cao phần tử. */
+        height: 1px;
+        /* Xử lý nội dung vượt khỏi vùng chứa. */
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    /* Định dạng cách danh sách voucher trình bày dữ liệu. */
+    .voucher-table tbody {
+        /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+        display: grid;
+        /* Tạo khoảng cách giữa các phần tử con. */
+        gap: 10px;
+        /* Đặt khoảng trống phía trong phần tử. */
+        padding: 0 14px 14px;
+    }
+
+    /* Định dạng cách danh sách voucher trình bày dữ liệu. */
+    .voucher-table tbody tr {
+        /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+        display: grid;
+        /* Xác định số cột và chiều rộng từng cột. */
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        /* Tạo khoảng cách giữa các phần tử con. */
+        gap: 10px;
+        /* Đặt khoảng trống phía trong phần tử. */
+        padding: 13px;
+        /* Vẽ đường viền của khối. */
+        border: 1px solid var(--border-subtle);
+        /* Bo góc của phần tử. */
+        border-radius: var(--radius-md);
+    }
+
+    .voucher-table td,
+    .voucher-table td:first-child,
+    /* Định dạng cách danh sách voucher trình bày dữ liệu. */
+    .voucher-table td:last-child {
+        /* Đặt khoảng trống phía trong phần tử. */
+        padding: 0;
+        /* Vẽ đường viền của khối. */
+        border: 0;
+    }
+
+    /* Định dạng cách danh sách voucher trình bày dữ liệu. */
+    .voucher-table td::before {
+        /* Đặt nội dung sinh ra cho phần tử giả. */
+        content: attr(data-label);
+        /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+        display: block;
+        /* Căn khoảng cách ở cạnh được chỉ định. */
+        margin-bottom: 4px;
+        /* Đặt màu chữ hoặc biểu tượng. */
+        color: var(--text-secondary);
+        /* Điều chỉnh cỡ chữ. */
+        font-size: 11px;
+        /* Điều chỉnh độ đậm của chữ. */
+        font-weight: 650;
+    }
+
+    .voucher-table td:first-child,
+    /* Định dạng cách danh sách voucher trình bày dữ liệu. */
+    .voucher-table td:last-child {
+        /* Chỉ định các cột phần tử chiếm. */
+        grid-column: 1 / -1;
+    }
+
+    /* Định dạng cách danh sách voucher trình bày dữ liệu. */
+    .voucher-table td:last-child::before {
+        /* Chọn cách sắp xếp hoặc hiển thị phần tử. */
+        display: none;
+    }
+
+    /* Định dạng các nút thao tác với voucher. */
+    .voucher-actions {
+        /* Phân bố phần tử theo trục chính. */
+        justify-content: flex-start;
+        /* Cho phép nội dung tự xuống hàng. */
+        flex-wrap: wrap;
+    }
+}
+
+/* Đổi bố cục khi chiều rộng màn hình đạt điều kiện này. */
+@media (max-width: 540px) {
+    /* Căn tiêu đề và điều hướng của trang. */
+    .voucher-header {
+        /* Căn các phần tử theo trục phụ. */
+        align-items: flex-start;
+        /* Cho phép nội dung tự xuống hàng. */
+        flex-wrap: wrap;
+    }
+
+    /* Sắp xếp các nhóm trường nhập liệu của voucher. */
+    .voucher-fields {
+        /* Xác định số cột và chiều rộng từng cột. */
+        grid-template-columns: 1fr;
+    }
+
+    /* Sắp xếp khu vực tìm kiếm và thao tác trên danh sách. */
+    .voucher-toolbar {
+        /* Bổ sung khoảng đệm ở cạnh được chỉ định. */
+        padding-inline: 14px;
+    }
+
+    /* Sắp xếp khu vực tìm kiếm và thao tác trên danh sách. */
+    .voucher-search {
+        flex-basis: 100%;
+    }
+}
