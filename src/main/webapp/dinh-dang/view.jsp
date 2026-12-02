@@ -171,7 +171,7 @@
     </div>
 </div>
 
-<script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=14"></script>
+<script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=17"></script>
 <script>
     function openEditDinhDang(btn) {
         document.getElementById('editMaDinhDang').value = btn.dataset.ma;
