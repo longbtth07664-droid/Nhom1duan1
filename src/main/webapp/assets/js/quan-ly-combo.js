@@ -56,21 +56,35 @@ function tinhTongGiaLe(mode) {
 // [CB-KIEM-TRA-FORM] Trước khi gửi form, đoạn nào chặn quên chọn món hoặc nhập số lượng sai?
 // Chỉ vào các nhánh return false. Phải chọn ít nhất một món, số lượng là số nguyên dương.
 // Combo đang bán còn phải đủ tồn và món đang kinh doanh. Server kiểm tra lại khi lưu.
+// Hiện lỗi ngay trong form đang thao tác, không để bị modal che khuất.
+function baoLoiCombo(form, message) {
+    var node=form.querySelector('[data-combo-message]');
+    if(!node){
+        node=document.createElement('p');node.setAttribute('data-combo-message','');
+        form.prepend(node);
+    }
+    node.className='alert-error';node.setAttribute('role','alert');
+    node.textContent=message;node.hidden=false;
+    node.scrollIntoView({block:'nearest'});
+}
+
 function validateComboForm(mode) {
     var form = document.getElementById(mode + 'GiaCombo').form;
     var dangBan = mode === 'add' || form.elements.trangThai.value === 'Đang bán';
+    var production=form.elements.soLuongTao?Number(form.elements.soLuongTao.value):1;
+    if(!Number.isInteger(production)||production<(mode==="add"?1:0)||production>2147483647){baoLoiCombo(form,"Số combo tạo không hợp lệ.");return false;}
     var items = form.querySelectorAll('input[name="ctMaSP"]:checked');
-    if(!items.length) { alert('Hãy chọn ít nhất một sản phẩm.'); return false; }
+    if(!items.length) { baoLoiCombo(form,'Hãy chọn ít nhất một sản phẩm.'); return false; }
     for (var i = 0; i < items.length; i++) {
         var cb = items[i];
         var qty=Number(cb.closest('tr').querySelector('input[type="number"]').value);
         if (!Number.isInteger(qty) || qty < 1 || qty > 2147483647) {
-            alert('Số lượng phải là số nguyên dương hợp lệ.');
+            baoLoiCombo(form,'Số lượng phải là số nguyên dương hợp lệ.');
             return false;
         }
         // [CB-NGUNG-BAN] Được giữ thành phần cũ khi tắt combo đã hết nguyên liệu.
-        if (dangBan && (qty > Number(cb.dataset.stock) || cb.dataset.active !== 'true')) {
-            alert('Sản phẩm '+cb.value+': số lượng phải từ 1 đến '+cb.dataset.stock+' và còn kinh doanh.');
+        if (!form.elements.banNhap && production>0 && (qty*production > Number(cb.dataset.stock) || cb.dataset.active !== 'true')) {
+            baoLoiCombo(form,'Sản phẩm '+cb.value+': số lượng phải từ 1 đến '+cb.dataset.stock+' và còn kinh doanh.');
             return false;
         }
     }
@@ -141,7 +155,8 @@ document.addEventListener('DOMContentLoaded',function() {
                             toggleProductRow(el, mode);
                         }
                     } else if (el.type !== 'file' && el.name !== 'token'
-                            && el.name !== 'version' && el.name !== 'maCombo') {
+                            && el.name !== 'version' && el.name !== 'maCombo'
+                            && el.name !== 'banNhap' && !el.name.startsWith('ctGia_')) {
                         el.value = pair[1];
                     }
                 }

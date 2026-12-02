@@ -12,7 +12,7 @@
     <title>Quản lí Combo - Rạp Chiếu Phim CINEMAX</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/cinema-theme.css?v=7">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/anh-danh-muc.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/quan-ly-combo.css?v=1">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/quan-ly-combo.css?v=2">
 </head>
 <body>
 <div class="app-shell">
@@ -97,7 +97,7 @@
                             <th>Hình Ảnh</th>
                             <th>Mã Combo</th>
                             <th>Tên Combo</th>
-                            <th>Giá Combo</th>
+                            <th>Giá Combo</th><th>Tồn combo</th>
                             <th>Mô Tả</th>
                             <th>Trạng Thái</th>
                             <th>Hành Động</th>
@@ -117,7 +117,7 @@
                                 </td>
                                 <td><strong><c:out value="${cb.maCombo}"/></strong></td>
                                 <td><c:out value="${cb.tenCombo}"/></td>
-                                <td><strong><fmt:formatNumber value="${cb.giaCombo}" pattern="#,###"/> đ</strong></td>
+                                <td><strong><fmt:formatNumber value="${cb.giaCombo}" pattern="#,###"/> đ</strong></td><td data-combo-stock="${cb.maCombo}">${cb.soLuongTon}</td>
                                 <td><c:out value="${cb.moTa}"/></td>
                                 <td>
                                     <c:choose>
@@ -147,7 +147,7 @@
                         </c:forEach>
                         <c:if test="${empty dsCombo}">
                             <tr>
-                                <td colspan="8" style="text-align:center; color:var(--text-secondary);">Không tìm thấy combo nào.</td>
+                                <td colspan="9" style="text-align:center; color:var(--text-secondary);">Không tìm thấy combo nào.</td>
                             </tr>
                         </c:if>
                         </tbody>
@@ -171,6 +171,7 @@
 <form action="${pageContext.request.contextPath}/quan-ly-combo" method="post" enctype="multipart/form-data" onsubmit="return validateComboForm('add')">
             <input type="hidden" name="token" value="${sessionScope.comboToken}">
 <input type="hidden" name="action" value="add">
+            <p>Chọn món sẽ giữ chỗ ngay và giảm tồn khả dụng ở tab khác. Bỏ chọn hoặc hủy để trả lại; lưu thành công để tạo tồn combo.</p><div class="form-group"><label>Số lượng combo tạo</label><input type="number" name="soLuongTao" value="1" min="1" max="2147483647" required class="form-control"></div>
             <div class="form-grid">
                 <div class="form-group">
                     <label>Mã combo<span class="required-star">*</span></label>
@@ -229,17 +230,18 @@
                         <c:forEach items="${dsSanPham}" var="sp">
                             <tr>
                                 <td style="text-align:center;">
+                                    <input type="hidden" name="ctGia_${sp.maSP}" value="${sp.giaBan}">
                                     <input type="checkbox" name="ctMaSP" value="${sp.maSP}"
-                                           data-gia="${sp.giaBan}" data-stock="${sp.soLuongTon}" data-active="${sp.trangThai == 'Đang kinh doanh'}"
-                                           ${sp.soLuongTon <= 0 ? 'disabled' : ''} onchange="toggleProductRow(this, 'add')">
+                                           data-gia="${sp.giaBan}" data-stock="${tonKhaDung[sp.maSP]}" data-active="${sp.trangThai == 'Đang kinh doanh'}"
+                                           ${tonKhaDung[sp.maSP] <= 0 ? 'disabled' : ''} onchange="toggleProductRow(this, 'add')">
                                 </td>
                                 <td>
                                     <strong><c:out value="${sp.tenSP}"/></strong><br>
-                                    <span style="font-size:11px; color:var(--text-secondary);"><c:out value="${sp.maSP}"/> - <c:out value="${sp.donViTinh}"/> · Tồn: ${sp.soLuongTon} · <c:out value="${sp.trangThai}"/></span>
+                                    <span style="font-size:11px; color:var(--text-secondary);"><c:out value="${sp.maSP}"/> - <c:out value="${sp.donViTinh}"/> · Tồn khả dụng: <span data-sp-stock="${sp.maSP}">${tonKhaDung[sp.maSP]}</span> · <span data-sp-status="${sp.maSP}" data-business-status="<c:out value='${sp.trangThai}'/>" class="${sp.trangThai == 'Đang kinh doanh' && tonKhaDung[sp.maSP] > 0 ? 'badge-success' : 'badge-danger'}"><c:choose><c:when test="${sp.trangThai == 'Đang kinh doanh' && tonKhaDung[sp.maSP] <= 0}">Hết hàng</c:when><c:otherwise><c:out value="${sp.trangThai}"/></c:otherwise></c:choose></span></span>
                                 </td>
                                 <td><fmt:formatNumber value="${sp.giaBan}" pattern="#,###"/> đ</td>
                                 <td>
-                                    <input type="number" name="ctSoLuong_${sp.maSP}" value="1" min="1" max="${sp.soLuongTon}" required
+                                    <input type="number" name="ctSoLuong_${sp.maSP}" value="1" min="1" max="${tonKhaDung[sp.maSP]}" required
                                            class="form-control" style="padding:6px 8px;" disabled
                                            onchange="tinhTongGiaLe('add')">
                                 </td>
@@ -274,9 +276,11 @@
 
             <%-- [CB-FORM] action=add: thêm; update: sửa. --%>
 <form action="${pageContext.request.contextPath}/quan-ly-combo" method="post" enctype="multipart/form-data" onsubmit="return validateComboForm('edit')">
+<c:if test="${not empty param.error}"><div class="alert-error" role="alert"><c:out value="${param.error}"/></div></c:if>
                 <input type="hidden" name="token" value="${sessionScope.comboToken}">
 <input type="hidden" name="version" value="${version}">
 <input type="hidden" name="action" value="update">
+                <div class="form-group"><label>Tồn combo hiện tại</label><span data-combo-stock="${editCombo.maCombo}">${editCombo.soLuongTon}</span></div><div class="form-group"><label>Số combo tạo thêm</label><input type="number" name="soLuongTao" value="0" min="0" max="2147483647" required class="form-control"></div><p>Đổi định lượng áp dụng cho toàn bộ combo còn tồn: tăng sẽ lấy thêm nguyên liệu, giảm sẽ trả phần dư về kho khi lưu.</p>
                 <div class="form-grid">
                     <div class="form-group">
                         <label>Mã combo</label>
@@ -338,14 +342,15 @@
                                 <c:set var="isChecked" value="${ctItem != null}"/>
                                 <tr class="${isChecked ? 'sp-row-active' : ''}">
                                     <td style="text-align:center;">
+                                        <input type="hidden" name="ctGia_${sp.maSP}" value="${sp.giaBan}">
                                         <input type="checkbox" name="ctMaSP" value="${sp.maSP}"
-                                               data-gia="${sp.giaBan}" data-stock="${sp.soLuongTon}" data-active="${sp.trangThai == 'Đang kinh doanh'}"
-                                            ${isChecked ? 'checked' : ''} ${!isChecked && (sp.soLuongTon <= 0 || sp.trangThai != 'Đang kinh doanh') ? 'disabled' : ''}
+                                               data-gia="${sp.giaBan}" data-stock="${tonKhaDung[sp.maSP]}" data-active="${sp.trangThai == 'Đang kinh doanh'}"
+                                            ${isChecked ? 'checked' : ''} ${!isChecked && (tonKhaDung[sp.maSP] <= 0 || sp.trangThai != 'Đang kinh doanh') ? 'disabled' : ''}
                                                onchange="toggleProductRow(this, 'edit')">
                                     </td>
                                     <td>
                                         <strong><c:out value="${sp.tenSP}"/></strong><br>
-                                        <span style="font-size:11px; color:var(--text-secondary);"><c:out value="${sp.maSP}"/> - <c:out value="${sp.donViTinh}"/> · Tồn: ${sp.soLuongTon} · <c:out value="${sp.trangThai}"/></span>
+                                        <span style="font-size:11px; color:var(--text-secondary);"><c:out value="${sp.maSP}"/> - <c:out value="${sp.donViTinh}"/> · Tồn khả dụng: <span data-sp-stock="${sp.maSP}">${tonKhaDung[sp.maSP]}</span> · <span data-sp-status="${sp.maSP}" data-business-status="<c:out value='${sp.trangThai}'/>" class="${sp.trangThai == 'Đang kinh doanh' && tonKhaDung[sp.maSP] > 0 ? 'badge-success' : 'badge-danger'}"><c:choose><c:when test="${sp.trangThai == 'Đang kinh doanh' && tonKhaDung[sp.maSP] <= 0}">Hết hàng</c:when><c:otherwise><c:out value="${sp.trangThai}"/></c:otherwise></c:choose></span></span>
                                     </td>
                                     <td><fmt:formatNumber value="${sp.giaBan}" pattern="#,###"/> đ</td>
                                     <td>
@@ -434,6 +439,8 @@
 <script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=5"></script>
 <script src="${pageContext.request.contextPath}/assets/js/anh-danh-muc.js?v=3"></script>
 <%-- [CB-XOA-FORM] Chỉ gửi POST; token được tạo trong phiên làm việc. --%>
-<script src="${pageContext.request.contextPath}/assets/js/quan-ly-combo.js?v=3"></script>
+<script src="${pageContext.request.contextPath}/assets/js/quan-ly-combo.js?v=9"></script>
+<script src="${pageContext.request.contextPath}/assets/js/dong-bo-ton-kho.js?v=4" data-stock-url="${pageContext.request.contextPath}/quan-ly-combo?action=tonKho"></script>
+<script src="${pageContext.request.contextPath}/assets/js/giu-cho-combo.js?v=4"></script>
 </body>
 </html>

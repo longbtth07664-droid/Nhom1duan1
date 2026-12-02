@@ -13,7 +13,7 @@
     <title>Quản lí Sản phẩm - Rạp Chiếu Phim CINEMAX</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/cinema-theme.css?v=7">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/anh-danh-muc.css?v=2">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/quan-ly-san-pham.css?v=1">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/quan-ly-san-pham.css?v=2">
 </head>
 <body>
 <div class="app-shell">
@@ -98,7 +98,7 @@
                             <th>Loại SP</th>
                             <th>Đơn Vị</th>
                             <th>Giá Bán</th>
-                            <th>Tồn Kho</th>
+                            <th>Tồn khả dụng</th>
                             <th>Trạng Thái</th>
                             <th>Hành Động</th>
                         </tr>
@@ -124,16 +124,9 @@
                                 <td><c:out value="${sp.loaiSP}"/></td>
                                 <td><c:out value="${sp.donViTinh}"/></td>
                                 <td><strong><fmt:formatNumber value="${sp.giaBan}" pattern="#,###"/> đ</strong></td>
-                                <td>${sp.soLuongTon}</td>
+                                <td data-sp-stock="${sp.maSP}">${tonKhaDung[sp.maSP]}</td>
                                 <td>
-                                    <c:choose>
-                                        <c:when test="${sp.trangThai == 'Đang kinh doanh'}">
-                                            <span class="badge-success">Đang kinh doanh</span>
-                                        </c:when>
-                                        <c:otherwise>
-                                            <span class="badge-danger"><c:out value="${sp.trangThai}"/></span>
-                                        </c:otherwise>
-                                    </c:choose>
+                                    <span data-sp-status="${sp.maSP}" data-business-status="<c:out value='${sp.trangThai}'/>" class="${sp.trangThai == 'Đang kinh doanh' && tonKhaDung[sp.maSP] > 0 ? 'badge-success' : 'badge-danger'}"><c:choose><c:when test="${sp.trangThai == 'Đang kinh doanh' && tonKhaDung[sp.maSP] <= 0}">Hết hàng</c:when><c:otherwise><c:out value="${sp.trangThai}"/></c:otherwise></c:choose></span>
                                 </td>
                                 <td>
                                     <div class="action-group">
@@ -195,7 +188,9 @@
                     <select name="loaiSP" class="form-control" required onchange="goiYDonVi(this)">
 <option value="" selected disabled>Chọn loại sản phẩm</option>
                         <option value="Bắp">Bắp</option>
+                        <option value="Bắp rang">Bắp rang</option>
                         <option value="Nước có gas">Nước có gas</option>
+                        <option value="Nước ngọt">Nước ngọt</option>
                         <option value="Nước suối">Nước suối</option>
                         <option value="Snack">Snack</option>
                         <option value="Đồ ăn nóng">Đồ ăn nóng</option>
@@ -210,11 +205,12 @@
                         <option value="Chai">Chai</option>
                         <option value="Gói">Gói</option>
                         <option value="Cây">Cây</option>
+                        <option value="Phần">Phần</option>
                     </select>
                 </div>
                 <div class="form-group">
                     <label>Giá bán (VNĐ)<span class="required-star">*</span></label>
-                    <input type="number" name="giaBan" class="form-control" min="1000" placeholder="VD: 45000" required>
+                    <input type="number" name="giaBan" class="form-control" min="1000" max="9999999999999999" placeholder="VD: 45000" required>
                 </div>
                 <div class="form-group">
                     <label>Số lượng tồn<span class="required-star">*</span></label>
@@ -275,7 +271,9 @@
                         <label>Loại sản phẩm<span class="required-star">*</span></label>
                         <select name="loaiSP" class="form-control" required>
                             <option value="Bắp" ${editSP.loaiSP == 'Bắp' ? 'selected' : ''}>Bắp</option>
+                            <option value="Bắp rang" ${editSP.loaiSP == 'Bắp rang' ? 'selected' : ''}>Bắp rang</option>
                             <option value="Nước có gas" ${editSP.loaiSP == 'Nước có gas' ? 'selected' : ''}>Nước có gas</option>
+                            <option value="Nước ngọt" ${editSP.loaiSP == 'Nước ngọt' ? 'selected' : ''}>Nước ngọt</option>
                             <option value="Nước suối" ${editSP.loaiSP == 'Nước suối' ? 'selected' : ''}>Nước suối</option>
                             <option value="Snack" ${editSP.loaiSP == 'Snack' ? 'selected' : ''}>Snack</option>
                             <option value="Đồ ăn nóng" ${editSP.loaiSP == 'Đồ ăn nóng' ? 'selected' : ''}>Đồ ăn nóng</option>
@@ -289,11 +287,12 @@
                             <option value="Chai" ${editSP.donViTinh == 'Chai' ? 'selected' : ''}>Chai</option>
                             <option value="Gói" ${editSP.donViTinh == 'Gói' ? 'selected' : ''}>Gói</option>
                             <option value="Cây" ${editSP.donViTinh == 'Cây' ? 'selected' : ''}>Cây</option>
+                            <option value="Phần" ${editSP.donViTinh == 'Phần' ? 'selected' : ''}>Phần</option>
                         </select>
                     </div>
                     <div class="form-group">
                         <label>Giá bán (VNĐ)<span class="required-star">*</span></label>
-                        <input type="number" name="giaBan" class="form-control" value="${editSP.giaBan}" min="1000" required>
+                        <input type="number" name="giaBan" class="form-control" value="${editSP.giaBan}" min="1000" max="9999999999999999" required>
                     </div>
                     <div class="form-group">
                         <label>Số lượng tồn<span class="required-star">*</span></label>
@@ -318,6 +317,7 @@
 
 <script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=5"></script>
 <script src="${pageContext.request.contextPath}/assets/js/san-pham-anh.js?v=1"></script>
-<script src="${pageContext.request.contextPath}/assets/js/quan-ly-san-pham.js?v=3"></script>
+<script src="${pageContext.request.contextPath}/assets/js/quan-ly-san-pham.js?v=5"></script>
+<script src="${pageContext.request.contextPath}/assets/js/dong-bo-ton-kho.js?v=4" data-stock-url="${pageContext.request.contextPath}/quan-ly-combo?action=tonKho"></script>
 </body>
 </html>

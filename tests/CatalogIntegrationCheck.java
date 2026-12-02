@@ -96,9 +96,9 @@ public class CatalogIntegrationCheck {
         try (Connection connection = DriverManager.getConnection(values[0] + "loginTimeout=5;", values[1], values[2])) {
             sql(connection, "CREATE TABLE #catalog_SanPham (MaSP INT IDENTITY(1,1) PRIMARY KEY,"
                 + "TenSP NVARCHAR(100) NOT NULL,LoaiSP NVARCHAR(50) NOT NULL,DonViTinh NVARCHAR(20) NOT NULL,"
-                + "GiaBan DECIMAL(18,0) NOT NULL,SoLuongTon INT NOT NULL,TrangThai NVARCHAR(30),HinhAnh NVARCHAR(255));"
+                + "GiaBan DECIMAL(18,2) NOT NULL,SoLuongTon INT NOT NULL,TrangThai NVARCHAR(30),HinhAnh NVARCHAR(255));"
                 + "CREATE TABLE #catalog_Combo (MaCombo INT IDENTITY(1,1) PRIMARY KEY,TenCombo NVARCHAR(100) NOT NULL,"
-                + "GiaCombo DECIMAL(18,0) NOT NULL,MoTa NVARCHAR(255),HinhAnh VARCHAR(255),TrangThai NVARCHAR(30));"
+                + "SoLuongTon INT NOT NULL DEFAULT 0,GiaCombo DECIMAL(18,2) NOT NULL,MoTa NVARCHAR(255),HinhAnh VARCHAR(255),TrangThai NVARCHAR(30));"
                 + "CREATE TABLE #catalog_ChiTietCombo (MaCombo INT NOT NULL,MaSP INT NOT NULL,SoLuong INT NOT NULL,"
                 + "GhiChu NVARCHAR(100),PRIMARY KEY(MaCombo,MaSP));"
                 + "CREATE TABLE #catalog_ChiTietHoaDon (MaSP INT NULL,MaCombo INT NULL);");
@@ -129,7 +129,8 @@ public class CatalogIntegrationCheck {
                 check(products.search("Bắp", "Đang kinh doanh").size() == 1, "Search Unicode product name");
 
                 Combo combo = new Combo(null, "Combo thử", BigDecimal.ONE, "", "combo_solo.png", "Đang bán");
-                check(combos.save(combo, details(null, product.getMaSP(), 2), 10, true, null), "Create combo");
+                check(combos.save(combo, details(null, product.getMaSP(), 2), 10, true, null,
+                        Map.of(product.getMaSP(),new BigDecimal("45000.00"))), "Create combo with displayed prices");
                 check(combo.getMaCombo() == 1 && combo.getGiaCombo().intValueExact() == 81000, "Combo IDENTITY and server price");
                 String comboId = combo.getMaCombo().toString();
                 check(products.getOne(productId).getSoLuongTon() == 20, "Creating combo does not consume stock");
@@ -138,6 +139,21 @@ public class CatalogIntegrationCheck {
                 check(combos.search(comboId, "Đang bán").size() == 1, "Search integer combo key");
                 Combo edited = combos.getOne(comboId);
                 String version = combos.fingerprint(edited, oldDetails);
+                sql(connection,"UPDATE #catalog_SanPham SET GiaBan=55000 WHERE MaSP="+productId);
+                for (boolean adding : new boolean[]{true,false}) {
+                    Combo stale = adding ? new Combo(null,"Giá cũ",BigDecimal.ONE,"","","Đang bán") : combos.getOne(comboId);
+                    try {
+                        combos.save(stale,details(stale.getMaCombo(),product.getMaSP(),2),10,adding,version,
+                                Map.of(product.getMaSP(),new BigDecimal("45000")));
+                        throw new AssertionError("Stale ingredient price accepted");
+                    } catch(IllegalArgumentException expected) { check(expected.getMessage().contains("Giá thành phần"),"Explain changed ingredient price"); }
+                }
+                check(combos.getAll().size()==1 && combos.getOne(comboId).getGiaCombo().intValueExact()==81000
+                        && combos.getChiTiet(comboId).get(0).getSoLuong()==2,"Stale prices never change combo/recipe");
+                Combo fresh=new Combo(null,"Giá mới",BigDecimal.ONE,"","","Đang bán");
+                combos.save(fresh,details(null,product.getMaSP(),2),10,true,null,Map.of(product.getMaSP(),new BigDecimal("55000")));
+                check(fresh.getGiaCombo().intValueExact()==99000 && combos.delete(fresh.getMaCombo().toString()),"Reloaded price can be confirmed and saved");
+                sql(connection,"UPDATE #catalog_SanPham SET GiaBan=45000 WHERE MaSP="+productId);
                 edited.setTenCombo("Combo đã sửa");
                 combos.save(edited, details(edited.getMaCombo(), product.getMaSP(), 3), -1, false, version);
                 check(combos.getOne(comboId).getGiaCombo().intValueExact() == 81000, "Preserve saved price on edit");
@@ -152,6 +168,13 @@ public class CatalogIntegrationCheck {
                     throw new AssertionError("Insufficient stock accepted");
                 } catch (IllegalArgumentException expected) { }
                 check(combos.getAll().size() == 1, "Failed save rolled back");
+                SanPham expensive = new SanPham(null, "Giá lớn", "Bắp", "Hộp", new BigDecimal("9999999999999999"), 10, "Đang kinh doanh");
+                check(products.add(expensive), "Maximum integer price fits actual SQL column");
+                try {
+                    combos.save(new Combo(null,"Vượt giá",BigDecimal.ONE,"","","Đang bán"),details(null,expensive.getMaSP(),2),0,true,null);
+                    throw new AssertionError("Oversized combo total accepted");
+                } catch (IllegalArgumentException expected) {}
+                check(combos.getAll().size() == 1 && products.delete(expensive.getMaSP().toString()), "Overflow rejected before SQL, no partial combo");
                 SanPham oldForm = products.getOne(productId);
                 String oldProductVersion = products.fingerprint(oldForm);
                 sql(connection, "UPDATE #catalog_SanPham SET SoLuongTon = 12 WHERE MaSP = " + productId);
@@ -213,6 +236,68 @@ public class CatalogIntegrationCheck {
                 check(products.add(next) && next.getMaSP() > 1, "SQL Server keeps assigning identities after delete");
                 combos.save(defaultImage, details(null, next.getMaSP(), 1), 0, true, null);
                 check(combos.getOne(defaultImage.getMaCombo().toString()).getHinhAnh().equals(defaultImage.getMaCombo() + ".jpg"), "Default image uses generated identity");
+
+                SanPham a=new SanPham(null,"Món A","Bắp","Hộp",new BigDecimal("10000"),10,"Đang kinh doanh");
+                SanPham b=new SanPham(null,"Món B","Bắp","Hộp",new BigDecimal("20000"),10,"Đang kinh doanh");
+                check(products.add(a)&&products.add(b),"Create ingredient fixtures");
+                Combo batch=new Combo(null,"Lô combo",BigDecimal.ONE,"","","Đang bán");
+                List<ChiTietCombo> stockRecipe=new ArrayList<>(Arrays.asList(new ChiTietCombo(null,a.getMaSP(),1,""),new ChiTietCombo(null,b.getMaSP(),1,"")));
+                combos.save(batch,stockRecipe,0,true,null,Map.of(a.getMaSP(),a.getGiaBan(),b.getMaSP(),b.getGiaBan()),1);
+                String batchId=batch.getMaCombo().toString();
+                check(products.getOne(a.getMaSP().toString()).getSoLuongTon()==9&&products.getOne(b.getMaSP().toString()).getSoLuongTon()==9&&combos.getOne(batchId).getSoLuongTon()==1,"Two products 10 -> 9; combo stock 1");
+                for(int amount:new int[]{2,0}){
+                    Combo current=combos.getOne(batchId);
+                    List<ChiTietCombo> currentRecipe=combos.getChiTiet(batchId);
+                    combos.save(current,currentRecipe,-1,false,combos.fingerprint(current,currentRecipe),Map.of(),amount);
+                }
+                check(products.getOne(a.getMaSP().toString()).getSoLuongTon()==7&&combos.getOne(batchId).getSoLuongTon()==3,"Replenish only added amount; metadata edit consumes nothing");
+                for(int amount:new int[]{8,1}){
+                    Combo current=combos.getOne(batchId);
+                    List<ChiTietCombo> currentRecipe=combos.getChiTiet(batchId);
+                    try{
+                        combos.save(current,currentRecipe,amount==1?17:0,false,combos.fingerprint(current,currentRecipe),Map.of(a.getMaSP(),a.getGiaBan(),b.getMaSP(),b.getGiaBan()),amount);
+                        throw new AssertionError("Invalid production accepted");
+                    }catch(IllegalArgumentException expected){}
+                    check(products.getOne(a.getMaSP().toString()).getSoLuongTon()==7&&products.getOne(b.getMaSP().toString()).getSoLuongTon()==7&&combos.getOne(batchId).getSoLuongTon()==3,"Shortage or later pricing error rolls back ALL stock");
+                }
+                Combo current=combos.getOne(batchId);
+                combos.save(current,details(current.getMaCombo(),a.getMaSP(),2),-1,false,
+                    combos.fingerprint(current,combos.getChiTiet(batchId)),Map.of(),0);
+                check(products.getOne(a.getMaSP().toString()).getSoLuongTon()==4
+                    &&products.getOne(b.getMaSP().toString()).getSoLuongTon()==10,"Increase recipe consumes delta; removed ingredient returned");
+                current=combos.getOne(batchId);
+                combos.save(current,details(current.getMaCombo(),a.getMaSP(),1),-1,false,
+                    combos.fingerprint(current,combos.getChiTiet(batchId)),Map.of(),0);
+                check(products.getOne(a.getMaSP().toString()).getSoLuongTon()==7
+                    &&combos.getOne(batchId).getSoLuongTon()==3,"Reduce recipe returns only difference for three stocked combos");
+                current=combos.getOne(batchId);
+                String before=combos.fingerprint(current,combos.getChiTiet(batchId));
+                try {
+                    combos.save(current,details(current.getMaCombo(),a.getMaSP(),50),-1,false,before,Map.of(),0);
+                    throw new AssertionError("Excess recipe accepted");
+                }catch(IllegalArgumentException expected){}
+                check(products.getOne(a.getMaSP().toString()).getSoLuongTon()==7
+                    &&combos.getChiTiet(batchId).get(0).getSoLuong()==1,"Shortage leaves recipe and stock unchanged");
+                SanPham fifty=new SanPham(null,"Món 50","Bắp","Hộp",new BigDecimal("1000"),50,"Đang kinh doanh");
+                products.add(fifty);
+                Combo large=new Combo(null,"Combo 50",BigDecimal.ONE,"","","Đang bán");
+                combos.save(large,details(null,fifty.getMaSP(),50),0,true,null,Map.of(fifty.getMaSP(),fifty.getGiaBan()),1);
+                String largeId=large.getMaCombo().toString();
+                Combo loaded=combos.getOne(largeId);
+                combos.save(loaded,details(loaded.getMaCombo(),fifty.getMaSP(),40),0,false,
+                    combos.fingerprint(loaded,combos.getChiTiet(largeId)),Map.of(fifty.getMaSP(),fifty.getGiaBan()),0);
+                check(products.getOne(fifty.getMaSP().toString()).getSoLuongTon()==10
+                    &&combos.getChiTiet(largeId).get(0).getSoLuong()==40
+                    &&combos.getOne(largeId).getGiaCombo().compareTo(new BigDecimal("40000"))==0,
+                    "Reported case: 50 -> 40 saves, returns 10 units, reprices correctly");
+                loaded=combos.getOne(largeId);
+                combos.save(loaded,details(loaded.getMaCombo(),fifty.getMaSP(),20),0,false,
+                    combos.fingerprint(loaded,combos.getChiTiet(largeId)),Map.of(fifty.getMaSP(),fifty.getGiaBan()),1);
+                check(products.getOne(fifty.getMaSP().toString()).getSoLuongTon()==10
+                    &&combos.getOne(largeId).getSoLuongTon()==2,"Recipe decrease plus production uses net difference");
+                try{combos.delete(batchId);throw new AssertionError("Stocked combo deleted");}catch(IllegalArgumentException expected){}
+                System.out.println("PASS: combo assembly stock, 10 -> 9 for both products, replenishment, no duplicate consumption, rollback and stocked recipe/deletion protection.");
+
                 checkProductUpload(products);
             }
         }

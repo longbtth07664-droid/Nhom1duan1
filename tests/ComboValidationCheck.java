@@ -66,8 +66,8 @@ public class ComboValidationCheck {
         input.put("soLuongTon", "0");
         input.put("trangThai", "Đang kinh doanh");
         product = (entity.SanPham) productInfo.invoke(products, request(input,null), "1");
-        check(product != null && "Ngừng kinh doanh".equals(product.getTrangThai()),
-            "Sửa tồn kho về 0 phải ngừng kinh doanh dù form gửi đang kinh doanh");
+        check(product != null && "Đang kinh doanh".equals(product.getTrangThai()),
+            "Hết tồn vẫn giữ trạng thái quản lý đã chọn");
         input.put("soLuongTon", "5");
         product = (entity.SanPham) productInfo.invoke(products, request(input,null), "1");
         check(product != null && "Đang kinh doanh".equals(product.getTrangThai()), "Có tồn kho được kinh doanh");
@@ -76,6 +76,26 @@ public class ComboValidationCheck {
         check(product != null && "Ngừng kinh doanh".equals(product.getTrangThai()), "Giữ lựa chọn ngừng kinh doanh khi còn tồn");
         input.put("giaBan", "1e18");
         check(productInfo.invoke(products, request(input,null), "1") == null, "Chặn giá vượt DECIMAL(18,0)");
+        input.put("giaBan", "10000000000000000");
+        check(productInfo.invoke(products, request(input,null), "1") == null, "Chặn 17 chữ số vượt DECIMAL(18,2)");
+        input.put("giaBan", "9999999999999999");
+        check(productInfo.invoke(products, request(input,null), "1") != null, "Chấp nhận giá nguyên lớn nhất của DECIMAL(18,2)");
+        input.put("giaBan", "45000");
+        for (String action : Arrays.asList("add", "update")) {
+            input.put("action", action);
+            for (String price : Arrays.asList("-1", "0", "1", "999", "999.99")) {
+                input.put("giaBan", price);
+                check(productInfo.invoke(products, request(input,null), "1") == null, "Chặn giá dưới 1.000đ khi " + action);
+            }
+            input.put("giaBan", "1000");
+            check(productInfo.invoke(products, request(input,null), "1") != null, "Chấp nhận đúng 1.000đ khi " + action);
+        }
+        input.put("giaBan", "45000");
+        for (String loai : Arrays.asList("Bắp rang", "Nước ngọt")) {
+            input.put("loaiSP", loai);
+            entity.SanPham legacy = (entity.SanPham) productInfo.invoke(products, request(input,null), "1");
+            check(legacy != null && loai.equals(legacy.getLoaiSP()), "Giữ nguyên loại trong SQL mẫu: " + loai);
+        }
         repository.ComboRepository repo=new repository.ComboRepository();
         List<ChiTietCombo> a=Arrays.asList(new ChiTietCombo(1,1,1,""));
         String initial=repo.fingerprint(combo,a);

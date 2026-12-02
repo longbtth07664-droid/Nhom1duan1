@@ -107,34 +107,73 @@ public class ComboRepository {
 
     // [CB-SQL-LUU] Đoạn nào lưu combo và các món vào cơ sở dữ liệu?
     // save mở một giao dịch chung. Thêm thì tạo combo để lấy mã. Sửa thì cập nhật và thay danh sách món.
-    // Commit khi cả combo và các món đã lưu, rollback khi gặp lỗi. Tạo combo chỉ kiểm tra kho, không trừ tồn.
+    // Commit combo, thành phần và chuyển kho cùng lúc; lỗi ở bất kỳ bước nào đều rollback.
     public boolean save(Combo combo, List<ChiTietCombo> details, int discount, boolean adding, String expected) {
+        return save(combo, details, discount, adding, expected, null);
+    }
+
+    // Chữ ký cũ giữ tương thích; form quản lý dùng bản có số lượng tạo để chuyển kho.
+    public boolean save(Combo combo, List<ChiTietCombo> details, int discount, boolean adding, String expected,
+                        java.util.Map<Integer, BigDecimal> displayedPrices) {
+        return luu(combo,details,discount,adding,expected,displayedPrices,null);
+    }
+
+    public boolean save(Combo combo,List<ChiTietCombo> details,int discount,boolean adding,String expected,
+                        java.util.Map<Integer,BigDecimal> displayedPrices,int quantity) {
+        if(quantity < (adding ? 1 : 0)) throw new IllegalArgumentException("Số combo tạo mới phải từ 1; tạo thêm phải từ 0.");
+        return luu(combo,details,discount,adding,expected,displayedPrices,quantity);
+    }
+
+    private boolean luu(Combo combo,List<ChiTietCombo> details,int discount,boolean adding,String expected,
+                        java.util.Map<Integer,BigDecimal> displayedPrices,Integer quantity) {
         try (Session session = openSession()) {
             Transaction tx = session.beginTransaction();
             try {
                 Combo old = null;
+                List<ChiTietCombo> previous = new ArrayList<>();
                 if (adding) {
                     combo.setMaCombo(null); // SQL Server cấp INT IDENTITY.
                     combo.setTrangThai("Đang bán");
                 } else {
                     old = session.find(Combo.class, combo.getMaCombo(), LockModeType.PESSIMISTIC_WRITE);
                     if (old == null) throw new IllegalArgumentException("Combo đã bị xóa.");
-                    List<ChiTietCombo> previous = session.createQuery(
+                    previous = session.createQuery(
                         "FROM ChiTietCombo WHERE maCombo = :ma ORDER BY maSP", ChiTietCombo.class)
                         .setParameter("ma", combo.getMaCombo()).list();
                     // [CB-CHONG-GHI-DE] So dữ liệu hiện tại sau khi khóa với version lúc mở form.
                     if (!fingerprint(old, previous).equals(expected))
                         throw new IllegalArgumentException("Combo đã được người khác sửa. Hãy tải lại trang.");
+
                     if (combo.getHinhAnh() == null || combo.getHinhAnh().isEmpty()) {
                         combo.setHinhAnh(old.getHinhAnh());
                     }
                 }
+                long stock=(old==null ? 0L : old.getSoLuongTon())+(quantity==null ? 0L : quantity);
+                if(stock>Integer.MAX_VALUE)throw new IllegalArgumentException("Tồn combo vượt giới hạn.");
+                combo.setSoLuongTon((int)stock);
                 boolean dangBan = "Đang bán".equals(combo.getTrangThai());
-                BigDecimal total = kiemTraVaTinhTongGiaLe(session, details, dangBan);
+                if(quantity!=null) {
+                    java.util.Map<Integer,Integer> delta=util.DieuChinhKhoCombo.chenhLech(previous,details,old==null?0:old.getSoLuongTon(),quantity);
+                    java.util.Set<Integer> productIds=new java.util.TreeSet<>(delta.keySet());
+                    for(ChiTietCombo detail:details)productIds.add(detail.getMaSP());
+                    for(Integer productId:productIds){
+                        int change=delta.getOrDefault(productId,0);
+                        SanPham product=session.find(SanPham.class,productId,LockModeType.PESSIMISTIC_WRITE);
+                        if(product==null)throw new IllegalArgumentException("Sản phẩm không còn tồn tại.");
+                        if(change>0 && !"Đang kinh doanh".equals(product.getTrangThai()))
+                            throw new IllegalArgumentException(product.getTenSP()+" đã ngừng kinh doanh.");
+                        long remaining=(long)product.getSoLuongTon()-change;
+                        if(remaining<0 || remaining>Integer.MAX_VALUE)
+                            throw new IllegalArgumentException(product.getTenSP()+" không đủ tồn hoặc số lượng hoàn kho vượt giới hạn.");
+                        product.setSoLuongTon((int)remaining);
+                    }
+                }
+                BigDecimal total = kiemTraVaTinhTongGiaLe(session, details, dangBan,
+                        discount == -1 && !adding ? null : displayedPrices,quantity==null?null:0);
                 // [CB-GIU-GIA-CU] Sửa combo và chọn giữ giá thì lấy giá cũ ngay ở nhánh -1.
                 if (discount == -1 && !adding) combo.setGiaCombo(old.getGiaCombo());
                 else combo.setGiaCombo(tinhGiaSauGiam(total, discount));
-                if (combo.getGiaCombo().signum() <= 0 || combo.getGiaCombo().precision() > 18)
+                if (combo.getGiaCombo().signum() <= 0 || combo.getGiaCombo().compareTo(util.GiaDanhMuc.TOI_DA) > 0)
                     throw new IllegalArgumentException("Giá combo vượt giới hạn cho phép.");
                 // [CB-GHI-COMBO] Thêm dùng persist để nhận mã mới, sửa dùng merge với mã đang có.
                 if (adding) {
@@ -167,7 +206,7 @@ public class ComboRepository {
     // fingerprint tạo dấu từ thông tin combo và danh sách món đã sắp theo mã. save so dấu mới với dấu trên form.
     public String fingerprint(Combo combo, List<ChiTietCombo> details) {
         StringBuilder data = new StringBuilder(combo.toString());
-        data.append('|').append(combo.getMoTa()).append('|').append(combo.getHinhAnh());
+        data.append('|').append(combo.getMoTa()).append('|').append(combo.getHinhAnh()).append('|').append(combo.getSoLuongTon());
         List<ChiTietCombo> banSao = new ArrayList<>(details);
         sapXepTheoMaSanPham(banSao);
         for (ChiTietCombo chiTiet : banSao) {
@@ -191,6 +230,7 @@ public class ComboRepository {
             try {
                 Combo combo = session.find(Combo.class, comboId, LockModeType.PESSIMISTIC_WRITE);
                 if (combo == null) throw new IllegalArgumentException("Combo không tồn tại hoặc đã bị xóa.");
+                if(combo.getSoLuongTon()>0)throw new IllegalArgumentException("Combo còn tồn kho, không thể xóa.");
                 Number count = (Number) session.createNativeQuery(
                     "SELECT COUNT(*) FROM ChiTietHoaDon WHERE MaCombo = :ma")
                     .setParameter("ma", comboId).uniqueResult();
@@ -210,24 +250,39 @@ public class ComboRepository {
     // [CB-GIA] Đoạn nào cộng giá từng món và kiểm tra đủ tồn?
     // Vòng lặp lấy giá từ cơ sở dữ liệu rồi cộng giá × số lượng. Combo đang bán phải đủ tồn và món còn kinh doanh.
     // Combo ngừng bán vẫn cần món hợp lệ, nhưng được phép giữ món đã ngừng kinh doanh hoặc thiếu tồn.
-    private BigDecimal kiemTraVaTinhTongGiaLe(Session session, List<ChiTietCombo> details, boolean dangBan) {
+    private BigDecimal kiemTraVaTinhTongGiaLe(Session session, List<ChiTietCombo> details, boolean dangBan,
+                                            java.util.Map<Integer, BigDecimal> displayedPrices,Integer quantity) {
         if (details.isEmpty()) throw new IllegalArgumentException("Hãy chọn ít nhất một sản phẩm.");
         BigDecimal total = BigDecimal.ZERO;
         sapXepTheoMaSanPham(details);
         for (ChiTietCombo detail : details) {
             SanPham product = session.find(SanPham.class, detail.getMaSP(),
-                    LockModeType.PESSIMISTIC_READ);
+                    quantity!=null && quantity>0 ? LockModeType.PESSIMISTIC_WRITE : LockModeType.PESSIMISTIC_READ);
             if (product == null) throw new IllegalArgumentException("Sản phẩm không còn tồn tại.");
+            if (displayedPrices != null && (displayedPrices.get(detail.getMaSP()) == null
+                    || product.getGiaBan().compareTo(displayedPrices.get(detail.getMaSP())) != 0))
+                throw new IllegalArgumentException("Giá thành phần combo đã thay đổi. Hãy kiểm tra giá mới và lưu lại.");
             if (detail.getSoLuong() < 1) throw new IllegalArgumentException("Số lượng phải từ 1 trở lên.");
-            if (dangBan && !"Đang kinh doanh".equals(product.getTrangThai()))
+            boolean checkStock=quantity==null ? dangBan : quantity>0;
+            long required=(long)detail.getSoLuong()*(quantity==null ? 1 : quantity);
+            if(required>Integer.MAX_VALUE)throw new IllegalArgumentException("Số lượng nguyên liệu vượt giới hạn.");
+            if (checkStock && !"Đang kinh doanh".equals(product.getTrangThai()))
                 throw new IllegalArgumentException(product.getTenSP() + " đã ngừng kinh doanh.");
-            if (dangBan && detail.getSoLuong() > product.getSoLuongTon())
+            if (checkStock && required > product.getSoLuongTon())
                 throw new IllegalArgumentException(product.getTenSP() + " chỉ còn "
                         + product.getSoLuongTon() + ". Vui lòng giảm số lượng.");
+            if(quantity!=null && quantity>0)product.setSoLuongTon(product.getSoLuongTon()-(int)required);
             total = total.add(product.getGiaBan().multiply(BigDecimal.valueOf(detail.getSoLuong())));
         }
         return total;
     }
+    private boolean cungCongThuc(List<ChiTietCombo> a,List<ChiTietCombo> b) {
+        java.util.Map<Integer,Integer> x=new java.util.TreeMap<>(),y=new java.util.TreeMap<>();
+        for(ChiTietCombo item:a)x.put(item.getMaSP(),item.getSoLuong());
+        for(ChiTietCombo item:b)y.put(item.getMaSP(),item.getSoLuong());
+        return x.equals(y);
+    }
+
     /** [CB-SAPXEP] Sắp xếp chèn bằng vòng lặp, tăng dần theo mã sản phẩm.
      * Giữ thứ tự khi mã bằng nhau. Dùng cùng thứ tự khóa sản phẩm khi lưu
      * và cùng thứ tự tạo dấu phiên bản; không phụ thuộc thứ tự checkbox.

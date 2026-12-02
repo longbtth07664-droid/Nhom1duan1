@@ -41,6 +41,11 @@ public class Combo {
     @Column(name = "TrangThai", length = 30)
     private String trangThai = "Đang bán";
 
+    @Column(name = "SoLuongTon", nullable = false)
+    private int soLuongTon;
+    public int getSoLuongTon() { return soLuongTon; }
+    public void setSoLuongTon(int value) { soLuongTon = value; }
+
     // Constructor rỗng — Hibernate bắt buộc phải có
     public Combo() {
     }

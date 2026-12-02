@@ -43,8 +43,17 @@ public class AnhDanhMuc {
      * Kiểm tra và đọc form multipart an toàn trước khi xử lý nghiệp vụ.
      */
     public static boolean docForm(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
-        // Cho phép form multipart đi qua bình thường
-        return true;
+        String type = req.getContentType();
+        if (type == null || !type.toLowerCase(java.util.Locale.ROOT).startsWith("multipart/form-data")) return true;
+        try {
+            req.getParts(); // Đọc trước tham số token/action để bắt lỗi vượt giới hạn multipart.
+            return true;
+        } catch (IllegalStateException e) {
+            resp.sendError(413, "Ảnh tối đa 5 MB và tổng yêu cầu tối đa 10 MB. Hãy chọn lại ảnh.");
+        } catch (IOException | ServletException e) {
+            resp.sendError(400, "Không đọc được tệp tải lên. Hãy chọn lại ảnh JPG hoặc PNG.");
+        }
+        return false;
     }
 
     /**
@@ -60,13 +69,14 @@ public class AnhDanhMuc {
         Part part;
         try {
             part = req.getPart("tepAnh");
-        } catch (Exception e) {
-            return null;
+        } catch (IOException | ServletException | IllegalStateException e) {
+            throw new IllegalArgumentException("Không đọc được ảnh tải lên. Hãy chọn lại ảnh JPG hoặc PNG.", e);
         }
 
         if (part == null || part.getSize() <= 0) {
             return null;
         }
+        if (part.getSize() > GIOI_HAN_TEP) throw new IllegalArgumentException("Ảnh tải lên tối đa 5 MB.");
 
         // Đọc dữ liệu nhị phân của tệp
         byte[] bytes;
@@ -74,6 +84,8 @@ public class AnhDanhMuc {
             byte[] buf = new byte[8192];
             int len;
             while ((len = in.read(buf)) != -1) {
+                if ((long) out.size() + len > GIOI_HAN_TEP)
+                    throw new IllegalArgumentException("Ảnh tải lên tối đa 5 MB.");
                 out.write(buf, 0, len);
             }
             bytes = out.toByteArray();
@@ -88,26 +100,18 @@ public class AnhDanhMuc {
         try {
             img = ImageIO.read(new ByteArrayInputStream(bytes));
         } catch (Exception e) {
-            throw new IllegalArgumentException("Tệp không phải ảnh. Vui lòng chọn tệp JPG, PNG, WEBP.");
+            throw new IllegalArgumentException("Tệp không phải ảnh. Vui lòng chọn tệp JPG hoặc PNG.");
         }
 
         if (img == null) {
-            throw new IllegalArgumentException("Tệp không phải ảnh. Vui lòng chọn tệp JPG, PNG, WEBP.");
+            throw new IllegalArgumentException("Tệp không phải ảnh. Vui lòng chọn tệp JPG hoặc PNG.");
         }
 
-        // Xác định phần mở rộng
-        String ext = ".png";
-        String submittedName = null;
-        try {
-            submittedName = part.getSubmittedFileName();
-        } catch (Exception ignored) {}
-
-        if (submittedName != null && submittedName.contains(".")) {
-            String subExt = submittedName.substring(submittedName.lastIndexOf(".")).toLowerCase();
-            if (subExt.equals(".jpg") || subExt.equals(".jpeg") || subExt.equals(".png") || subExt.equals(".webp")) {
-                ext = subExt;
-            }
-        }
+        // Tên lưu theo định dạng thực, không tin phần mở rộng do trình duyệt gửi.
+        String ext;
+        if (bytes.length >= 8 && bytes[0] == (byte) 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G') ext = ".png";
+        else if (bytes.length >= 3 && bytes[0] == (byte) 0xff && bytes[1] == (byte) 0xd8 && bytes[2] == (byte) 0xff) ext = ".jpg";
+        else throw new IllegalArgumentException("Tệp không phải ảnh JPG hoặc PNG.");
 
         // Tạo tên tệp ngẫu nhiên không trùng lặp
         String fileName = "catalog_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 8) + ext;

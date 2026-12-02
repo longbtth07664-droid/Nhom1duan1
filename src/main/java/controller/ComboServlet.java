@@ -40,6 +40,7 @@ public class ComboServlet extends HttpServlet {
         try {
             if (req.getSession().getAttribute("comboToken") == null)
                 req.getSession().setAttribute("comboToken", java.util.UUID.randomUUID().toString());
+            req.setAttribute("tonKhaDung", util.GiuChoCombo.INSTANCE.snapshot(this::docTonKho));
             xuLyGet(req, resp);
         } catch (IllegalArgumentException e) {
             resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Mã combo không hợp lệ.");
@@ -67,6 +68,7 @@ public class ComboServlet extends HttpServlet {
             case "search":   timKiemCombo(req, resp);    break;  // ?action=search
             case "edit":     moFormSua(req, resp);       break;  // ?action=edit&id=1
             case "delete":   resp.sendError(405);        break;
+            case "tonKho": traTonKho(req,resp); break;
             case "chiTiet":  traChiTietJson(req, resp);  break;  // ?action=chiTiet&id=1
             default:         hienThiDanhSach(req, resp); break;  // Mặc định: hiển thị danh sách
         }
@@ -92,10 +94,14 @@ public class ComboServlet extends HttpServlet {
                 return;
             }
             String action = req.getParameter("action");
+            if ("giuCho".equals(action) || "huyGiuCho".equals(action)) { giuCho(req,resp); return; }
             if ("add".equals(action)) luuCombo(req, resp, true);
             else if ("update".equals(action)) luuCombo(req, resp, false);
             else resp.sendError(400);
         } catch (RuntimeException e) {
+            String draft=req.getParameter("banNhap");
+            if(draft!=null && draft.matches("[a-fA-F0-9-]{36}"))
+                util.GiuChoCombo.INSTANCE.release(req.getSession().getId()+":"+draft,Long.MAX_VALUE);
             log("Không lưu được combo", e);
             String message;
             if (e instanceof IllegalArgumentException) {
@@ -195,13 +201,29 @@ public class ComboServlet extends HttpServlet {
         int discount;
         try { discount = Integer.parseInt(rate); }
         catch (Exception e) { throw new IllegalArgumentException("Hãy chọn mức giảm giá."); }
+        int quantity;
+        try{quantity=Integer.parseInt(req.getParameter("soLuongTao"));}
+        catch(Exception ex){throw new IllegalArgumentException("Hãy nhập số combo tạo mới hoặc tạo thêm.");}
+        if(quantity<(adding?1:0))throw new IllegalArgumentException("Số lượng combo không hợp lệ.");
+        Map<Integer, BigDecimal> displayedPrices = new LinkedHashMap<>();
+        if (adding || discount != -1) {
+            for (ChiTietCombo detail : details) {
+                String price = req.getParameter("ctGia_" + detail.getMaSP());
+                try {
+                    displayedPrices.put(detail.getMaSP(), new BigDecimal(price));
+                } catch (NumberFormatException | NullPointerException e) {
+                    throw new IllegalArgumentException("Thiếu giá thành phần combo. Hãy tải lại trang.");
+                }
+            }
+        }
         // [CB-ANH] Ảnh combo được tải ở đâu và xử lý thế nào khi lưu thất bại?
         // AnhDanhMuc.luu nhận ảnh mới. finally dọn tệp mới nếu cơ sở dữ liệu chưa lưu thành công.
         String anhMoi = AnhDanhMuc.luu(req);
         if (anhMoi != null) combo.setHinhAnh(anhMoi);
         boolean daLuu = false;
         try {
-            daLuu = comboRepo.save(combo, details, discount, adding, req.getParameter("version"));
+            daLuu = util.GiuChoCombo.INSTANCE.save(khoaBanNhap(req, false), this::docTonKho, nguyenLieu(req,details,quantity),
+                () -> comboRepo.save(combo, details, discount, adding, req.getParameter("version"), displayedPrices, quantity));
         } finally {
             if (!daLuu) AnhDanhMuc.huyTepMoi(anhMoi);
         }
@@ -236,6 +258,93 @@ public class ComboServlet extends HttpServlet {
         }
         json.append("]");
         resp.getWriter().write(json.toString());
+    }
+
+    private void traTonKho(HttpServletRequest req,HttpServletResponse resp) throws IOException {
+        resp.setContentType("application/json;charset=UTF-8");resp.setHeader("Cache-Control","no-store");
+        Map<Integer,String> states=new LinkedHashMap<>();
+        Map<Integer,Integer> available=util.GiuChoCombo.INSTANCE.snapshot(()->{
+            Map<Integer,Integer> stock=new LinkedHashMap<>();
+            for(SanPham product:sanPhamRepo.getAll()){
+                stock.put(product.getMaSP(),product.getSoLuongTon());
+                states.put(product.getMaSP(),product.getTrangThai());
+            }
+            return stock;
+        });
+        StringBuilder json=new StringBuilder("{\"sanPham\":{");boolean first=true;
+        for(Map.Entry<Integer,Integer> p:available.entrySet()){
+            if(!first)json.append(",");first=false;
+            json.append("\"").append(p.getKey()).append("\":").append(p.getValue());
+        }
+        json.append("},\"trangThai\":{");first=true;
+        for(Map.Entry<Integer,String> state:states.entrySet()){
+            if(!first)json.append(",");first=false;
+            json.append("\"").append(state.getKey()).append("\":\"").append(escapeJson(state.getValue())).append("\"");
+        }
+        json.append("},\"combo\":{");first=true;
+        for(Combo c:comboRepo.getAll()){
+            if(!first)json.append(",");first=false;
+            json.append("\"").append(c.getMaCombo()).append("\":").append(c.getSoLuongTon());
+        }
+        json.append("},\"giuCho\":{");first=true;
+        for(Map.Entry<String,Map<Integer,Integer>> entry:util.GiuChoCombo.INSTANCE.own(req.getSession().getId()).entrySet()){
+            if(!first)json.append(",");first=false;
+            json.append("\"").append(entry.getKey()).append("\":{");boolean itemFirst=true;
+            for(Map.Entry<Integer,Integer> item:entry.getValue().entrySet()){
+                if(!itemFirst)json.append(",");itemFirst=false;
+                json.append("\"").append(item.getKey()).append("\":").append(item.getValue());
+            }
+            json.append("}");
+        }
+        resp.getWriter().write(json.append("}}").toString());
+    }
+
+    private Map<Integer,Integer> docTonKho() {
+        Map<Integer,Integer> stock=new LinkedHashMap<>();
+        for(SanPham sp:sanPhamRepo.getAll()) stock.put(sp.getMaSP(),sp.getSoLuongTon());
+        return stock;
+    }
+    private String khoaBanNhap(HttpServletRequest req, boolean required) {
+        String id=req.getParameter("banNhap");
+        if(id==null && !required)return req.getSession().getId()+":legacy";
+        if(id==null || !id.matches("[a-fA-F0-9-]{36}"))throw new IllegalArgumentException("Mã bản nháp không hợp lệ.");
+        return req.getSession().getId()+":"+id;
+    }
+    private Map<Integer,Integer> nguyenLieu(HttpServletRequest req,List<ChiTietCombo> details,int quantity) {
+        Combo current=null;
+        List<ChiTietCombo> previous=new ArrayList<>();
+        String id=req.getParameter("maCombo");
+        if(id!=null && !id.isBlank()){
+            current=comboRepo.getOne(id);
+            if(current==null)throw new IllegalArgumentException("Combo không còn tồn tại.");
+            previous=comboRepo.getChiTiet(id);
+            if(!comboRepo.fingerprint(current,previous).equals(req.getParameter("version")))
+                throw new IllegalArgumentException("Combo đã thay đổi. Hãy tải lại trang.");
+        }
+        return util.DieuChinhKhoCombo.canThem(util.DieuChinhKhoCombo.chenhLech(previous,details,current==null?0:current.getSoLuongTon(),quantity));
+    }
+    private void giuCho(HttpServletRequest req,HttpServletResponse resp) throws IOException {
+        resp.setContentType("text/plain;charset=UTF-8");resp.setHeader("Cache-Control","no-store");
+        try {
+            String key=khoaBanNhap(req,true);
+            long revision;
+            try {revision=Long.parseLong(req.getParameter("thuTu"));if(revision<1)throw new NumberFormatException();}
+            catch(Exception e){throw new IllegalArgumentException("Thứ tự cập nhật không hợp lệ.");}
+            if("huyGiuCho".equals(req.getParameter("action"))) util.GiuChoCombo.INSTANCE.release(key,revision);
+            else {
+                int quantity;
+                try { quantity=Integer.parseInt(req.getParameter("soLuongTao")); }
+                catch(Exception e){throw new IllegalArgumentException("Số combo không hợp lệ.");}
+                Map<Integer,Integer> items=nguyenLieu(req,docDanhSachChiTiet(req,null),quantity);
+                for(SanPham sp:sanPhamRepo.getAll())
+                    if(items.containsKey(sp.getMaSP()) && !"Đang kinh doanh".equals(sp.getTrangThai()))
+                        throw new IllegalArgumentException("Sản phẩm đã ngừng bán.");
+                util.GiuChoCombo.INSTANCE.reserve(key,this::docTonKho,items,revision);
+            }
+            resp.getWriter().write("OK");
+        } catch(IllegalArgumentException e) {
+            resp.setStatus(409);resp.getWriter().write(e.getMessage());
+        }
     }
 
     // ======================== HÀM HỖ TRỢ ========================

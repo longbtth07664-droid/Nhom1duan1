@@ -31,6 +31,9 @@ public class SanPhamServlet extends HttpServlet {
             if (req.getSession().getAttribute("sanPhamToken") == null) {
                 req.getSession().setAttribute("sanPhamToken", UUID.randomUUID().toString());
             }
+            java.util.Map<Integer,Integer> stock=new java.util.LinkedHashMap<>();
+            for(SanPham sp:sanPhamRepo.getAll())stock.put(sp.getMaSP(),sp.getSoLuongTon());
+            req.setAttribute("tonKhaDung",util.GiuChoCombo.INSTANCE.available(stock,null));
             xuLyGet(req, resp);
         } catch (IllegalArgumentException e) {
             resp.sendRedirect(req.getContextPath() + "/quan-ly-san-pham?msg=invalid_data");
@@ -212,21 +215,18 @@ public class SanPhamServlet extends HttpServlet {
             BigDecimal giaBan = new BigDecimal(giaStr.trim());
             int soLuongTon = Integer.parseInt(tonStr.trim());
             int tonToiThieu = themMoi ? 1 : 0;
-            // [SP-GIA-TON] Giá phải dương và tồn kho phải đạt mức tối thiểu của thao tác.
-            if (giaBan.compareTo(BigDecimal.ZERO) <= 0 || soLuongTon < tonToiThieu) {
+            // [SP-GIA-TON] Cùng mức tối thiểu 1.000đ với form thêm/sửa.
+            if (giaBan.compareTo(BigDecimal.valueOf(1000)) < 0 || soLuongTon < tonToiThieu) {
                 return null;
             }
 
             // Giới hạn nhập theo cột và danh mục đã có trong giao diện.
             if (tenSP.trim().length() > 100
-                    || !namTrongDanhSach(loaiSP, new String[]{"Bắp", "Nước có gas", "Nước suối", "Snack", "Đồ ăn nóng"})
-                    || !namTrongDanhSach(donViTinh, new String[]{"Hộp", "Ly", "Chai", "Gói", "Cây"})
+                    || !namTrongDanhSach(loaiSP, new String[]{"Bắp", "Bắp rang", "Nước có gas", "Nước ngọt", "Nước suối", "Snack", "Đồ ăn nóng"})
+                    || !namTrongDanhSach(donViTinh, new String[]{"Hộp", "Ly", "Chai", "Gói", "Cây", "Phần"})
                     || !namTrongDanhSach(trangThai, new String[]{"Đang kinh doanh", "Ngừng kinh doanh"})
                     || giaBan.stripTrailingZeros().scale() > 0
-                    || giaBan.compareTo(new BigDecimal("999999999999999999")) > 0) return null;
-            if (!themMoi && soLuongTon == 0) {
-                trangThai = "Ngừng kinh doanh";
-            }
+                    || giaBan.compareTo(util.GiaDanhMuc.TOI_DA) > 0) return null;
             giaBan = giaBan.setScale(0);
             return new SanPham(
                     productId,

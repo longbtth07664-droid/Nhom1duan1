@@ -44,3 +44,9 @@
     margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--pink);
     text-align: right;
 }
+
+.alert-error {
+    background: #FEF2F2; border: 1px solid #FCA5A5; color: #B91C1C;
+    padding: 10px 14px; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 600; margin-bottom: 16px;
+}
