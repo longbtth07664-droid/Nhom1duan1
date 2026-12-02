@@ -51,9 +51,16 @@ public class ComboValidationCheck {
         Method productInfo = controller.SanPhamServlet.class.getDeclaredMethod("docThongTinSanPham", HttpServletRequest.class, String.class);
         productInfo.setAccessible(true);
         input.put("tenSP","Bắp"); input.put("loaiSP","Bắp"); input.put("donViTinh","Hộp");
-        input.put("giaBan","45000"); input.put("soLuongTon","10"); input.put("trangThai","Ngừng kinh doanh");
+        input.put("giaBan","45000"); input.put("trangThai","Ngừng kinh doanh");
+        for (String ton : Arrays.asList(null, "", "0", "-1", "1.5")) {
+            input.put("soLuongTon", ton);
+            check(productInfo.invoke(products, request(input,null), "1") == null,
+                "Thêm sản phẩm phải có tồn kho nguyên từ 1: " + ton);
+        }
+        input.put("soLuongTon", "1");
         entity.SanPham product = (entity.SanPham) productInfo.invoke(products, request(input,null), "1");
         check(product != null && "Đang kinh doanh".equals(product.getTrangThai()), "Sản phẩm mới luôn đang kinh doanh");
+        check(product.getSoLuongTon() == 1, "Cho phép thêm sản phẩm khi tồn kho bằng 1");
         check(product.getMaSP() == null, "Không lấy ID sản phẩm từ form khi thêm");
         input.put("action", "update");
         input.put("soLuongTon", "0");

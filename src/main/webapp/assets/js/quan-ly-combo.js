@@ -182,10 +182,26 @@ function xemChiTietCombo(btn) {
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Đang tải...</td></tr>';
     openModal('detailComboModal');
 
-    fetch(btn.dataset.detailUrl)
-        .then(function (res) { if(!res.ok) throw new Error("Không tải được chi tiết"); return res.json(); })
+    // Dùng chính đường dẫn trang quản lý để giữ context path của Tomcat.
+    var detailUrl = new URL(window.location.href);
+    detailUrl.search = '';
+    detailUrl.hash = '';
+    detailUrl.searchParams.set('action', 'chiTiet');
+    detailUrl.searchParams.set('id', ma);
+
+    fetch(detailUrl, { cache: 'no-store' })
+        .then(function (res) {
+            if (res.redirected && new URL(res.url).pathname.endsWith('/login')) {
+                throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+            }
+            if (!res.ok || !(res.headers.get('Content-Type') || '').includes('application/json')) {
+                throw new Error('Phản hồi tải chi tiết combo không hợp lệ (HTTP ' + res.status + ').');
+            }
+            return res.json();
+        })
         .then(function (data) {
             if(requestId!==detailRequest) return;
+            if (!Array.isArray(data)) throw new Error('Danh sách sản phẩm trong combo không hợp lệ.');
             tbody.innerHTML = '';
             if (data.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-secondary);">Chưa có sản phẩm nào trong combo này.</td></tr>';
@@ -214,6 +230,8 @@ function xemChiTietCombo(btn) {
         .catch(function (err) {
             if(requestId!==detailRequest) return;
             console.error(err);
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#DC2626;">Lỗi tải chi tiết combo!</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#DC2626;"></td></tr>';
+            tbody.querySelector('td').textContent = err.message.startsWith('Phiên đăng nhập')
+                ? err.message : 'Không tải được chi tiết combo. Vui lòng thử lại.';
         });
 }

@@ -131,10 +131,6 @@
                                 </td>
                                 <td>
                                     <div class="action-group">
-                                        <c:url var="comboDetailUrl" value="/quan-ly-combo">
-                                            <c:param name="action" value="chiTiet"/>
-                                            <c:param name="id" value="${cb.maCombo}"/>
-                                        </c:url>
                                         <button type="button" class="btn btn-ghost btn-sm"
                                                 data-ma="<c:out value='${cb.maCombo}'/>"
                                                 data-ten="<c:out value='${cb.tenCombo}'/>"
@@ -142,7 +138,6 @@
                                                 data-mota="<c:out value='${cb.moTa}'/>"
                                                 data-anh="<c:out value='${anhCombo}'/>"
                                                 data-trangthai="<c:out value='${cb.trangThai}'/>"
-                                                data-detail-url="<c:out value='${comboDetailUrl}'/>"
                                                 onclick="xemChiTietCombo(this)">Chi tiết</button>
                                         <a href="${pageContext.request.contextPath}/quan-ly-combo?action=edit&id=${cb.maCombo}"
                                            class="btn btn-outline btn-sm">Sửa</a>
@@ -439,6 +434,6 @@
 <script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=5"></script>
 <script src="${pageContext.request.contextPath}/assets/js/anh-danh-muc.js?v=3"></script>
 <%-- [CB-XOA-FORM] Chỉ gửi POST; token được tạo trong phiên làm việc. --%>
-<script src="${pageContext.request.contextPath}/assets/js/quan-ly-combo.js?v=2"></script>
+<script src="${pageContext.request.contextPath}/assets/js/quan-ly-combo.js?v=3"></script>
 </body>
 </html>

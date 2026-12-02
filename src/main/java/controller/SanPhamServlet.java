@@ -188,7 +188,7 @@ public class SanPhamServlet extends HttpServlet {
     }
 
     // [SP-KIEM-TRA] Đoạn nào chặn giá hoặc tồn kho không hợp lệ?
-    // Giá là số nguyên dương. Tồn kho là số nguyên từ 0, lúc thêm để trống thì mặc định 0.
+    // Giá là số nguyên dương. Tồn kho phải từ 1 khi thêm và từ 0 khi sửa.
     // Hàm cũng kiểm tra tên, loại, đơn vị và trạng thái trước khi tạo đối tượng SanPham.
     private SanPham docThongTinSanPham(HttpServletRequest req, String maSP) {
         try {
@@ -197,22 +197,11 @@ public class SanPhamServlet extends HttpServlet {
             String donViTinh = req.getParameter("donViTinh");
             String giaStr = req.getParameter("giaBan");
             String tonStr = req.getParameter("soLuongTon");
+            boolean themMoi = "add".equals(req.getParameter("action"));
             // SẢN PHẨM: thêm mới luôn đang kinh doanh, kể cả request sửa tay.
-            String trangThai;
-            if ("add".equals(req.getParameter("action"))) {
-                trangThai = "Đang kinh doanh";
-            } else {
-                trangThai = req.getParameter("trangThai");
-            }
-
-            Integer productId;
-            if ("add".equals(req.getParameter("action"))) {
-                productId = null;
-            } else {
-                productId = util.DatabaseId.parse(maSP);
-            }
-            if (productId != null && (tonStr == null || tonStr.isBlank()
-                    || trangThai == null || trangThai.isBlank())) return null;
+            String trangThai = themMoi ? "Đang kinh doanh" : req.getParameter("trangThai");
+            Integer productId = themMoi ? null : util.DatabaseId.parse(maSP);
+            if (tonStr == null || tonStr.isBlank() || trangThai == null || trangThai.isBlank()) return null;
             if (tenSP == null || tenSP.trim().isEmpty()
                     || loaiSP == null || loaiSP.trim().isEmpty()
                     || donViTinh == null || donViTinh.trim().isEmpty()
@@ -221,19 +210,11 @@ public class SanPhamServlet extends HttpServlet {
             }
 
             BigDecimal giaBan = new BigDecimal(giaStr.trim());
-            int soLuongTon;
-               if ((tonStr != null && !tonStr.trim().isEmpty())) {
-                soLuongTon = Integer.parseInt(tonStr.trim());
-            } else {
-                soLuongTon = 0;
-            }
-            // [SP-GIA-TON] Giá bằng 0 hoặc âm, hay tồn kho âm đều bị từ chối tại đây.
-            if (giaBan.compareTo(BigDecimal.ZERO) <= 0 || soLuongTon < 0) {
+            int soLuongTon = Integer.parseInt(tonStr.trim());
+            int tonToiThieu = themMoi ? 1 : 0;
+            // [SP-GIA-TON] Giá phải dương và tồn kho phải đạt mức tối thiểu của thao tác.
+            if (giaBan.compareTo(BigDecimal.ZERO) <= 0 || soLuongTon < tonToiThieu) {
                 return null;
-            }
-
-            if (trangThai == null || trangThai.trim().isEmpty()) {
-                trangThai = "Đang kinh doanh";
             }
 
             // Giới hạn nhập theo cột và danh mục đã có trong giao diện.
@@ -243,7 +224,7 @@ public class SanPhamServlet extends HttpServlet {
                     || !namTrongDanhSach(trangThai, new String[]{"Đang kinh doanh", "Ngừng kinh doanh"})
                     || giaBan.stripTrailingZeros().scale() > 0
                     || giaBan.compareTo(new BigDecimal("999999999999999999")) > 0) return null;
-            if (productId != null && soLuongTon == 0) {
+            if (!themMoi && soLuongTon == 0) {
                 trangThai = "Ngừng kinh doanh";
             }
             giaBan = giaBan.setScale(0);
