@@ -176,10 +176,17 @@
             <button type="button" class="modal-close" onclick="closeModal('addModal')">&times;</button>
         </div>
         <form action="${pageContext.request.contextPath}/nhan-vien/add" method="post">
+            <c:if test="${not empty errorMessage}">
+                <div style="margin-bottom: 14px; padding: 10px 12px; border-radius: 6px; background: #ffe3e3; color: #c92a2a; font-size: 13px; font-weight: 500;">
+                    <c:out value="${errorMessage}"/>
+                </div>
+            </c:if>
+
             <div class="form-grid-2">
                 <div class="form-group">
                     <label>Họ Tên <span class="required-star">*</span></label>
-                    <input type="text" name="hoTen" class="form-control" placeholder="Nhập họ tên" required>
+                    <input type="text" name="hoTen" class="form-control" placeholder="Nhập họ tên"
+                           value="<c:out value='${oldHoTen}'/>" required>
                 </div>
                 <div class="form-group">
                     <label>CCCD <span class="required-star">*</span></label>
@@ -203,7 +210,8 @@
                 </div>
                 <div class="form-group">
                     <label>Username <span class="required-star">*</span></label>
-                    <input type="text" name="username" class="form-control" placeholder="Tên đăng nhập" required>
+                    <input type="text" name="username" class="form-control" placeholder="Tên đăng nhập"
+                           value="<c:out value='${oldUsername}'/>" required>
                 </div>
                 <div class="form-group">
                     <label>Password <span class="required-star">*</span></label>

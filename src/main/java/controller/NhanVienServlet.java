@@ -93,6 +93,10 @@ public class NhanVienServlet extends HttpServlet {
         String trangThai = "Đang làm việc";
 
         String error = nhanVienRepository.validateFormat(cccd, email, soDienThoai, diaChi);
+        if (error == null) {
+            error = nhanVienRepository.checkDuplicate(soDienThoai, cccd, username, email);
+        }
+
         if (error != null) {
             req.setAttribute("errorMessage", error);
             req.setAttribute("openAddModal", true);
@@ -158,6 +162,30 @@ public class NhanVienServlet extends HttpServlet {
 
             req.setAttribute("nv", nvForm);
             req.setAttribute("errorMessage", "Không thể chuyển tài khoản Quản lý sang trạng thái Nghỉ việc!");
+            req.getRequestDispatcher("/nhan-vien/view-update.jsp").forward(req, resp);
+            return;
+        }
+
+        String error = nhanVienRepository.validateFormat(cccd, email, soDienThoai, diaChi);
+        if (error == null) {
+            error = nhanVienRepository.checkDuplicateForUpdate(id, soDienThoai, cccd, username, email);
+        }
+
+        if (error != null) {
+            NhanVien nvForm = new NhanVien();
+            nvForm.setId(id);
+            nvForm.setHoTen(hoTen);
+            nvForm.setCccd(cccd);
+            nvForm.setEmail(email);
+            nvForm.setSoDienThoai(soDienThoai);
+            nvForm.setDiaChi(diaChi);
+            nvForm.setUsername(username);
+            nvForm.setMatKhau(matKhau);
+            nvForm.setVaiTro(vaiTro);
+            nvForm.setTrangThai(isQuanLy ? "Đang làm việc" : trangThai);
+
+            req.setAttribute("nv", nvForm);
+            req.setAttribute("errorMessage", error);
             req.getRequestDispatcher("/nhan-vien/view-update.jsp").forward(req, resp);
             return;
         }

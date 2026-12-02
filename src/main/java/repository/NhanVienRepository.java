@@ -168,6 +168,117 @@ public class NhanVienRepository {
         }
     }
 
+    public String checkDuplicate(String soDienThoai, String cccd, String username, String email) {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            String sdt = soDienThoai != null ? soDienThoai.trim() : "";
+            String c = cccd != null ? cccd.trim() : "";
+            String u = username != null ? username.trim() : "";
+            String e = email != null ? email.trim() : "";
+
+            if (!sdt.isEmpty()) {
+                Long countSdt = session.createQuery(
+                        "SELECT COUNT(nv.id) FROM NhanVien nv WHERE nv.soDienThoai = :sdt", Long.class)
+                        .setParameter("sdt", sdt)
+                        .uniqueResult();
+                if (countSdt != null && countSdt > 0) {
+                    return "Số điện thoại đã tồn tại!";
+                }
+            }
+
+            if (!c.isEmpty()) {
+                Long countCccd = session.createQuery(
+                        "SELECT COUNT(nv.id) FROM NhanVien nv WHERE nv.cccd = :cccd", Long.class)
+                        .setParameter("cccd", c)
+                        .uniqueResult();
+                if (countCccd != null && countCccd > 0) {
+                    return "CCCD đã tồn tại!";
+                }
+            }
+
+            if (!u.isEmpty()) {
+                Long countUser = session.createQuery(
+                        "SELECT COUNT(nv.id) FROM NhanVien nv WHERE LOWER(nv.username) = :username", Long.class)
+                        .setParameter("username", u.toLowerCase())
+                        .uniqueResult();
+                if (countUser != null && countUser > 0) {
+                    return "Username đã tồn tại!";
+                }
+            }
+
+            if (!e.isEmpty()) {
+                Long countEmail = session.createQuery(
+                        "SELECT COUNT(nv.id) FROM NhanVien nv WHERE LOWER(nv.email) = :email", Long.class)
+                        .setParameter("email", e.toLowerCase())
+                        .uniqueResult();
+                if (countEmail != null && countEmail > 0) {
+                    return "Email đã tồn tại!";
+                }
+            }
+
+            return null;
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return "Lỗi khi kiểm tra trùng dữ liệu!";
+        }
+    }
+    public String checkDuplicateForUpdate(Integer excludeId, String soDienThoai, String cccd, String username, String email) {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            String sdt = soDienThoai != null ? soDienThoai.trim() : "";
+            String c = cccd != null ? cccd.trim() : "";
+            String u = username != null ? username.trim() : "";
+            String e = email != null ? email.trim() : "";
+
+            if (!sdt.isEmpty()) {
+                Long countSdt = session.createQuery(
+                        "SELECT COUNT(nv.id) FROM NhanVien nv WHERE nv.soDienThoai = :sdt AND nv.id <> :id", Long.class)
+                        .setParameter("sdt", sdt)
+                        .setParameter("id", excludeId)
+                        .uniqueResult();
+                if (countSdt != null && countSdt > 0) {
+                    return "Số điện thoại đã tồn tại ở nhân viên khác!";
+                }
+            }
+
+            if (!c.isEmpty()) {
+                Long countCccd = session.createQuery(
+                        "SELECT COUNT(nv.id) FROM NhanVien nv WHERE nv.cccd = :cccd AND nv.id <> :id", Long.class)
+                        .setParameter("cccd", c)
+                        .setParameter("id", excludeId)
+                        .uniqueResult();
+                if (countCccd != null && countCccd > 0) {
+                    return "CCCD đã tồn tại ở nhân viên khác!";
+                }
+            }
+
+            if (!u.isEmpty()) {
+                Long countUser = session.createQuery(
+                        "SELECT COUNT(nv.id) FROM NhanVien nv WHERE LOWER(nv.username) = :username AND nv.id <> :id", Long.class)
+                        .setParameter("username", u.toLowerCase())
+                        .setParameter("id", excludeId)
+                        .uniqueResult();
+                if (countUser != null && countUser > 0) {
+                    return "Username đã tồn tại ở nhân viên khác!";
+                }
+            }
+
+            if (!e.isEmpty()) {
+                Long countEmail = session.createQuery(
+                        "SELECT COUNT(nv.id) FROM NhanVien nv WHERE LOWER(nv.email) = :email AND nv.id <> :id", Long.class)
+                        .setParameter("email", e.toLowerCase())
+                        .setParameter("id", excludeId)
+                        .uniqueResult();
+                if (countEmail != null && countEmail > 0) {
+                    return "Email đã tồn tại ở nhân viên khác!";
+                }
+            }
+
+            return null;
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return "Lỗi khi kiểm tra trùng dữ liệu!";
+        }
+    }
+
     public static void main(String[] args) {
         System.out.println(new NhanVienRepository().getAll());
     }
