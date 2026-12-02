@@ -218,7 +218,7 @@
                 </div>
                 <div class="form-group">
                     <label>Số lượng tồn<span class="required-star">*</span></label>
-                    <input type="number" name="soLuongTon" class="form-control" min="0" value="0" required>
+                    <input type="number" name="soLuongTon" class="form-control" min="1" value="1" required>
                 </div>
             </div>
             <div class="form-group" style="margin-bottom:14px;">

@@ -28,3 +28,41 @@ function run(source, rate) {
 }
 for (const rate of [-1,0,10,20,50]) assert.strictEqual(run(current,rate),run(previous,rate));
 console.log('PASS: combo Vietnamese filtering, selected products, discount 0/10/20/50 and preserve-price behavior match baseline a7c658b.');
+
+async function checkDetail() {
+    const rows = [];
+    const message = {};
+    const tbody = {innerHTML:'', appendChild: row => rows.push(row), querySelector: () => message};
+    const nodes = {detailComboBody:tbody, dtHinhAnh:{removeAttribute() {}}};
+    let redirected = false;
+    const context = {
+        URL, console: {error() {}},
+        window: {location:{href:'https://example.test/cinema/quan-ly-combo?action=search&page=2#list'}},
+        document: {
+            addEventListener() {},
+            getElementById: id => nodes[id] || {},
+            createElement: () => ({cells:[], appendChild(cell) { this.cells.push(cell); }})
+        },
+        openModal: id => assert.strictEqual(id, 'detailComboModal'),
+        fetch: async (url, options) => {
+            assert.strictEqual(url.href, 'https://example.test/cinema/quan-ly-combo?action=chiTiet&id=12');
+            assert.strictEqual(options.cache, 'no-store');
+            if (redirected) return {redirected:true, url:'https://example.test/cinema/login'};
+            return {ok:true, headers:{get:() => 'application/json;charset=UTF-8'}, json:async () => [
+                {maSP:'7', tenSP:'Bắp rang', donViTinh:'Hộp', soLuong:2, giaBan:45000}
+            ]};
+        }
+    };
+    vm.runInNewContext(fs.readFileSync('src/main/webapp/assets/js/quan-ly-combo.js', 'utf8'), context);
+    const button = {getAttribute: name => name === 'data-ma' ? '12' : ''};
+    context.xemChiTietCombo(button);
+    await new Promise(setImmediate);
+    assert.strictEqual(rows[0].cells[1].textContent, 'Bắp rang');
+    redirected = true;
+    context.xemChiTietCombo(button);
+    await new Promise(setImmediate);
+    assert.match(message.textContent, /Phiên đăng nhập đã hết hạn/);
+    console.log('PASS: combo details under a Tomcat context without data-detail-url, plus login expiry.');
+}
+
+checkDetail().catch(error => { console.error(error); process.exitCode = 1; });
