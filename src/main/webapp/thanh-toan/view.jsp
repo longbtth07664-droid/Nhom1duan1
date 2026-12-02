@@ -1674,12 +1674,6 @@
         window.location.href = '${pageContext.request.contextPath}/ban-ve';
     }
 
-    // Tự động quay lại màn hình Bán hàng (/ban-ve) sau khi in xong hóa đơn
-    window.onafterprint = function() {
-        clearCartSession();
-        window.location.href = '${pageContext.request.contextPath}/ban-ve';
-    };
-
     function clearCartSession() {
         sessionStorage.removeItem('pos_selected_seats');
         sessionStorage.removeItem('pos_selected_combos');
