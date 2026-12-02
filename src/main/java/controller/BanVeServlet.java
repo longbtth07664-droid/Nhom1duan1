@@ -185,6 +185,18 @@ public class BanVeServlet extends HttpServlet {
                 selectedSuat = suatChieuRepo.getOne(Integer.parseInt(maSuatStr.trim()));
                 if (selectedSuat != null) {
                     selectedPhim = selectedSuat.getPhim();
+                    String ttSuat = selectedSuat.getTrangThai() != null ? selectedSuat.getTrangThai().trim() : "";
+                    String ttPhim = (selectedPhim != null && selectedPhim.getTrangThai() != null)
+                            ? selectedPhim.getTrangThai().trim() : "";
+                    boolean suatKhongHopLe = "Đã hủy".equalsIgnoreCase(ttSuat)
+                            || "Đã đóng bán".equalsIgnoreCase(ttSuat)
+                            || "Đã chiếu".equalsIgnoreCase(ttSuat)
+                            || selectedSuat.isQuaGio()
+                            || !"Đang chiếu".equalsIgnoreCase(ttPhim);
+                    if (suatKhongHopLe) {
+                        resp.sendRedirect(req.getContextPath() + "/ban-ve?ngayChieu=" + selectedNgay + "&step=1");
+                        return;
+                    }
 
                     // Tính phụ thu định dạng (2D/3D/IMAX...) + giá vé cơ bản của suất chiếu
                     if (selectedSuat.getDinhDang() != null) {

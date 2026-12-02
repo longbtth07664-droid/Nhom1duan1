@@ -114,7 +114,7 @@ public class KhuyenMaiRepository {
         // Khởi tạo danh sách kết quả để xử lý dữ liệu.
         List<KhuyenMai> list = new ArrayList<>();
         // Khai báo truy vấn lấy dữ liệu từ cơ sở dữ liệu.
-        String sql = "SELECT * FROM KhuyenMai WHERE TrangThai = N'Đang áp dụng' AND NgayKetThuc >= GETDATE() ORDER BY PhanTramGiam DESC";
+        String sql = "SELECT * FROM KhuyenMai WHERE TrangThai = N'Đang áp dụng' AND NgayBatDau <= GETDATE() AND NgayKetThuc >= GETDATE() ORDER BY PhanTramGiam DESC";
         // Mở kết nối và câu lệnh SQL, tự đóng sau khi dùng.
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);

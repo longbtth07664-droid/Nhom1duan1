@@ -138,7 +138,9 @@ public class ThanhToanServlet extends HttpServlet {
             String maSuatStr = req.getParameter("maSuat");
             String sdt = req.getParameter("sdt");
             String tongTienStr = req.getParameter("tongTien");
+            String tienVeStr = req.getParameter("tienVe");
             String seatsCountStr = req.getParameter("seatsCount");
+            String eligibleTicketsStr = req.getParameter("eligibleTickets");
             String namSinhStr = req.getParameter("namSinh");
 
             if (code == null || code.trim().isEmpty()) {
@@ -163,13 +165,20 @@ public class ThanhToanServlet extends HttpServlet {
             if (sdt != null && !sdt.trim().isEmpty()) {
                 kh = hoaDonRepo.timKhachHangTheoSDT(sdt.trim());
             }
-            // Hỗ trợ nhân viên nhập nhanh năm sinh của khách vãng lai sau khi xem CCCD/Thẻ HSSV
-            if ((kh == null || kh.getNgaySinh() == null) && namSinhStr != null && !namSinhStr.trim().isEmpty()) {
+            // Nếu thu ngân nhập Năm sinh (VD: 2013) hoặc Tuổi (VD: 13) của người hưởng ưu đãi,
+            // ưu tiên dùng giá trị này để kiểm tra điều kiện tuổi của Voucher mà vẫn giữ tích điểm cho thẻ thành viên.
+            if (namSinhStr != null && !namSinhStr.trim().isEmpty()) {
                 try {
-                    int namSinh = Integer.parseInt(namSinhStr.trim());
-                    if (namSinh >= 1920 && namSinh <= LocalDate.now().getYear()) {
-                        if (kh == null) kh = new KhachHang();
-                        kh.setNgaySinh(LocalDate.of(namSinh, 1, 1));
+                    int val = Integer.parseInt(namSinhStr.trim());
+                    int curYear = LocalDate.now().getYear();
+                    if (val >= 1 && val <= 120) {
+                        KhachHang khForAge = new KhachHang();
+                        khForAge.setNgaySinh(LocalDate.of(curYear - val, 1, 1));
+                        kh = khForAge;
+                    } else if (val >= 1920 && val <= curYear) {
+                        KhachHang khForAge = new KhachHang();
+                        khForAge.setNgaySinh(LocalDate.of(val, 1, 1));
+                        kh = khForAge;
                     }
                 } catch (Exception ignored) {}
             }
@@ -188,13 +197,30 @@ public class ThanhToanServlet extends HttpServlet {
                 } catch (Exception ignored) {}
             }
 
-            KhuyenMai.ValidationResult res = km.validate(sc, kh, seatsCount, tongTienVal);
+            BigDecimal tienVeVal = tongTienVal;
+            if (tienVeStr != null && !tienVeStr.trim().isEmpty()) {
+                try {
+                    tienVeVal = new BigDecimal(tienVeStr.replaceAll("[^0-9.]", ""));
+                } catch (Exception ignored) {}
+            }
+
+            int eligibleTickets = seatsCount;
+            if (eligibleTicketsStr != null && !eligibleTicketsStr.trim().isEmpty()) {
+                try {
+                    int parsedEl = Integer.parseInt(eligibleTicketsStr.trim());
+                    if (parsedEl >= 1 && parsedEl <= seatsCount) eligibleTickets = parsedEl;
+                } catch (Exception ignored) {}
+            }
+
+            KhuyenMai.ValidationResult res = km.validate(sc, kh, seatsCount, tongTienVal, tienVeVal, eligibleTickets, true);
             if (res.isValid()) {
+                boolean hasAgeLimit = km.getTuoiToiThieu() != null || km.getTuoiToiDa() != null;
                 StringBuilder sb = new StringBuilder();
                 sb.append("{\"success\":true,");
                 sb.append("\"maKM\":").append(km.getMaKM()).append(",");
                 sb.append("\"maCode\":\"").append(escapeJson(km.getMaCode())).append("\",");
                 sb.append("\"tenKM\":\"").append(escapeJson(km.getTenKM())).append("\",");
+                sb.append("\"hasAgeLimit\":").append(hasAgeLimit).append(",");
                 sb.append("\"tienGiam\":").append(res.getTienGiam()).append(",");
                 sb.append("\"message\":\"").append(escapeJson(res.getMessage())).append("\"}");
                 resp.getWriter().write(sb.toString());
@@ -219,13 +245,14 @@ public class ThanhToanServlet extends HttpServlet {
 
         // 3. Chuẩn bị dữ liệu suất chiếu nếu điều hướng từ giỏ hàng bán vé sang
         String maSuatStr = req.getParameter("maSuat");
+        SuatChieu selectedSuatObj = null;
         if (maSuatStr != null && !maSuatStr.trim().isEmpty()) {
             try {
                 int maSuat = Integer.parseInt(maSuatStr.trim());
-                SuatChieu sc = suatChieuRepo.getOne(maSuat);
-                if (sc != null) {
-                    req.setAttribute("selectedSuat", sc);
-                    req.setAttribute("selectedPhim", sc.getPhim());
+                selectedSuatObj = suatChieuRepo.getOne(maSuat);
+                if (selectedSuatObj != null) {
+                    req.setAttribute("selectedSuat", selectedSuatObj);
+                    req.setAttribute("selectedPhim", selectedSuatObj.getPhim());
                 }
             } catch (Exception ignored) {}
         }
@@ -234,8 +261,67 @@ public class ThanhToanServlet extends HttpServlet {
         req.setAttribute("listCombo", comboRepo.getAll());
         // Danh sách toàn bộ khách hàng có sẵn trong cơ sở dữ liệu để chọn trên dropdown
         req.setAttribute("danhSachKhachHang", khachHangRepo.getAll());
-        // Danh sách mã giảm giá đang hoạt động để nhân viên chọn nhanh tại quầy
-        req.setAttribute("activeVouchers", khuyenMaiRepo.getActiveVouchers());
+        // Danh sách mã giảm giá đang hoạt động, phân nhóm theo Độ tuổi / Thời gian / Chung & kiểm tra hợp lệ với suất chiếu
+        List<KhuyenMai> activeVouchers = khuyenMaiRepo.getActiveVouchers();
+        List<java.util.Map<String, Object>> timeVouchers = new ArrayList<>();
+        List<java.util.Map<String, Object>> ageVouchers = new ArrayList<>();
+        List<java.util.Map<String, Object>> generalVouchers = new ArrayList<>();
+
+        for (KhuyenMai km : activeVouchers) {
+            boolean hasAge = km.getTuoiToiThieu() != null || km.getTuoiToiDa() != null;
+            boolean hasTime = km.getGioChieuTu() != null || km.getGioChieuDen() != null
+                    || (km.getThuTrongTuan() != null && !km.getThuTrongTuan().trim().isEmpty() && !"ALL".equalsIgnoreCase(km.getThuTrongTuan().trim()));
+
+            String invalidReason = null;
+            if (selectedSuatObj != null) {
+                if (km.getGioChieuTu() != null && selectedSuatObj.getGioBatDau() != null
+                        && selectedSuatObj.getGioBatDau().isBefore(km.getGioChieuTu())) {
+                    invalidReason = "Từ " + km.getGioChieuTu().toString().substring(0, 5);
+                } else if (km.getGioChieuDen() != null && selectedSuatObj.getGioBatDau() != null
+                        && selectedSuatObj.getGioBatDau().isAfter(km.getGioChieuDen())) {
+                    invalidReason = "Trước " + km.getGioChieuDen().toString().substring(0, 5);
+                } else if (km.getThuTrongTuan() != null && !km.getThuTrongTuan().trim().isEmpty()
+                        && !"ALL".equalsIgnoreCase(km.getThuTrongTuan().trim()) && selectedSuatObj.getNgayChieu() != null) {
+                    int dow = selectedSuatObj.getNgayChieu().getDayOfWeek().getValue();
+                    int thuVn = (dow == 7) ? 8 : (dow + 1);
+                    String thuStr = (thuVn == 8) ? "CN" : String.valueOf(thuVn);
+                    boolean okThu = false;
+                    for (String t : km.getThuTrongTuan().split(",")) {
+                        if (t.trim().equalsIgnoreCase(thuStr) || t.trim().equalsIgnoreCase(String.valueOf(thuVn))) {
+                            okThu = true;
+                            break;
+                        }
+                    }
+                    if (!okThu) {
+                        invalidReason = "Sai thứ áp dụng";
+                    }
+                }
+            }
+
+            java.util.Map<String, Object> vMap = new java.util.HashMap<>();
+            vMap.put("maCode", km.getMaCode());
+            vMap.put("tenKM", km.getTenKM());
+            vMap.put("phanTram", km.getPhanTramGiam() != null ? km.getPhanTramGiam().intValue() : 0);
+            vMap.put("donToiThieu", km.getDonToiThieu() != null ? km.getDonToiThieu().longValue() : 0L);
+            vMap.put("soVeToiThieu", km.getSoVeToiThieu());
+            vMap.put("tuoiToiThieu", km.getTuoiToiThieu());
+            vMap.put("tuoiToiDa", km.getTuoiToiDa());
+            vMap.put("suatHopLe", invalidReason == null);
+            vMap.put("invalidReason", invalidReason != null ? invalidReason : "");
+
+            if (hasAge) {
+                ageVouchers.add(vMap);
+            } else if (hasTime) {
+                timeVouchers.add(vMap);
+            } else {
+                generalVouchers.add(vMap);
+            }
+        }
+
+        req.setAttribute("activeVouchers", activeVouchers);
+        req.setAttribute("timeVouchers", timeVouchers);
+        req.setAttribute("ageVouchers", ageVouchers);
+        req.setAttribute("generalVouchers", generalVouchers);
 
         req.getRequestDispatcher("/thanh-toan/view.jsp").forward(req, resp);
     }
@@ -385,6 +471,34 @@ public class ThanhToanServlet extends HttpServlet {
         if (loiCombo != null) {
             resp.getWriter().write("{\"success\":false,\"message\":\"" + escapeJson(loiCombo) + "\"}");
             return;
+        }
+
+        // Kiểm tra lại Voucher lần cuối trên server trước khi chốt hóa đơn (tránh dùng mã vừa bị tắt/hết hạn)
+        if (maKM != null && maKM > 0) {
+            KhuyenMai km = khuyenMaiRepo.getById(maKM);
+            if (km == null) {
+                resp.getWriter().write("{\"success\":false,\"message\":\"Mã giảm giá không còn tồn tại trong hệ thống!\"}");
+                return;
+            }
+            SuatChieu scCheck = suatChieuRepo.getOne(maSuat);
+            KhachHang khCheck = (sdt != null && !sdt.trim().isEmpty()) ? hoaDonRepo.timKhachHangTheoSDT(sdt.trim()) : null;
+            String namSinhPost = req.getParameter("namSinh");
+            if (namSinhPost == null && contentType != null && contentType.contains("application/json")) {
+                // Đã đọc ở body nếu có
+            }
+            if (km.getTuoiToiThieu() != null || km.getTuoiToiDa() != null) {
+                if (khCheck == null || khCheck.getNgaySinh() == null || (namSinhPost != null && !namSinhPost.trim().isEmpty())) {
+                    khCheck = new KhachHang();
+                    int age = km.getTuoiToiThieu() != null ? km.getTuoiToiThieu() : km.getTuoiToiDa();
+                    khCheck.setNgaySinh(LocalDate.now().minusYears(age));
+                }
+            }
+            BigDecimal rawTotal = tongTien.add(tienGiam != null ? tienGiam : BigDecimal.ZERO);
+            KhuyenMai.ValidationResult kmRes = km.validate(scCheck, khCheck, listVe.size(), rawTotal, rawTotal, listVe.size(), true);
+            if (!kmRes.isValid()) {
+                resp.getWriter().write("{\"success\":false,\"message\":\"Mã giảm giá không còn hợp lệ: " + escapeJson(kmRes.getMessage()) + "\"}");
+                return;
+            }
         }
 
         // Gọi Repository tạo hóa đơn và thanh toán (có cờ isPending để lưu Chờ thanh toán)

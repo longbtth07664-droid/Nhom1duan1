@@ -14,6 +14,47 @@ import java.util.List;
 
 public class SuatChieuRepository {
 
+    /**
+     * Đồng bộ tự động trạng thái suất chiếu theo thời gian thực:
+     * - Suất đã qua giờ bắt đầu (nhưng chưa hủy) -> 'Đã chiếu'
+     * - Suất 'Sắp diễn ra' đã bước sang ngày hôm nay và chưa quá giờ -> 'Đang mở bán'
+     */
+    public void dongBoTrangThaiQuaGio() {
+        Transaction tx = null;
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            tx = session.beginTransaction();
+            LocalDate today = LocalDate.now();
+            LocalTime now = LocalTime.now();
+
+            session.createQuery(
+                    "UPDATE SuatChieu sc SET sc.trangThai = :daChieu " +
+                    "WHERE (sc.trangThai IS NULL OR sc.trangThai IN (:moBan, :sapDienRa)) " +
+                    "AND (sc.ngayChieu < :today OR (sc.ngayChieu = :today AND sc.gioBatDau <= :now))")
+                    .setParameter("daChieu", "Đã chiếu")
+                    .setParameter("moBan", "Đang mở bán")
+                    .setParameter("sapDienRa", "Sắp diễn ra")
+                    .setParameter("today", today)
+                    .setParameter("now", now)
+                    .executeUpdate();
+
+            session.createQuery(
+                    "UPDATE SuatChieu sc SET sc.trangThai = :moBan " +
+                    "WHERE sc.trangThai = :sapDienRa AND sc.ngayChieu = :today AND sc.gioBatDau > :now")
+                    .setParameter("moBan", "Đang mở bán")
+                    .setParameter("sapDienRa", "Sắp diễn ra")
+                    .setParameter("today", today)
+                    .setParameter("now", now)
+                    .executeUpdate();
+
+            tx.commit();
+        } catch (Exception e) {
+            if (tx != null && tx.isActive()) {
+                try { tx.rollback(); } catch (Exception ignored) {}
+            }
+            e.printStackTrace();
+        }
+    }
+
     public List<SuatChieu> getAll() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery("FROM SuatChieu sc ORDER BY sc.ngayChieu DESC, sc.gioBatDau ASC", SuatChieu.class)

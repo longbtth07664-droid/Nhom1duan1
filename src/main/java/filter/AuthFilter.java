@@ -71,7 +71,10 @@ public class AuthFilter implements Filter {
                         || path.startsWith("/ghe")
                         || path.equals("/menuadmin.jsp")
                         || path.startsWith("/khach-hang")
-                        || path.startsWith("/nhan-vien");
+                        || path.startsWith("/nhan-vien")
+                        || path.startsWith("/tai-khoan")
+                        || path.startsWith("/quan-ly-khuyen-mai")
+                        || path.startsWith("/dinh-dang");
 
         if (isAdminUrl) {
 

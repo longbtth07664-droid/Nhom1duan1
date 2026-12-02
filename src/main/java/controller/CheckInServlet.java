@@ -56,6 +56,7 @@ public class CheckInServlet extends HttpServlet {
         // Đọc mã QR / mã vé gửi lên (Hỗ trợ cả form POST lẫn JSON body)
         String code = req.getParameter("code");
         String forceStr = req.getParameter("forceCheckIn");
+        String selectedVeIdsParam = req.getParameter("selectedVeIds");
 
         String contentType = req.getContentType();
         if (contentType != null && contentType.contains("application/json")) {
@@ -71,23 +72,41 @@ public class CheckInServlet extends HttpServlet {
             if (forceStr == null) {
                 forceStr = extractJsonField(jsonBody, "forceCheckIn");
             }
-        }
-
-        if (code == null || code.trim().isEmpty()) {
-            resp.getWriter().write("{\"success\":false,\"statusCode\":\"INVALID_INPUT\",\"message\":\"Vui lòng nhập hoặc quét mã vé!\"}");
-            return;
+            if (selectedVeIdsParam == null) {
+                selectedVeIdsParam = extractJsonField(jsonBody, "selectedVeIds");
+            }
         }
 
         boolean forceCheckIn = "true".equalsIgnoreCase(forceStr) || "1".equals(forceStr);
+        Map<String, Object> result;
 
-        // Gọi Repository để kiểm tra và thực hiện check-in vé
-        Map<String, Object> result = hoaDonRepo.kiemTraVaCheckInVe(code.trim(), forceCheckIn);
+        if (selectedVeIdsParam != null && !selectedVeIdsParam.trim().isEmpty()) {
+            java.util.List<Integer> maVeIds = new java.util.ArrayList<>();
+            for (String p : selectedVeIdsParam.split(",")) {
+                try {
+                    if (!p.trim().isEmpty()) maVeIds.add(Integer.parseInt(p.trim()));
+                } catch (NumberFormatException ignored) {}
+            }
+            result = hoaDonRepo.xacNhanCheckInDanhSachVe(maVeIds, forceCheckIn);
+        } else {
+            if (code == null || code.trim().isEmpty()) {
+                resp.getWriter().write("{\"success\":false,\"statusCode\":\"INVALID_INPUT\",\"message\":\"Vui lòng nhập hoặc quét mã vé / mã hóa đơn / SĐT!\"}");
+                return;
+            }
+            result = hoaDonRepo.kiemTraVaCheckInVe(code.trim(), forceCheckIn);
+        }
 
         boolean success = Boolean.TRUE.equals(result.get("success"));
         boolean canForce = Boolean.TRUE.equals(result.get("canForce"));
         String statusCode = (String) result.get("statusCode");
         String message = (String) result.get("message");
         Ve ve = (Ve) result.get("ve");
+        String tenKhachHang = (String) result.get("tenKhachHang");
+        String sdtKhachHang = (String) result.get("sdtKhachHang");
+        @SuppressWarnings("unchecked")
+        List<Ve> orderTickets = (List<Ve>) result.get("orderTickets");
+        @SuppressWarnings("unchecked")
+        List<Ve> checkedTickets = (List<Ve>) result.get("checkedTickets");
 
         SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss dd/MM/yyyy");
         String nowStr = sdf.format(new Date());
@@ -98,26 +117,49 @@ public class CheckInServlet extends HttpServlet {
         json.append("\"canForce\":").append(canForce).append(",");
         json.append("\"statusCode\":\"").append(escapeJson(statusCode)).append("\",");
         json.append("\"message\":\"").append(escapeJson(message)).append("\",");
+        json.append("\"tenKhachHang\":\"").append(escapeJson(tenKhachHang != null ? tenKhachHang : "")).append("\",");
+        json.append("\"sdtKhachHang\":\"").append(escapeJson(sdtKhachHang != null ? sdtKhachHang : "")).append("\",");
         json.append("\"thoiGianCheckIn\":\"").append(escapeJson(nowStr)).append("\"");
 
         if (ve != null) {
-            json.append(",\"ve\":{");
-            json.append("\"maVe\":").append(ve.getMaVe()).append(",");
-            json.append("\"maDatVe\":").append(ve.getMaDatVe()).append(",");
-            json.append("\"tenGhe\":\"").append(escapeJson(ve.getTenGhe())).append("\",");
-            json.append("\"tenPhim\":\"").append(escapeJson(ve.getTenPhim())).append("\",");
-            json.append("\"tenPhong\":\"").append(escapeJson(ve.getTenPhong())).append("\",");
-            json.append("\"gioChieu\":\"").append(escapeJson(ve.getGioChieu())).append("\",");
-            json.append("\"ngayChieu\":\"").append(escapeJson(ve.getNgayChieu())).append("\",");
-            json.append("\"giaVeFormatted\":\"").append(escapeJson(ve.getGiaVeFormatted())).append("\",");
-            json.append("\"maQR\":\"").append(escapeJson(ve.getMaQR())).append("\",");
-            json.append("\"trangThai\":\"").append(escapeJson(ve.getTrangThai())).append("\"");
-            json.append("}");
+            json.append(",\"ve\":");
+            appendVeJson(json, ve);
+        }
+        if (orderTickets != null) {
+            json.append(",\"orderTickets\":[");
+            for (int i = 0; i < orderTickets.size(); i++) {
+                if (i > 0) json.append(",");
+                appendVeJson(json, orderTickets.get(i));
+            }
+            json.append("]");
+        }
+        if (checkedTickets != null) {
+            json.append(",\"checkedTickets\":[");
+            for (int i = 0; i < checkedTickets.size(); i++) {
+                if (i > 0) json.append(",");
+                appendVeJson(json, checkedTickets.get(i));
+            }
+            json.append("]");
         }
 
         json.append("}");
 
         resp.getWriter().write(json.toString());
+    }
+
+    private void appendVeJson(StringBuilder json, Ve ve) {
+        json.append("{");
+        json.append("\"maVe\":").append(ve.getMaVe()).append(",");
+        json.append("\"maDatVe\":").append(ve.getMaDatVe()).append(",");
+        json.append("\"tenGhe\":\"").append(escapeJson(ve.getTenGhe())).append("\",");
+        json.append("\"tenPhim\":\"").append(escapeJson(ve.getTenPhim())).append("\",");
+        json.append("\"tenPhong\":\"").append(escapeJson(ve.getTenPhong())).append("\",");
+        json.append("\"gioChieu\":\"").append(escapeJson(ve.getGioChieu())).append("\",");
+        json.append("\"ngayChieu\":\"").append(escapeJson(ve.getNgayChieu())).append("\",");
+        json.append("\"giaVeFormatted\":\"").append(escapeJson(ve.getGiaVeFormatted())).append("\",");
+        json.append("\"maQR\":\"").append(escapeJson(ve.getMaQR())).append("\",");
+        json.append("\"trangThai\":\"").append(escapeJson(ve.getTrangThai())).append("\"");
+        json.append("}");
     }
 
     private String extractJsonField(String json, String field) {

@@ -395,7 +395,7 @@
 
                     <div class="scan-input-group">
                         <input type="text" id="txtTicketCode" class="scan-input" autofocus
-                               placeholder="Quét mã QR/Barcode bằng súng quét hoặc gõ mã vé rồi bấm Enter..."
+                               placeholder="Quét mã QR/Barcode hoặc nhập Mã vé, Mã HĐ (HD12), SĐT khách..."
                                onkeydown="if(event.key === 'Enter') submitCheckIn();">
                         <button type="button" class="scan-btn" onclick="submitCheckIn()">
                             <i class="fa-solid fa-check"></i> Kiểm tra (Enter)
@@ -430,7 +430,7 @@
                             • <strong>Máy quét tia đỏ / Barcode:</strong> Đưa đầu quét vào mã vạch ở cuống vé hoặc màn hình điện thoại, máy sẽ tự động đọc và kiểm tra.
                         </div>
                         <div style="color:#334155; margin-bottom:4px;">
-                            • <strong>Nhập tay linh hoạt:</strong> Có thể gõ trực tiếp <strong>Mã vé</strong> (VD: <code>15</code>, <code>VE15</code>) hoặc <strong>Mã hóa đơn</strong> (<code>HD12</code>).
+                            • <strong>Nhập tay / Tra cứu nhanh:</strong> Có thể gõ <strong>Mã vé</strong> (<code>15</code>, <code>VE15</code>), <strong>Mã hóa đơn</strong> (<code>HD12</code>) hoặc <strong>SĐT khách hàng</strong> (<code>0912...</code>) nếu người đi sau không cầm phiếu.
                         </div>
                         <div style="color:#64748b; font-size:11.5px; margin-top:6px; border-top:1px dashed #cbd5e1; padding-top:6px;">
                             <i class="fa-solid fa-shield-check" style="color:#16a34a;"></i> Tự động kiểm tra suất chiếu, phòng chiếu và ngăn chặn quét trùng 2 lần.
@@ -483,7 +483,21 @@
                             </div>
                         </div>
 
-                        <!-- NÚT DUYỆT ĐẶC CÁCH KHI BỊ CẢNH BÁO GIỜ/NGÀY (FORCE CHECK-IN) -->
+                        <!-- DANH SÁCH VÉ TRONG ĐƠN NHIỀU GHẾ (CHỌN CHECK-IN 1 LẦN HOẶC TÁCH LẺ) -->
+                        <div id="orderTicketsWrap" style="display:none; width:100%; margin-top:12px; text-align:left; background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px; box-sizing:border-box;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px dashed #e2e8f0; padding-bottom:8px;">
+                                <strong style="font-size:13px; color:#0f172a;" id="orderTicketsHeader">Danh sách ghế trong hóa đơn</strong>
+                                <span style="font-size:11.5px; color:#64748b;" id="orderCustomerInfo"></span>
+                            </div>
+                            <div id="orderTicketsList" style="display:flex; flex-direction:column; gap:6px; max-height:200px; overflow-y:auto;"></div>
+                            <button type="button" id="btnConfirmSelectedTickets" class="scan-btn"
+                                    style="width:100%; justify-content:center; margin-top:12px; background:#16a34a;"
+                                    onclick="confirmSelectedTickets()">
+                                <i class="fa-solid fa-check-double"></i> Xác nhận Check-in các ghế đã chọn
+                            </button>
+                        </div>
+
+                        <!-- NÚT DUYỆT ĐẶC CÁCH KHI ĐẾN MUỘN NHƯNG PHIM VẪN ĐANG CHIẾU -->
                         <div id="forceApproveWrap" style="display:none;">
                             <button type="button" class="btn-force-checkin" onclick="forceApproveCurrentTicket()">
                                 <i class="fa-solid fa-user-shield"></i> Duyệt đặc cách cho vào phòng
@@ -631,6 +645,7 @@
         const resultSub = document.getElementById('resultSub');
         const ticketCard = document.getElementById('ticketCard');
         const forceWrap = document.getElementById('forceApproveWrap');
+        const orderWrap = document.getElementById('orderTicketsWrap');
 
         // Hiển thị trạng thái đang tra cứu
         resultBox.className = 'result-box state-ready';
@@ -640,6 +655,7 @@
         resultSub.textContent = 'Mã quét: ' + code;
         ticketCard.style.display = 'none';
         if (forceWrap) forceWrap.style.display = 'none';
+        if (orderWrap) orderWrap.style.display = 'none';
 
         const postBody = 'code=' + encodeURIComponent(code) + (isForce ? '&forceCheckIn=true' : '');
 
@@ -652,7 +668,23 @@
         .then(data => {
             document.getElementById('txtCheckInTime').textContent = data.thoiGianCheckIn || '';
 
-            if (data.success && data.statusCode === 'SUCCESS') {
+            if (data.success && data.statusCode === 'SELECT_TICKETS') {
+                // 0. ĐƠN NHIỀU VÉ: Hiện danh sách tất cả ghế để check-in 1 lần hoặc chọn từng ghế
+                resultBox.className = 'result-box state-amber';
+                resultIcon.innerHTML = '<i class="fa-solid fa-users" style="color:#e11d48;"></i>';
+                resultBadge.className = 'badge-status-lg badge-warning-lg';
+                resultBadge.innerHTML = '<i class="fa-solid fa-ticket"></i> CHỌN GHẾ CHECK-IN';
+                resultBadge.style.display = 'inline-flex';
+                resultMessage.textContent = data.message || 'Chọn các ghế muốn vào phòng:';
+                resultSub.textContent = 'Mặc định tích sẵn các ghế chưa vào. Bỏ tích nếu có người vào sau.';
+
+                if (data.ve) {
+                    fillTicketCard(data.ve, data.orderTickets);
+                }
+                renderOrderTicketsList(data);
+                playSuccessSound();
+
+            } else if (data.success && data.statusCode === 'SUCCESS') {
                 // 1. THÀNH CÔNG: Vé hợp lệ, cho vào phòng chiếu
                 resultBox.className = 'result-box state-success';
                 resultIcon.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#16a34a;"></i>';
@@ -662,12 +694,18 @@
                 resultMessage.textContent = isForce ? 'Đã duyệt đặc cách cho khách vào phòng chiếu!' : 'Xác thực thành công! Mời quý khách vào xem phim.';
                 resultSub.textContent = data.message || '';
 
-                if (data.ve) {
+                if (data.checkedTickets && data.checkedTickets.length > 0) {
+                    fillTicketCard(data.checkedTickets[0], data.checkedTickets);
+                    data.checkedTickets.forEach(t => {
+                        prependLogRow(t);
+                        updateLiveStats();
+                    });
+                } else if (data.ve) {
                     fillTicketCard(data.ve);
                     prependLogRow(data.ve);
+                    updateLiveStats();
                 }
 
-                updateLiveStats();
                 playSuccessSound();
 
             } else if (data.statusCode === 'ALREADY_CHECKED_IN') {
@@ -741,6 +779,99 @@
         });
     }
 
+    // Render danh sách tất cả vé trong 1 hóa đơn để tích chọn check-in
+    function renderOrderTicketsList(data) {
+        const wrap = document.getElementById('orderTicketsWrap');
+        const listEl = document.getElementById('orderTicketsList');
+        const headerEl = document.getElementById('orderTicketsHeader');
+        const custEl = document.getElementById('orderCustomerInfo');
+        if (!wrap || !listEl || !data.orderTickets) return;
+
+        if (headerEl && data.ve) {
+            headerEl.textContent = 'Hóa đơn #HD' + data.ve.maDatVe + ' (' + data.orderTickets.length + ' vé)';
+        }
+        if (custEl) {
+            custEl.textContent = (data.tenKhachHang || 'Khách vãng lai') + (data.sdtKhachHang ? (' • ' + data.sdtKhachHang) : '');
+        }
+
+        let html = '';
+        data.orderTickets.forEach(t => {
+            const isCheckedIn = t.trangThai === 'Đã check-in';
+            html += `
+                <label style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border-radius:8px; border:1px solid \${isCheckedIn ? '#e2e8f0' : '#fecdd3'}; background:\${isCheckedIn ? '#f8fafc' : '#fff1f2'}; cursor:\${isCheckedIn ? 'not-allowed' : 'pointer'}; opacity:\${isCheckedIn ? '0.65' : '1'};">
+                    <span style="display:flex; align-items:center; gap:10px;">
+                        <input type="checkbox" class="chk-order-ve" value="\${t.maVe}" \${isCheckedIn ? 'disabled' : 'checked'}
+                               style="width:17px; height:17px; accent-color:#e11d48;" onchange="updateSelectedTicketBtn()">
+                        <strong style="font-size:14px; color:#e11d48;">Ghế \${t.tenGhe}</strong>
+                        <span style="font-size:11.5px; color:#64748b; font-family:monospace;">#VE\${t.maVe}</span>
+                    </span>
+                    <span style="font-size:11.5px; font-weight:700; color:\${isCheckedIn ? '#16a34a' : '#d97706'};">
+                        \${isCheckedIn ? '✔ Đã check-in' : '● Chờ vào'}
+                    </span>
+                </label>
+            `;
+        });
+        listEl.innerHTML = html;
+        wrap.style.display = 'block';
+        updateSelectedTicketBtn();
+    }
+
+    function updateSelectedTicketBtn() {
+        const checked = document.querySelectorAll('.chk-order-ve:checked').length;
+        const btn = document.getElementById('btnConfirmSelectedTickets');
+        if (btn) {
+            btn.disabled = checked === 0;
+            btn.style.opacity = checked === 0 ? '0.5' : '1';
+            btn.innerHTML = '<i class="fa-solid fa-check-double"></i> Xác nhận Check-in (' + checked + ' ghế đã chọn)';
+        }
+    }
+
+    function confirmSelectedTickets() {
+        const ids = Array.from(document.querySelectorAll('.chk-order-ve:checked')).map(cb => cb.value);
+        if (ids.length === 0) {
+            alert('Vui lòng tích chọn ít nhất 1 ghế!');
+            return;
+        }
+        const resultBox = document.getElementById('resultBox');
+        const resultMessage = document.getElementById('resultMessage');
+        const resultSub = document.getElementById('resultSub');
+        const resultBadge = document.getElementById('resultBadge');
+        const resultIcon = document.getElementById('resultIcon');
+        const orderWrap = document.getElementById('orderTicketsWrap');
+
+        fetch('${pageContext.request.contextPath}/check-in', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: 'selectedVeIds=' + encodeURIComponent(ids.join(','))
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success && data.statusCode === 'SUCCESS') {
+                resultBox.className = 'result-box state-success';
+                resultIcon.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#16a34a;"></i>';
+                resultBadge.className = 'badge-status-lg badge-success-lg';
+                resultBadge.innerHTML = '<i class="fa-solid fa-check"></i> CHECK-IN HỢP LỆ';
+                resultBadge.style.display = 'inline-flex';
+                resultMessage.textContent = data.message || 'Check-in thành công!';
+                resultSub.textContent = 'Những ghế chưa tích chọn vẫn giữ trạng thái Chờ vào (có thể quét lại sau).';
+                if (orderWrap) orderWrap.style.display = 'none';
+
+                if (data.checkedTickets && data.checkedTickets.length > 0) {
+                    fillTicketCard(data.checkedTickets[0], data.checkedTickets);
+                    data.checkedTickets.forEach(t => {
+                        prependLogRow(t);
+                        updateLiveStats();
+                    });
+                }
+                playSuccessSound();
+            } else {
+                alert(data.message || 'Check-in thất bại!');
+                playErrorSound();
+            }
+        })
+        .catch(() => alert('Lỗi kết nối khi xác nhận check-in!'));
+    }
+
     // Duyệt đặc cách cho mã vé hiện tại
     function forceApproveCurrentTicket() {
         if (!lastCheckedCode) return;
@@ -749,14 +880,20 @@
         }
     }
 
-    function fillTicketCard(ve) {
+    function fillTicketCard(ve, ticketList) {
         const ticketCard = document.getElementById('ticketCard');
         document.getElementById('hlMovie').textContent = ve.tenPhim || 'Phim chiếu rạp';
         document.getElementById('hlTime').textContent = ve.gioChieu || '--:--';
         document.getElementById('hlDate').textContent = ve.ngayChieu || '';
         document.getElementById('hlRoom').textContent = ve.tenPhong || 'Phòng chiếu';
-        document.getElementById('hlSeat').textContent = ve.tenGhe || '--';
-        document.getElementById('hlTicketId').textContent = '#VE' + ve.maVe;
+        if (ticketList && ticketList.length > 1) {
+            const seatNames = ticketList.map(t => t.tenGhe).filter(Boolean).join(', ');
+            document.getElementById('hlSeat').textContent = seatNames || (ve.tenGhe || '--');
+            document.getElementById('hlTicketId').textContent = '#HD' + ve.maDatVe + ' (' + ticketList.length + ' vé)';
+        } else {
+            document.getElementById('hlSeat').textContent = ve.tenGhe || '--';
+            document.getElementById('hlTicketId').textContent = '#VE' + ve.maVe;
+        }
         ticketCard.style.display = 'block';
     }
 

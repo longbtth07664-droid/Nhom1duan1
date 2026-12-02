@@ -255,6 +255,188 @@
             transform: translateY(-1px);
         }
 
+        /* CUSTOM VOUCHER DROPDOWN (KHÔNG ICON EMOJI, PHÂN NHÓM RÕ RÀNG) */
+        .v-dropdown {
+            position: relative;
+            margin-bottom: 8px;
+        }
+        .v-trigger {
+            width: 100%;
+            min-height: 38px;
+            background: #ffffff;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #0f172a;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            box-sizing: border-box;
+        }
+        .v-trigger:hover, .v-dropdown.open .v-trigger {
+            border-color: #e11d48;
+            box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.08);
+        }
+        .v-trigger-label {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .v-trigger-label.placeholder {
+            color: #64748b;
+            font-weight: 500;
+        }
+        .v-trigger-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .v-avail-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #0f172a;
+            background: #f1f5f9;
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+        .v-caret {
+            font-size: 11px;
+            color: #64748b;
+            transition: transform 0.15s ease;
+        }
+        .v-dropdown.open .v-caret {
+            transform: rotate(180deg);
+        }
+        .v-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+            max-height: 310px;
+            overflow-y: auto;
+            z-index: 60;
+        }
+        .v-dropdown.open .v-menu {
+            display: block;
+        }
+        .v-group-header {
+            padding: 7px 12px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+        .v-group:first-child .v-group-header {
+            border-top: none;
+        }
+        .v-group-sub {
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: 10.5px;
+        }
+        .v-item {
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f5f9;
+            border-left: 3px solid transparent;
+            transition: background 0.12s ease;
+        }
+        .v-item:last-child {
+            border-bottom: none;
+        }
+        .v-item:hover:not(.disabled) {
+            background: #fff1f2;
+        }
+        .v-item.selected {
+            background: #fff1f2;
+            border-left-color: #e11d48;
+        }
+        .v-item.disabled {
+            opacity: 0.55;
+            background: #f8fafc;
+            cursor: not-allowed;
+        }
+        .v-item-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .v-item-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .v-item-name {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .v-item.disabled .v-item-name {
+            color: #64748b;
+        }
+        .v-item-code {
+            font-size: 10.5px;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            color: #475569;
+            background: #f1f5f9;
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+        .v-item-meta {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+        .v-item-reason {
+            font-size: 11px;
+            font-weight: 600;
+            color: #dc2626;
+            margin-top: 2px;
+        }
+        .v-item-pct {
+            font-size: 12px;
+            font-weight: 800;
+            color: #e11d48;
+            background: #ffe4e6;
+            padding: 3px 8px;
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+        .v-item.disabled .v-item-pct {
+            color: #94a3b8;
+            background: #e2e8f0;
+        }
+
         /* MODAL HÓA ĐƠN K80 */
         .modal-overlay {
             display: none;
@@ -462,13 +644,17 @@
                     </div>
                 </div>
 
-                <!-- KHÁCH HÀNG THÂN THIẾT -->
+                <!-- KHÁCH HÀNG THÂN THIẾT / VÃNG LAI -->
                 <div class="checkout-card">
                     <div class="card-heading" style="display:flex; justify-content:space-between; align-items:center;">
-                        <span>👑 Khách hàng thành viên</span>
+                        <span>👑 Khách hàng (Thành viên / Gia đình vãng lai)</span>
                         <button type="button" class="btn btn-sm btn-outline" style="font-size:11.5px; border-color:#fda4af; color:#e11d48; padding:4px 10px;" onclick="toggleQuickCreateCustomer()">
                             <i class="fa-solid fa-user-plus" style="margin-right:4px;"></i> + Khách mới
                         </button>
+                    </div>
+                    <div style="font-size:11.5px; color:#64748b; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; padding:7px 10px; margin-bottom:10px;">
+                        <i class="fa-solid fa-circle-info" style="color:#0284c7; margin-right:4px;"></i>
+                        Nếu là <strong>gia đình / khách vãng lai</strong> không tích điểm: bỏ qua ô này và nhập thẳng <strong>Năm sinh + Số vé giảm</strong> ở mục <em>Mã giảm giá</em> bên phải.
                     </div>
 
                     <!-- Ô TÌM KIẾM NHANH BẰNG SĐT HOẶC TÊN -->
@@ -561,11 +747,181 @@
                 </div>
             </div>
 
-            <!-- CỘT PHẢI: PHƯƠNG THỨC THANH TOÁN & THU TIỀN -->
+            <!-- CỘT PHẢI: KHUYẾN MÃI -> TỔNG KẾT -> PHƯƠNG THỨC THANH TOÁN -->
             <div class="right-col">
                 <div class="checkout-card" style="border-top: 4px solid #e11d48;">
+                    <!-- 1. MÃ GIẢM GIÁ / KHUYẾN MÃI TẠI QUẦY (ĐƯA LÊN TRƯỚC) -->
+                    <div style="padding:14px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; margin-bottom:16px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <span style="font-size:12.5px; font-weight:800; color:#0f172a;">
+                                1. MÃ GIẢM GIÁ / KHUYẾN MÃI
+                            </span>
+                            <span style="font-size:11px; color:#64748b;">Áp dụng trước khi tính tiền</span>
+                        </div>
+
+                        <c:if test="${not empty activeVouchers}">
+                            <div id="voucherDropdown" class="v-dropdown">
+                                <button type="button" id="voucherTriggerBtn" class="v-trigger" onclick="toggleVoucherDropdown(event)">
+                                    <span id="voucherTriggerLabel" class="v-trigger-label placeholder">-- Chọn chương trình khuyến mãi --</span>
+                                    <span class="v-trigger-right">
+                                        <span id="voucherAvailBadge" class="v-avail-badge"></span>
+                                        <span class="v-caret">&#9662;</span>
+                                    </span>
+                                </button>
+
+                                <div id="voucherDropdownMenu" class="v-menu">
+                                    <c:if test="${not empty ageVouchers}">
+                                        <div class="v-group">
+                                            <div class="v-group-header">
+                                                <span>Theo độ tuổi</span>
+                                                <span class="v-group-sub">Trẻ em / U22 / Cao tuổi</span>
+                                            </div>
+                                            <c:forEach items="${ageVouchers}" var="km">
+                                                <div class="v-item ${!km.suatHopLe ? 'disabled' : ''}"
+                                                     data-code="${km.maCode}"
+                                                     data-name="${km.tenKM}"
+                                                     data-pct="${km.phanTram}"
+                                                     data-suat-ok="${km.suatHopLe}"
+                                                     data-reason="${km.invalidReason}"
+                                                     data-min-order="${km.donToiThieu}"
+                                                     data-min-tickets="${km.soVeToiThieu}"
+                                                     data-has-age="true"
+                                                     onclick="onSelectVoucherItem(this)">
+                                                    <div class="v-item-info">
+                                                        <div class="v-item-top">
+                                                            <span class="v-item-name">${km.tenKM}</span>
+                                                            <span class="v-item-code">${km.maCode}</span>
+                                                        </div>
+                                                        <c:if test="${km.tuoiToiThieu != null || km.tuoiToiDa != null}">
+                                                            <div class="v-item-meta">Áp dụng: ${km.tuoiToiThieu != null ? km.tuoiToiThieu : '0'}–${km.tuoiToiDa != null ? km.tuoiToiDa : '99'} tuổi</div>
+                                                        </c:if>
+                                                        <div class="v-item-reason" style="${km.suatHopLe ? 'display:none;' : ''}">Không áp dụng: ${km.invalidReason}</div>
+                                                    </div>
+                                                    <span class="v-item-pct">-${km.phanTram}%</span>
+                                                </div>
+                                            </c:forEach>
+                                        </div>
+                                    </c:if>
+
+                                    <c:if test="${not empty timeVouchers}">
+                                        <div class="v-group">
+                                            <div class="v-group-header">
+                                                <span>Theo khung giờ / Thứ trong tuần</span>
+                                                <span class="v-group-sub">Suất chiếu phù hợp</span>
+                                            </div>
+                                            <c:forEach items="${timeVouchers}" var="km">
+                                                <div class="v-item ${!km.suatHopLe ? 'disabled' : ''}"
+                                                     data-code="${km.maCode}"
+                                                     data-name="${km.tenKM}"
+                                                     data-pct="${km.phanTram}"
+                                                     data-suat-ok="${km.suatHopLe}"
+                                                     data-reason="${km.invalidReason}"
+                                                     data-min-order="${km.donToiThieu}"
+                                                     data-min-tickets="${km.soVeToiThieu}"
+                                                     data-has-age="false"
+                                                     onclick="onSelectVoucherItem(this)">
+                                                    <div class="v-item-info">
+                                                        <div class="v-item-top">
+                                                            <span class="v-item-name">${km.tenKM}</span>
+                                                            <span class="v-item-code">${km.maCode}</span>
+                                                        </div>
+                                                        <div class="v-item-reason" style="${km.suatHopLe ? 'display:none;' : ''}">Không áp dụng: ${km.invalidReason}</div>
+                                                    </div>
+                                                    <span class="v-item-pct">-${km.phanTram}%</span>
+                                                </div>
+                                            </c:forEach>
+                                        </div>
+                                    </c:if>
+
+                                    <c:if test="${not empty generalVouchers}">
+                                        <div class="v-group">
+                                            <div class="v-group-header">
+                                                <span>Ưu đãi chung</span>
+                                                <span class="v-group-sub">Toàn thời gian</span>
+                                            </div>
+                                            <c:forEach items="${generalVouchers}" var="km">
+                                                <div class="v-item ${!km.suatHopLe ? 'disabled' : ''}"
+                                                     data-code="${km.maCode}"
+                                                     data-name="${km.tenKM}"
+                                                     data-pct="${km.phanTram}"
+                                                     data-suat-ok="${km.suatHopLe}"
+                                                     data-reason="${km.invalidReason}"
+                                                     data-min-order="${km.donToiThieu}"
+                                                     data-min-tickets="${km.soVeToiThieu}"
+                                                     data-has-age="false"
+                                                     onclick="onSelectVoucherItem(this)">
+                                                    <div class="v-item-info">
+                                                        <div class="v-item-top">
+                                                            <span class="v-item-name">${km.tenKM}</span>
+                                                            <span class="v-item-code">${km.maCode}</span>
+                                                        </div>
+                                                        <div class="v-item-reason" style="${km.suatHopLe ? 'display:none;' : ''}">Không áp dụng: ${km.invalidReason}</div>
+                                                    </div>
+                                                    <span class="v-item-pct">-${km.phanTram}%</span>
+                                                </div>
+                                            </c:forEach>
+                                        </div>
+                                    </c:if>
+                                </div>
+                            </div>
+                        </c:if>
+
+                        <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                            <input type="text" id="voucherCodeInput" class="member-input"
+                                   style="flex:1; height:38px; background:#fff; text-transform:uppercase; font-weight:700; letter-spacing:0.5px;"
+                                   placeholder="Nhập mã (VD: U22_STUDENT, KID_10)...">
+                            <button type="button" id="btnApplyVoucher" class="btn btn-pink"
+                                    style="height:38px; padding:0 16px; font-size:12.5px; font-weight:700; white-space:nowrap;"
+                                    onclick="applyVoucherCode()">
+                                Áp dụng
+                            </button>
+                            <button type="button" id="btnRemoveVoucher" class="btn btn-outline"
+                                    style="display:none; height:38px; padding:0 12px; font-size:12px; color:#dc2626; border-color:#fecaca; white-space:nowrap;"
+                                    onclick="removeVoucher()">
+                                Gỡ mã
+                            </button>
+                        </div>
+
+                        <div id="ageVoucherFieldsWrap" style="display:none; margin-top:4px;">
+                            <div id="eligibleTicketsWrap" style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff; border:1px solid var(--border-strong); border-radius:8px; padding:6px 12px; box-sizing:border-box;">
+                                <label for="voucherEligibleTickets" style="font-size:12px; font-weight:700; color:#475569; margin:0;">
+                                    Số vé áp dụng ưu đãi:
+                                </label>
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                    <input type="number" id="voucherEligibleTickets" min="1" value="1"
+                                           style="width:52px; height:28px; border:1px solid #cbd5e1; border-radius:6px; outline:none; font-weight:800; color:#e11d48; text-align:center; font-size:13px;"
+                                           onchange="if(CHECKOUT_STATE.voucherCode) applyVoucherCode();">
+                                    <span id="eligibleTicketsTotalLabel" style="font-size:12px; color:#64748b; font-weight:600;">/ 1 vé</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="voucherStatusMsg" style="display:none; margin-top:8px; font-size:12px; font-weight:600; padding:8px 10px; border-radius:8px;"></div>
+                    </div>
+
+                    <!-- 2. TỔNG KẾT TIỀN ĐƠN HÀNG (SAU GIẢM GIÁ) -->
+                    <div class="order-sum-box" style="margin-bottom:18px;">
+                        <div class="sum-line">
+                            <span>Tạm tính tiền vé:</span>
+                            <span id="sumTicket">0 đ</span>
+                        </div>
+                        <div class="sum-line">
+                            <span>Tạm tính combo:</span>
+                            <span id="sumCombo">0 đ</span>
+                        </div>
+                        <div class="sum-line" id="discountRow" style="display:none; color:#16a34a;">
+                            <span id="discountLabel">Giảm giá:</span>
+                            <span id="sumDiscount">-0 đ</span>
+                        </div>
+                        <div class="sum-line total">
+                            <span>TỔNG THANH TOÁN:</span>
+                            <span id="sumGrandTotal">0 đ</span>
+                        </div>
+                    </div>
+
+                    <!-- 3. PHƯƠNG THỨC THANH TOÁN -->
                     <div class="card-heading">
-                        <span>💳 PHƯƠNG THỨC THANH TOÁN</span>
+                        <span>💳 2. PHƯƠNG THỨC THANH TOÁN</span>
                     </div>
 
                     <!-- TABS -->
@@ -654,70 +1010,6 @@
                         </div>
                     </div>
 
-                    <!-- MÃ GIẢM GIÁ / KHUYẾN MÃI TẠI QUẦY -->
-                    <div style="margin-top:18px; padding:14px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                            <span style="font-size:12.5px; font-weight:800; color:#0f172a;">
-                                🎟️ MÃ GIẢM GIÁ / KHUYẾN MÃI
-                            </span>
-                            <span style="font-size:11px; color:#64748b;">Theo giờ chiếu / Độ tuổi / Ngày</span>
-                        </div>
-
-                        <c:if test="${not empty activeVouchers}">
-                            <select id="voucherQuickSelect" class="member-input"
-                                    style="width:100%; height:36px; background:#fff; font-size:12px; font-weight:600; color:#0f172a; margin-bottom:8px; border:1px solid var(--border-strong); box-sizing:border-box;"
-                                    onchange="onQuickSelectVoucher(this.value)">
-                                <option value="">-- Chọn nhanh chương trình khuyến mãi đang chạy --</option>
-                                <c:forEach items="${activeVouchers}" var="km">
-                                    <option value="${km.maCode}">
-                                        [${km.maCode}] ${km.tenKM} (-${km.phanTramGiam.intValue()}%)
-                                    </option>
-                                </c:forEach>
-                            </select>
-                        </c:if>
-
-                        <div style="display:flex; gap:6px; align-items:center;">
-                            <input type="text" id="voucherCodeInput" class="member-input"
-                                   style="flex:1; height:38px; background:#fff; text-transform:uppercase; font-weight:700; letter-spacing:0.5px;"
-                                   placeholder="Nhập mã (VD: U22_STUDENT, EARLY_BIRD)...">
-                            <input type="number" id="voucherBirthYear" class="member-input"
-                                   style="width:110px; height:38px; background:#fff; font-size:12px;"
-                                   placeholder="Năm sinh" title="Nhập năm sinh trên CCCD/Thẻ HSSV nếu là khách lẻ">
-                            <button type="button" id="btnApplyVoucher" class="btn btn-pink"
-                                    style="height:38px; padding:0 14px; font-size:12.5px; font-weight:700; white-space:nowrap;"
-                                    onclick="applyVoucherCode()">
-                                Áp dụng
-                            </button>
-                            <button type="button" id="btnRemoveVoucher" class="btn btn-outline"
-                                    style="display:none; height:38px; padding:0 12px; font-size:12px; color:#dc2626; border-color:#fecaca; white-space:nowrap;"
-                                    onclick="removeVoucher()">
-                                Gỡ mã
-                            </button>
-                        </div>
-
-                        <div id="voucherStatusMsg" style="display:none; margin-top:8px; font-size:12px; font-weight:600; padding:8px 10px; border-radius:8px;"></div>
-                    </div>
-
-                    <!-- TỔNG KẾT TIỀN ĐƠN HÀNG -->
-                    <div class="order-sum-box" style="margin-top:16px;">
-                        <div class="sum-line">
-                            <span>Tạm tính tiền vé:</span>
-                            <span id="sumTicket">0 đ</span>
-                        </div>
-                        <div class="sum-line">
-                            <span>Tạm tính combo:</span>
-                            <span id="sumCombo">0 đ</span>
-                        </div>
-                        <div class="sum-line" id="discountRow" style="display:none; color:#16a34a;">
-                            <span id="discountLabel">Giảm giá:</span>
-                            <span id="sumDiscount">-0 đ</span>
-                        </div>
-                        <div class="sum-line total">
-                            <span>TỔNG THANH TOÁN:</span>
-                            <span id="sumGrandTotal">0 đ</span>
-                        </div>
-                    </div>
-
                     <!-- NÚT XÁC NHẬN THANH TOÁN & LƯU ĐƠN CHỜ THANH TOÁN -->
                     <div style="display:flex; gap:12px; margin-top:20px;">
                         <button type="button" id="btnSavePending" class="btn btn-outline" 
@@ -758,6 +1050,10 @@
             <div class="receipt-row">
                 <span>Thu ngân:</span>
                 <span id="k80Cashier">${hoaDon != null && hoaDon.tenThuNgan != null ? hoaDon.tenThuNgan : 'Thu ngân'}</span>
+            </div>
+            <div class="receipt-row">
+                <span>Khách hàng:</span>
+                <span id="k80Customer">${hoaDon != null ? hoaDon.tenKhachHang : 'Khách vãng lai'}<c:if test="${hoaDon != null && not empty hoaDon.sdtKhachHang}"> (${hoaDon.sdtKhachHang})</c:if></span>
             </div>
             <div class="receipt-row">
                 <span>Hình thức:</span>
@@ -802,6 +1098,14 @@
 
             <div class="receipt-divider"></div>
 
+            <div class="receipt-row" id="k80SubtotalRow">
+                <span>Tạm tính:</span>
+                <span id="k80Subtotal">${hoaDon != null ? hoaDon.tongTienFormatted : '0 đ'}</span>
+            </div>
+            <div class="receipt-row" id="k80DiscountRow" style="color:#16a34a; ${hoaDon != null && hoaDon.tienGiam != null && hoaDon.tienGiam > 0 ? '' : 'display:none;'}">
+                <span>Giảm giá:</span>
+                <span id="k80Discount">-${hoaDon != null && hoaDon.tienGiam != null ? hoaDon.tienGiam : 0} đ</span>
+            </div>
             <div class="receipt-row grand-total">
                 <span>TỔNG CỘNG:</span>
                 <span id="k80Total">${hoaDon != null ? hoaDon.tongTienFormatted : '0 đ'}</span>
@@ -857,6 +1161,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         loadDataFromSession();
         updateTotals();
+        refreshVoucherDropdownAvailability();
         updateVietQr();
 
         // Đóng modal khi bấm ra ngoài vùng xám
@@ -1234,7 +1539,106 @@
         updateTotals();
     }
 
-    function onQuickSelectVoucher(code) {
+    function toggleVoucherDropdown(e) {
+        if (e) e.stopPropagation();
+        const dd = document.getElementById('voucherDropdown');
+        if (dd) dd.classList.toggle('open');
+    }
+
+    document.addEventListener('click', function(e) {
+        const dd = document.getElementById('voucherDropdown');
+        if (dd && !dd.contains(e.target)) {
+            dd.classList.remove('open');
+        }
+    });
+
+    function syncSelectedVoucherItemUI(code) {
+        const dd = document.getElementById('voucherDropdown');
+        const label = document.getElementById('voucherTriggerLabel');
+        if (!dd || !label) return;
+        const upperCode = (code || '').trim().toUpperCase();
+        let matchedItem = null;
+        dd.querySelectorAll('.v-item').forEach(item => {
+            const isMatch = upperCode && (item.dataset.code || '').toUpperCase() === upperCode;
+            item.classList.toggle('selected', !!isMatch);
+            if (isMatch) matchedItem = item;
+        });
+        if (matchedItem) {
+            label.textContent = '[' + matchedItem.dataset.code + '] ' + matchedItem.dataset.name + ' (-' + matchedItem.dataset.pct + '%)';
+            label.classList.remove('placeholder');
+        } else if (!upperCode) {
+            label.textContent = '-- Chọn chương trình khuyến mãi --';
+            label.classList.add('placeholder');
+        }
+    }
+
+    function refreshVoucherDropdownAvailability() {
+        const dd = document.getElementById('voucherDropdown');
+        if (!dd) return;
+        const rawTotal = (CHECKOUT_STATE.ticketTotal || 0) + (CHECKOUT_STATE.comboTotal || 0);
+        const seatsCount = CHECKOUT_STATE.selectedSeats ? CHECKOUT_STATE.selectedSeats.length : 0;
+        let availCount = 0;
+
+        dd.querySelectorAll('.v-item').forEach(item => {
+            const suatOk = item.dataset.suatOk !== 'false';
+            const minOrder = parseFloat(item.dataset.minOrder || '0');
+            const minTickets = parseInt(item.dataset.minTickets || '1', 10);
+            let reason = item.dataset.reason || '';
+
+            if (suatOk) {
+                if (minTickets > 1 && seatsCount < minTickets) {
+                    reason = 'Cần từ ' + minTickets + ' vé';
+                } else if (minOrder > 0 && rawTotal < minOrder) {
+                    reason = 'Đơn từ ' + formatVND(minOrder);
+                }
+            }
+
+            const reasonEl = item.querySelector('.v-item-reason');
+            if (!suatOk || reason) {
+                item.classList.add('disabled');
+                if (reasonEl) {
+                    reasonEl.textContent = 'Không áp dụng: ' + reason;
+                    reasonEl.style.display = 'block';
+                }
+            } else {
+                item.classList.remove('disabled');
+                availCount++;
+                if (reasonEl) {
+                    reasonEl.textContent = '';
+                    reasonEl.style.display = 'none';
+                }
+            }
+        });
+
+        const badge = document.getElementById('voucherAvailBadge');
+        if (badge) {
+            badge.textContent = availCount + ' khả dụng';
+        }
+    }
+
+    function updateAgeVoucherFieldsUI(hasAgeLimit) {
+        const wrap = document.getElementById('ageVoucherFieldsWrap');
+        const totalLabel = document.getElementById('eligibleTicketsTotalLabel');
+        const seatsCount = CHECKOUT_STATE.selectedSeats ? CHECKOUT_STATE.selectedSeats.length : 1;
+        if (!wrap) return;
+        if (!hasAgeLimit || seatsCount < 2) {
+            wrap.style.display = 'none';
+            return;
+        }
+        wrap.style.display = 'block';
+        if (totalLabel) totalLabel.textContent = '/ ' + seatsCount + ' vé';
+    }
+
+    function onSelectVoucherItem(itemEl) {
+        if (!itemEl || itemEl.classList.contains('disabled')) return;
+        const code = itemEl.dataset.code;
+        const hasAge = itemEl.dataset.hasAge === 'true';
+        const dd = document.getElementById('voucherDropdown');
+        if (dd) dd.classList.remove('open');
+
+        syncSelectedVoucherItemUI(code);
+        updateAgeVoucherFieldsUI(hasAge);
+
         const input = document.getElementById('voucherCodeInput');
         if (input && code) {
             input.value = code;
@@ -1259,6 +1663,13 @@
             ? CHECKOUT_STATE.customer.sdt
             : (document.getElementById('memberPhone') ? document.getElementById('memberPhone').value.trim() : '');
         const namSinh = document.getElementById('voucherBirthYear') ? document.getElementById('voucherBirthYear').value.trim() : '';
+        const eligInput = document.getElementById('voucherEligibleTickets');
+        if (eligInput) {
+            eligInput.max = Math.max(1, seatsCount);
+            if (parseInt(eligInput.value) > seatsCount) eligInput.value = seatsCount;
+            if (!eligInput.value || parseInt(eligInput.value) < 1) eligInput.value = 1;
+        }
+        const eligibleTickets = eligInput ? eligInput.value : seatsCount;
 
         const url = '${pageContext.request.contextPath}/thanh-toan?action=applyVoucher'
             + '&code=' + encodeURIComponent(code)
@@ -1266,7 +1677,9 @@
             + '&sdt=' + encodeURIComponent(sdt)
             + '&namSinh=' + encodeURIComponent(namSinh)
             + '&tongTien=' + encodeURIComponent(rawTotal)
-            + '&seatsCount=' + encodeURIComponent(seatsCount);
+            + '&tienVe=' + encodeURIComponent(CHECKOUT_STATE.ticketTotal)
+            + '&seatsCount=' + encodeURIComponent(seatsCount)
+            + '&eligibleTickets=' + encodeURIComponent(eligibleTickets);
 
         fetch(url)
             .then(res => res.json())
@@ -1275,6 +1688,8 @@
                     CHECKOUT_STATE.maKM = data.maKM;
                     CHECKOUT_STATE.voucherCode = data.maCode;
                     CHECKOUT_STATE.voucherDiscount = parseFloat(data.tienGiam) || 0;
+                    syncSelectedVoucherItemUI(data.maCode);
+                    updateAgeVoucherFieldsUI(!!data.hasAgeLimit);
                     showVoucherStatus(true, data.message || ('Áp dụng mã ' + data.maCode + ' thành công!'));
                     const btnRemove = document.getElementById('btnRemoveVoucher');
                     if (btnRemove) btnRemove.style.display = 'inline-flex';
@@ -1282,6 +1697,9 @@
                     CHECKOUT_STATE.maKM = null;
                     CHECKOUT_STATE.voucherCode = null;
                     CHECKOUT_STATE.voucherDiscount = 0;
+                    if (data.message && (data.message.includes('Ngày sinh') || data.message.includes('tuổi'))) {
+                        updateAgeVoucherFieldsUI(true);
+                    }
                     showVoucherStatus(false, data.message || 'Mã giảm giá không hợp lệ!');
                     const btnRemove = document.getElementById('btnRemoveVoucher');
                     if (btnRemove) btnRemove.style.display = 'none';
@@ -1302,12 +1720,12 @@
         CHECKOUT_STATE.voucherDiscount = 0;
         const codeInput = document.getElementById('voucherCodeInput');
         if (codeInput) codeInput.value = '';
-        const quickSelect = document.getElementById('voucherQuickSelect');
-        if (quickSelect) quickSelect.value = '';
+        syncSelectedVoucherItemUI('');
         const statusEl = document.getElementById('voucherStatusMsg');
         if (statusEl) statusEl.style.display = 'none';
         const btnRemove = document.getElementById('btnRemoveVoucher');
         if (btnRemove) btnRemove.style.display = 'none';
+        updateAgeVoucherFieldsUI(false);
         const chkPts = document.getElementById('chkUsePoints');
         if (chkPts && chkPts.checked) toggleUsePoints(true);
         else updateTotals();
@@ -1390,6 +1808,7 @@
         const payload = {
             maSuat: CHECKOUT_STATE.maSuat,
             maKM: CHECKOUT_STATE.maKM,
+            namSinh: document.getElementById('voucherBirthYear') ? document.getElementById('voucherBirthYear').value.trim() : '',
             sdt: phone,
             hoTen: hoTen,
             phuongThuc: CHECKOUT_STATE.currentMethod,
@@ -1599,7 +2018,23 @@
         document.getElementById('k80Code').textContent = '#' + (data.maHienThi || ('HD' + data.maDatVe));
         document.getElementById('k80Date').textContent = data.ngayDat;
         document.getElementById('k80Cashier').textContent = data.tenThuNgan || 'Thu ngân';
+        const custEl = document.getElementById('k80Customer');
+        if (custEl) {
+            custEl.textContent = (data.tenKhachHang || 'Khách vãng lai') + (data.sdtKhachHang ? (' (' + data.sdtKhachHang + ')') : '');
+        }
         document.getElementById('k80Method').textContent = data.phuongThuc || CHECKOUT_STATE.currentMethod;
+        const subEl = document.getElementById('k80Subtotal');
+        if (subEl) subEl.textContent = data.tamTinhFormatted || data.tongTienFormatted;
+        const discRow = document.getElementById('k80DiscountRow');
+        const discEl = document.getElementById('k80Discount');
+        if (discRow && discEl) {
+            if (data.tienGiam && parseFloat(data.tienGiam) > 0) {
+                discRow.style.display = 'flex';
+                discEl.textContent = '-' + (data.tienGiamFormatted || '0 đ');
+            } else {
+                discRow.style.display = 'none';
+            }
+        }
         document.getElementById('k80Total').textContent = data.tongTienFormatted;
         const barcodeVal = 'HD' + data.maDatVe;
         document.getElementById('k80BarcodeText').textContent = 'CINEMAX-' + barcodeVal;

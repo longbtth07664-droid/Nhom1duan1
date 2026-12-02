@@ -132,6 +132,7 @@ public class SuatChieuServlet extends HttpServlet {
     }
 
     private void renderView(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        suatChieuRepo.dongBoTrangThaiQuaGio();
         String maPhim = trimParam(req, "maPhim");
         String maPhong = trimParam(req, "maPhong");
         String dinhDang = trimParam(req, "dinhDang");

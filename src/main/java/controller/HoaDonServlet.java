@@ -46,14 +46,23 @@ public class HoaDonServlet extends HttpServlet {
                 }
 
                 DecimalFormat df = new DecimalFormat("#,##0");
+                java.math.BigDecimal tongTien = hd.getTongTien() != null ? hd.getTongTien() : java.math.BigDecimal.ZERO;
+                java.math.BigDecimal tienGiam = hd.getTienGiam() != null ? hd.getTienGiam() : java.math.BigDecimal.ZERO;
+                java.math.BigDecimal tamTinh = tongTien.add(tienGiam);
+
                 StringBuilder json = new StringBuilder();
                 json.append("{");
                 json.append("\"success\":true,");
                 json.append("\"maDatVe\":").append(hd.getMaDatVe()).append(",");
                 json.append("\"maHienThi\":\"").append(hd.getMaHienThi()).append("\",");
                 json.append("\"ngayDat\":\"").append(escapeJson(hd.getNgayDatFormatted())).append("\",");
-                json.append("\"tongTien\":").append(hd.getTongTien() != null ? hd.getTongTien() : 0).append(",");
+                json.append("\"tongTien\":").append(tongTien).append(",");
                 json.append("\"tongTienFormatted\":\"").append(escapeJson(hd.getTongTienFormatted())).append("\",");
+                json.append("\"tienGiam\":").append(tienGiam).append(",");
+                json.append("\"tienGiamFormatted\":\"").append(escapeJson(df.format(tienGiam) + " đ")).append("\",");
+                json.append("\"tamTinhFormatted\":\"").append(escapeJson(df.format(tamTinh) + " đ")).append("\",");
+                json.append("\"tenKhachHang\":\"").append(escapeJson(hd.getTenKhachHang())).append("\",");
+                json.append("\"sdtKhachHang\":\"").append(escapeJson(hd.getSdtKhachHang() != null ? hd.getSdtKhachHang() : "")).append("\",");
                 json.append("\"tenThuNgan\":\"").append(escapeJson(hd.getTenThuNgan() != null ? hd.getTenThuNgan() : "Thu ngân")).append("\",");
                 json.append("\"phuongThuc\":\"").append(escapeJson(hd.getPhuongThuc())).append("\",");
                 json.append("\"trangThai\":\"").append(escapeJson(hd.getTrangThai())).append("\",");
@@ -156,13 +165,31 @@ public class HoaDonServlet extends HttpServlet {
             try {
                 int id = Integer.parseInt(req.getParameter("id").trim());
                 Map<String, Object> info = hoaDonRepo.getExchangeInfo(id);
+                String blockedReason = (String) info.get("blockedReason");
+                if (blockedReason != null) {
+                    resp.getWriter().write("{\"success\":false,\"message\":\"" + escapeJson(blockedReason) + "\"}");
+                    return;
+                }
                 @SuppressWarnings("unchecked")
                 List<Map<String, Object>> showtimes = (List<Map<String, Object>>) info.get("showtimes");
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> oldSeats = (List<Map<String, Object>>) info.get("oldSeats");
                 StringBuilder sb = new StringBuilder();
                 sb.append("{\"success\":true,");
                 sb.append("\"ticketCount\":").append(info.get("ticketCount")).append(",");
                 sb.append("\"tenPhim\":\"").append(escapeJson((String) info.get("tenPhim"))).append("\",");
-                sb.append("\"showtimes\":[");
+                sb.append("\"dinhDang\":\"").append(escapeJson((String) info.get("dinhDang"))).append("\",");
+                sb.append("\"oldSeats\":[");
+                if (oldSeats != null) {
+                    for (int i = 0; i < oldSeats.size(); i++) {
+                        Map<String, Object> os = oldSeats.get(i);
+                        if (i > 0) sb.append(",");
+                        sb.append("{\"tenGhe\":\"").append(escapeJson((String) os.get("tenGhe"))).append("\",")
+                          .append("\"maLoaiGhe\":").append(os.get("maLoaiGhe")).append(",")
+                          .append("\"tenLoaiGhe\":\"").append(escapeJson((String) os.get("tenLoaiGhe"))).append("\"}");
+                    }
+                }
+                sb.append("],\"showtimes\":[");
                 for (int i = 0; i < showtimes.size(); i++) {
                     Map<String, Object> st = showtimes.get(i);
                     if (i > 0) sb.append(",");
@@ -193,6 +220,7 @@ public class HoaDonServlet extends HttpServlet {
                     if (i > 0) sb.append(",");
                     sb.append("{\"maGhe\":").append(s.get("maGhe"))
                       .append(",\"tenGhe\":\"").append(escapeJson((String) s.get("tenGhe"))).append("\"")
+                      .append(",\"maLoaiGhe\":").append(s.get("maLoaiGhe"))
                       .append(",\"loaiGhe\":\"").append(escapeJson((String) s.get("loaiGhe"))).append("\"}");
                 }
                 sb.append("]}");

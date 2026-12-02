@@ -50,11 +50,13 @@ public class HoaDonRepository {
     public List<HoaDon> getAll(String keyword, String fromDate, String toDate, String phuongThuc, String trangThai) {
         List<HoaDon> list = new ArrayList<>();
         StringBuilder sql = new StringBuilder();
-        sql.append("SELECT h.MaDatVe, h.MaTK, h.NgayDat, h.TongTien, h.TrangThai, ");
+        sql.append("SELECT h.MaDatVe, h.MaTK, h.NgayDat, h.TongTien, h.TienGiam, h.TrangThai, ");
         sql.append("tk.HoTen AS TenThuNgan, ");
+        sql.append("kh.HoTen AS TenKH, kh.SDT AS SdtKH, ");
         sql.append("tt.PhuongThuc AS PhuongThucTT ");
         sql.append("FROM HoaDon h ");
         sql.append("LEFT JOIN TaiKhoan tk ON h.MaTK = tk.MaTK ");
+        sql.append("LEFT JOIN KhachHang kh ON h.MaKH = kh.MaKH ");
         sql.append("LEFT JOIN ( ");
         sql.append("    SELECT MaDatVe, MAX(PhuongThuc) AS PhuongThuc ");
         sql.append("    FROM ThanhToan ");
@@ -66,7 +68,9 @@ public class HoaDonRepository {
 
         if (keyword != null && !keyword.trim().isEmpty()) {
             String kw = "%" + keyword.trim() + "%";
-            sql.append("AND (CAST(h.MaDatVe AS VARCHAR) LIKE ? OR tk.HoTen LIKE ?) ");
+            sql.append("AND (CAST(h.MaDatVe AS VARCHAR) LIKE ? OR tk.HoTen LIKE ? OR kh.HoTen LIKE ? OR kh.SDT LIKE ?) ");
+            params.add(kw);
+            params.add(kw);
             params.add(kw);
             params.add(kw);
         }
@@ -110,8 +114,11 @@ public class HoaDonRepository {
                         hd.setNgayDat(ts.toLocalDateTime());
                     }
                     hd.setTongTien(rs.getBigDecimal("TongTien"));
+                    hd.setTienGiam(rs.getBigDecimal("TienGiam"));
                     hd.setTrangThai(rs.getString("TrangThai"));
                     hd.setTenThuNgan(rs.getString("TenThuNgan"));
+                    hd.setTenKhachHang(rs.getString("TenKH"));
+                    hd.setSdtKhachHang(rs.getString("SdtKH"));
                     String pt = rs.getString("PhuongThucTT");
                     hd.setPhuongThuc(pt != null ? pt : "Tiền mặt");
                     list.add(hd);
@@ -130,9 +137,11 @@ public class HoaDonRepository {
         HoaDon hd = null;
         String sqlHd = "SELECT h.MaDatVe, h.MaTK, h.NgayDat, h.TongTien, h.TienGiam, h.TrangThai, " +
                 "tk.HoTen AS TenThuNgan, " +
+                "kh.HoTen AS TenKH, kh.SDT AS SdtKH, " +
                 "tt.PhuongThuc AS PhuongThucTT " +
                 "FROM HoaDon h " +
                 "LEFT JOIN TaiKhoan tk ON h.MaTK = tk.MaTK " +
+                "LEFT JOIN KhachHang kh ON h.MaKH = kh.MaKH " +
                 "LEFT JOIN (SELECT MaDatVe, MAX(PhuongThuc) AS PhuongThuc FROM ThanhToan GROUP BY MaDatVe) tt ON h.MaDatVe = tt.MaDatVe " +
                 "WHERE h.MaDatVe = ?";
 
@@ -152,6 +161,8 @@ public class HoaDonRepository {
                         hd.setTienGiam(rs.getBigDecimal("TienGiam"));
                         hd.setTrangThai(rs.getString("TrangThai"));
                         hd.setTenThuNgan(rs.getString("TenThuNgan"));
+                        hd.setTenKhachHang(rs.getString("TenKH"));
+                        hd.setSdtKhachHang(rs.getString("SdtKH"));
                         String pt = rs.getString("PhuongThucTT");
                         hd.setPhuongThuc(pt != null ? pt : "Tiền mặt");
                     }
@@ -275,7 +286,8 @@ public class HoaDonRepository {
     public String kiemTraGheHopLe(int maSuat, List<Integer> danhSachMaGhe) {
         if (danhSachMaGhe == null || danhSachMaGhe.isEmpty()) return null;
 
-        String sqlSuat = "SELECT TrangThai FROM SuatChieu WHERE MaSuat = ?";
+        String sqlSuat = "SELECT sc.TrangThai, sc.NgayChieu, sc.GioBatDau, p.TrangThai AS TTPhim, p.TenPhim " +
+                         "FROM SuatChieu sc LEFT JOIN Phim p ON sc.MaPhim = p.MaPhim WHERE sc.MaSuat = ?";
         String sqlGhe = "SELECT g.HangGhe, g.SoGhe, g.TrangThai AS TTGhe, v.TrangThai AS TTVe " +
                         "FROM Ghe g LEFT JOIN Ve v ON g.MaGhe = v.MaGhe AND v.MaSuat = ? AND v.TrangThai <> N'Đã hủy' " +
                         "WHERE g.MaGhe = ?";
@@ -284,13 +296,27 @@ public class HoaDonRepository {
              PreparedStatement psSuat = conn.prepareStatement(sqlSuat);
              PreparedStatement psGhe = conn.prepareStatement(sqlGhe)) {
 
-            // 1. Kiểm tra suất chiếu
+            // 1. Kiểm tra suất chiếu & trạng thái phim
             psSuat.setInt(1, maSuat);
             try (ResultSet rs = psSuat.executeQuery()) {
                 if (!rs.next()) return "Suất chiếu không tồn tại!";
                 String tt = rs.getString("TrangThai");
-                if ("Đã hủy".equalsIgnoreCase(tt) || "Đã đóng bán".equalsIgnoreCase(tt)) {
-                    return "Suất chiếu đã " + tt.toLowerCase() + " ở tab khác!";
+                if ("Đã hủy".equalsIgnoreCase(tt) || "Đã đóng bán".equalsIgnoreCase(tt) || "Đã chiếu".equalsIgnoreCase(tt)) {
+                    return "Suất chiếu đã " + tt.toLowerCase() + "!";
+                }
+                String ttPhim = rs.getString("TTPhim");
+                String tenPhim = rs.getString("TenPhim");
+                if (ttPhim == null || !"Đang chiếu".equalsIgnoreCase(ttPhim.trim())) {
+                    return "Phim '" + (tenPhim != null ? tenPhim : "") + "' đã ngừng chiếu hoặc chưa mở chiếu, không thể bán vé!";
+                }
+                java.sql.Date ngay = rs.getDate("NgayChieu");
+                Time gio = rs.getTime("GioBatDau");
+                if (ngay != null && gio != null) {
+                    LocalDate today = LocalDate.now();
+                    LocalDate showDate = ngay.toLocalDate();
+                    if (showDate.isBefore(today) || (showDate.isEqual(today) && !gio.toLocalTime().isAfter(java.time.LocalTime.now()))) {
+                        return "Suất chiếu đã bắt đầu/qua giờ, hệ thống đã đóng bán vé!";
+                    }
                 }
             }
 
@@ -841,35 +867,78 @@ public class HoaDonRepository {
         Map<String, Object> res = new HashMap<>();
         List<Map<String, Object>> showtimes = new ArrayList<>();
         int ticketCount = 0;
+        int checkedInCount = 0;
         int currentMaSuat = 0;
         int maPhim = 0;
         String tenPhim = "";
+        String currentDinhDang = "";
+        String trangThaiSuat = "";
+        LocalDate oldNgayChieu = null;
+        java.time.LocalTime oldGioBatDau = null;
+        String blockedReason = null;
+        List<Map<String, Object>> oldSeats = new ArrayList<>();
 
         try (Connection conn = getConnection()) {
-            String sqlInfo = "SELECT COUNT(v.MaVe) AS TicketCount, MIN(v.MaSuat) AS MaSuat, MIN(sc.MaPhim) AS MaPhim, MIN(p.TenPhim) AS TenPhim " +
-                    "FROM Ve v JOIN SuatChieu sc ON v.MaSuat = sc.MaSuat JOIN Phim p ON sc.MaPhim = p.MaPhim " +
-                    "WHERE v.MaDatVe = ? AND (v.TrangThai IS NULL OR v.TrangThai <> N'Đã hủy')";
+            String sqlInfo = "SELECT v.MaVe, v.MaSuat, v.TrangThai AS TTVe, g.HangGhe, g.SoGhe, g.MaLoaiGhe, lg.TenLoaiGhe, " +
+                    "sc.MaPhim, sc.DinhDang, sc.NgayChieu, sc.GioBatDau, sc.TrangThai AS TTSuat, p.TenPhim " +
+                    "FROM Ve v " +
+                    "JOIN Ghe g ON v.MaGhe = g.MaGhe " +
+                    "LEFT JOIN LoaiGhe lg ON g.MaLoaiGhe = lg.MaLoaiGhe " +
+                    "JOIN SuatChieu sc ON v.MaSuat = sc.MaSuat " +
+                    "JOIN Phim p ON sc.MaPhim = p.MaPhim " +
+                    "WHERE v.MaDatVe = ? AND (v.TrangThai IS NULL OR v.TrangThai <> N'Đã hủy') " +
+                    "ORDER BY v.MaVe ASC";
             try (PreparedStatement ps = conn.prepareStatement(sqlInfo)) {
                 ps.setInt(1, maDatVe);
                 try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        ticketCount = rs.getInt("TicketCount");
-                        currentMaSuat = rs.getInt("MaSuat");
-                        maPhim = rs.getInt("MaPhim");
-                        tenPhim = rs.getString("TenPhim");
+                    while (rs.next()) {
+                        ticketCount++;
+                        if (currentMaSuat == 0) {
+                            currentMaSuat = rs.getInt("MaSuat");
+                            maPhim = rs.getInt("MaPhim");
+                            tenPhim = rs.getString("TenPhim");
+                            currentDinhDang = rs.getString("DinhDang");
+                            trangThaiSuat = rs.getString("TTSuat");
+                            java.sql.Date d = rs.getDate("NgayChieu");
+                            if (d != null) oldNgayChieu = d.toLocalDate();
+                            Time t = rs.getTime("GioBatDau");
+                            if (t != null) oldGioBatDau = t.toLocalTime();
+                        }
+                        if ("Đã check-in".equalsIgnoreCase(rs.getString("TTVe"))) {
+                            checkedInCount++;
+                        }
+                        Map<String, Object> os = new HashMap<>();
+                        os.put("tenGhe", rs.getString("HangGhe") + rs.getInt("SoGhe"));
+                        os.put("maLoaiGhe", rs.getInt("MaLoaiGhe"));
+                        os.put("tenLoaiGhe", rs.getString("TenLoaiGhe") != null ? rs.getString("TenLoaiGhe") : "Ghế thường");
+                        oldSeats.add(os);
                     }
                 }
             }
 
-            if (maPhim > 0 && ticketCount > 0) {
+            if (ticketCount <= 0) {
+                blockedReason = "Hóa đơn này không có vé hợp lệ để đổi suất!";
+            } else if (checkedInCount > 0) {
+                blockedReason = "Hóa đơn đã có vé Check-in vào rạp, không thể đổi suất chiếu!";
+            } else if (!"Đã hủy".equalsIgnoreCase(trangThaiSuat) && oldNgayChieu != null && oldGioBatDau != null) {
+                LocalDate today = LocalDate.now();
+                java.time.LocalTime now = java.time.LocalTime.now();
+                if (oldNgayChieu.isBefore(today) || (oldNgayChieu.isEqual(today) && !oldGioBatDau.isAfter(now))) {
+                    blockedReason = "Suất chiếu cũ đã bắt đầu hoặc đã chiếu xong, không thể đổi suất!";
+                }
+            }
+
+            if (blockedReason == null && maPhim > 0 && ticketCount > 0) {
                 String sqlSuat = "SELECT sc.MaSuat, sc.NgayChieu, sc.GioBatDau, pc.TenPhong, sc.DinhDang " +
                         "FROM SuatChieu sc JOIN PhongChieu pc ON sc.MaPhong = pc.MaPhong " +
-                        "WHERE sc.MaPhim = ? AND sc.MaSuat <> ? AND (sc.TrangThai IS NULL OR sc.TrangThai NOT IN (N'Đã hủy', N'Đã đóng bán')) " +
-                        "AND sc.NgayChieu >= CAST(GETDATE() AS DATE) " +
+                        "WHERE sc.MaPhim = ? AND sc.MaSuat <> ? AND sc.DinhDang = ? " +
+                        "AND (sc.TrangThai IS NULL OR sc.TrangThai NOT IN (N'Đã hủy', N'Đã đóng bán', N'Đã chiếu')) " +
+                        "AND (sc.NgayChieu > CAST(GETDATE() AS DATE) OR (sc.NgayChieu = CAST(GETDATE() AS DATE) AND sc.GioBatDau > CAST(GETDATE() AS TIME))) " +
                         "ORDER BY sc.NgayChieu ASC, sc.GioBatDau ASC";
                 try (PreparedStatement ps = conn.prepareStatement(sqlSuat)) {
                     ps.setInt(1, maPhim);
                     ps.setInt(2, currentMaSuat);
+                    ps.setString(3, currentDinhDang != null ? currentDinhDang : "2D");
                     try (ResultSet rs = ps.executeQuery()) {
                         while (rs.next()) {
                             Map<String, Object> item = new HashMap<>();
@@ -891,6 +960,9 @@ public class HoaDonRepository {
         res.put("ticketCount", ticketCount);
         res.put("currentMaSuat", currentMaSuat);
         res.put("tenPhim", tenPhim);
+        res.put("dinhDang", currentDinhDang);
+        res.put("blockedReason", blockedReason);
+        res.put("oldSeats", oldSeats);
         res.put("showtimes", showtimes);
         return res;
     }
@@ -900,7 +972,7 @@ public class HoaDonRepository {
      */
     public List<Map<String, Object>> getFreeSeatsForShowtime(int maSuat) {
         List<Map<String, Object>> seats = new ArrayList<>();
-        String sql = "SELECT g.MaGhe, g.HangGhe, g.SoGhe, lg.TenLoaiGhe " +
+        String sql = "SELECT g.MaGhe, g.HangGhe, g.SoGhe, g.MaLoaiGhe, lg.TenLoaiGhe " +
                 "FROM Ghe g " +
                 "JOIN SuatChieu sc ON g.MaPhong = sc.MaPhong " +
                 "LEFT JOIN LoaiGhe lg ON g.MaLoaiGhe = lg.MaLoaiGhe " +
@@ -916,7 +988,8 @@ public class HoaDonRepository {
                     Map<String, Object> s = new HashMap<>();
                     s.put("maGhe", rs.getInt("MaGhe"));
                     s.put("tenGhe", rs.getString("HangGhe") + rs.getInt("SoGhe"));
-                    s.put("loaiGhe", rs.getString("TenLoaiGhe"));
+                    s.put("maLoaiGhe", rs.getInt("MaLoaiGhe"));
+                    s.put("loaiGhe", rs.getString("TenLoaiGhe") != null ? rs.getString("TenLoaiGhe") : "Ghế thường");
                     seats.add(s);
                 }
             }
@@ -927,7 +1000,7 @@ public class HoaDonRepository {
     }
 
     /**
-     * Thực hiện đổi suất chiếu & ghế mới cho toàn bộ vé của hóa đơn (giữ nguyên tiền & điểm tích lũy)
+     * Thực hiện đổi suất chiếu & ghế mới cho toàn bộ vé của hóa đơn (giữ nguyên tiền & điểm tích lũy, bắt buộc ngang hạng ghế & định dạng)
      */
     public boolean doiSuatChieu(int maDatVe, int newMaSuat, List<Integer> newSeatIds) {
         if (newSeatIds == null || newSeatIds.isEmpty()) return false;
@@ -937,11 +1010,38 @@ public class HoaDonRepository {
             conn.setAutoCommit(false);
 
             List<Integer> veIds = new ArrayList<>();
-            String sqlVe = "SELECT MaVe FROM Ve WHERE MaDatVe = ? AND (TrangThai IS NULL OR TrangThai <> N'Đã hủy') ORDER BY MaVe ASC";
+            List<Integer> oldSeatTypes = new ArrayList<>();
+            int oldMaPhim = 0;
+            String oldDinhDang = "";
+            String oldTrangThaiSuat = "";
+            LocalDate oldNgay = null;
+            java.time.LocalTime oldGio = null;
+
+            String sqlVe = "SELECT v.MaVe, v.TrangThai AS TTVe, g.MaLoaiGhe, sc.MaPhim, sc.DinhDang, sc.TrangThai AS TTSuat, sc.NgayChieu, sc.GioBatDau " +
+                    "FROM Ve v " +
+                    "JOIN Ghe g ON v.MaGhe = g.MaGhe " +
+                    "JOIN SuatChieu sc ON v.MaSuat = sc.MaSuat " +
+                    "WHERE v.MaDatVe = ? AND (v.TrangThai IS NULL OR v.TrangThai <> N'Đã hủy') ORDER BY v.MaVe ASC";
             try (PreparedStatement ps = conn.prepareStatement(sqlVe)) {
                 ps.setInt(1, maDatVe);
                 try (ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) veIds.add(rs.getInt("MaVe"));
+                    while (rs.next()) {
+                        if ("Đã check-in".equalsIgnoreCase(rs.getString("TTVe"))) {
+                            conn.rollback();
+                            return false;
+                        }
+                        if (oldMaPhim == 0) {
+                            oldMaPhim = rs.getInt("MaPhim");
+                            oldDinhDang = rs.getString("DinhDang");
+                            oldTrangThaiSuat = rs.getString("TTSuat");
+                            java.sql.Date d = rs.getDate("NgayChieu");
+                            if (d != null) oldNgay = d.toLocalDate();
+                            Time t = rs.getTime("GioBatDau");
+                            if (t != null) oldGio = t.toLocalTime();
+                        }
+                        veIds.add(rs.getInt("MaVe"));
+                        oldSeatTypes.add(rs.getInt("MaLoaiGhe"));
+                    }
                 }
             }
 
@@ -950,10 +1050,81 @@ public class HoaDonRepository {
                 return false;
             }
 
+            // Chặn đổi nếu suất cũ đã quá giờ (trừ khi suất cũ bị rạp hủy)
+            if (!"Đã hủy".equalsIgnoreCase(oldTrangThaiSuat) && oldNgay != null && oldGio != null) {
+                LocalDate today = LocalDate.now();
+                java.time.LocalTime now = java.time.LocalTime.now();
+                if (oldNgay.isBefore(today) || (oldNgay.isEqual(today) && !oldGio.isAfter(now))) {
+                    conn.rollback();
+                    return false;
+                }
+            }
+
+            // Kiểm tra suất chiếu mới: cùng phim, cùng định dạng, còn mở bán & chưa tới giờ chiếu
+            String sqlNewSuat = "SELECT MaPhim, DinhDang, TrangThai, NgayChieu, GioBatDau FROM SuatChieu WHERE MaSuat = ?";
+            try (PreparedStatement psNs = conn.prepareStatement(sqlNewSuat)) {
+                psNs.setInt(1, newMaSuat);
+                try (ResultSet rs = psNs.executeQuery()) {
+                    if (!rs.next()) {
+                        conn.rollback();
+                        return false;
+                    }
+                    int newMaPhim = rs.getInt("MaPhim");
+                    String newDinhDang = rs.getString("DinhDang");
+                    String newTT = rs.getString("TrangThai");
+                    java.sql.Date nd = rs.getDate("NgayChieu");
+                    Time nt = rs.getTime("GioBatDau");
+                    if (newMaPhim != oldMaPhim
+                            || (oldDinhDang != null && !oldDinhDang.equalsIgnoreCase(newDinhDang))
+                            || "Đã hủy".equalsIgnoreCase(newTT) || "Đã đóng bán".equalsIgnoreCase(newTT) || "Đã chiếu".equalsIgnoreCase(newTT)) {
+                        conn.rollback();
+                        return false;
+                    }
+                    if (nd != null && nt != null) {
+                        LocalDate today = LocalDate.now();
+                        java.time.LocalTime now = java.time.LocalTime.now();
+                        if (nd.toLocalDate().isBefore(today) || (nd.toLocalDate().isEqual(today) && !nt.toLocalTime().isAfter(now))) {
+                            conn.rollback();
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            // Lấy loại ghế của từng ghế mới và ghép đúng 1-1 theo MaLoaiGhe (ngang hạng ghế)
+            List<Integer> newSeatTypes = new ArrayList<>();
+            String sqlSeatType = "SELECT g.MaLoaiGhe FROM Ghe g JOIN SuatChieu sc ON g.MaPhong = sc.MaPhong WHERE g.MaGhe = ? AND sc.MaSuat = ? AND (g.TrangThai IS NULL OR g.TrangThai = N'Hoạt động')";
+            for (Integer seatId : newSeatIds) {
+                try (PreparedStatement psSt = conn.prepareStatement(sqlSeatType)) {
+                    psSt.setInt(1, seatId);
+                    psSt.setInt(2, newMaSuat);
+                    try (ResultSet rs = psSt.executeQuery()) {
+                        if (!rs.next()) {
+                            conn.rollback();
+                            return false;
+                        }
+                        newSeatTypes.add(rs.getInt("MaLoaiGhe"));
+                    }
+                }
+            }
+
+            List<Integer> matchedSeatIds = new ArrayList<>();
+            List<Integer> remainingSeatIds = new ArrayList<>(newSeatIds);
+            List<Integer> remainingSeatTypes = new ArrayList<>(newSeatTypes);
+            for (Integer reqType : oldSeatTypes) {
+                int matchIdx = remainingSeatTypes.indexOf(reqType);
+                if (matchIdx < 0) {
+                    conn.rollback();
+                    return false;
+                }
+                matchedSeatIds.add(remainingSeatIds.remove(matchIdx));
+                remainingSeatTypes.remove(matchIdx);
+            }
+
             String sqlCheckSeat = "SELECT COUNT(*) FROM Ve WHERE MaSuat = ? AND MaGhe = ? AND (TrangThai IS NULL OR TrangThai <> N'Đã hủy')";
             String sqlUpdateVe = "UPDATE Ve SET MaSuat = ?, MaGhe = ?, MaQR = ?, TrangThai = N'Đã bán' WHERE MaVe = ?";
             for (int i = 0; i < veIds.size(); i++) {
-                int seatId = newSeatIds.get(i);
+                int seatId = matchedSeatIds.get(i);
                 int veId = veIds.get(i);
 
                 try (PreparedStatement psChk = conn.prepareStatement(sqlCheckSeat)) {
@@ -1013,29 +1184,36 @@ public class HoaDonRepository {
         if (code == null || code.trim().isEmpty()) {
             result.put("success", false);
             result.put("statusCode", "INVALID_INPUT");
-            result.put("message", "Vui lòng nhập hoặc quét mã vé / mã vạch / mã QR!");
+            result.put("message", "Vui lòng nhập hoặc quét mã vé / mã hóa đơn / SĐT khách hàng!");
             return result;
         }
 
         String cleanCode = code.trim();
-        // Chuẩn hóa nếu quét dạng #VE12, VE12, #HD12, HD12
         String codeWithoutHash = cleanCode.startsWith("#") ? cleanCode.substring(1) : cleanCode;
+        boolean isPhone = cleanCode.matches("^0[0-9]{8,10}$");
+        String upperNoHash = codeWithoutHash.toUpperCase();
+        boolean isOrderCode = upperNoHash.startsWith("HD") || upperNoHash.startsWith("CINEMAX-HD") || isPhone;
         String numberOnly = codeWithoutHash.replaceAll("[^0-9]", "");
 
         String sql = "SELECT v.MaVe, v.MaDatVe, v.MaSuat, v.MaGhe, v.GiaVe, v.MaQR, v.TrangThai AS TrangThaiVe, " +
                 "g.HangGhe, g.SoGhe, " +
-                "p.TenPhim, pc.TenPhong, sc.NgayChieu, sc.GioBatDau, sc.TrangThai AS TrangThaiSuat, sc.LyDoHuy, " +
-                "hd.TrangThai AS TrangThaiHD, hd.TongTien " +
+                "p.TenPhim, pc.TenPhong, sc.NgayChieu, sc.GioBatDau, sc.GioKetThuc, sc.TrangThai AS TrangThaiSuat, sc.LyDoHuy, " +
+                "hd.TrangThai AS TrangThaiHD, hd.TongTien, kh.HoTen AS TenKH, kh.SDT AS SdtKH " +
                 "FROM Ve v " +
                 "LEFT JOIN Ghe g ON v.MaGhe = g.MaGhe " +
                 "LEFT JOIN SuatChieu sc ON v.MaSuat = sc.MaSuat " +
                 "LEFT JOIN Phim p ON sc.MaPhim = p.MaPhim " +
                 "LEFT JOIN PhongChieu pc ON sc.MaPhong = pc.MaPhong " +
                 "LEFT JOIN HoaDon hd ON v.MaDatVe = hd.MaDatVe " +
-                "WHERE v.MaQR = ? " +
-                "OR CAST(v.MaVe AS VARCHAR) = ? " +
-                "OR v.MaQR LIKE ? " +
-                (numberOnly.isEmpty() ? "" : "OR v.MaVe = ? OR (v.MaDatVe = ? AND v.TrangThai <> N'Đã hủy') ");
+                "LEFT JOIN KhachHang kh ON hd.MaKH = kh.MaKH " +
+                "WHERE " +
+                (isPhone
+                        ? "(kh.SDT = ? AND v.TrangThai <> N'Đã hủy' AND hd.TrangThai <> N'Đã hủy') "
+                        : ("v.MaQR = ? OR CAST(v.MaVe AS VARCHAR) = ? OR v.MaQR LIKE ? " +
+                           (numberOnly.isEmpty() ? "" : "OR v.MaVe = ? OR (v.MaDatVe = ? AND v.TrangThai <> N'Đã hủy') "))) +
+                "ORDER BY CASE WHEN sc.NgayChieu = CAST(GETDATE() AS DATE) THEN 0 ELSE 1 END, " +
+                "CASE WHEN v.TrangThai = N'Đã bán' THEN 0 WHEN v.TrangThai = N'Chờ thanh toán' THEN 1 WHEN v.TrangThai = N'Đã check-in' THEN 2 ELSE 3 END, " +
+                "v.MaDatVe DESC, v.MaVe ASC";
 
         try (Connection conn = getConnection()) {
             Ve ve = null;
@@ -1043,18 +1221,26 @@ public class HoaDonRepository {
             String trangThaiHD = "";
             String trangThaiSuat = "";
             String lyDoHuySuat = "";
+            String tenKhach = "";
+            String sdtKhach = "";
             java.sql.Date sqlNgayChieu = null;
             Time sqlGioBatDau = null;
+            Time sqlGioKetThuc = null;
 
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 int col = 1;
-                ps.setString(col++, cleanCode);
-                ps.setString(col++, codeWithoutHash);
-                ps.setString(col++, "%" + cleanCode + "%");
-                if (!numberOnly.isEmpty()) {
-                    int numVal = Integer.parseInt(numberOnly);
-                    ps.setInt(col++, numVal);
-                    ps.setInt(col++, numVal);
+                if (isPhone) {
+                    ps.setString(col++, cleanCode);
+                } else {
+                    ps.setString(col++, cleanCode);
+                    ps.setString(col++, codeWithoutHash);
+                    ps.setString(col++, "%" + cleanCode + "%");
+                    if (!numberOnly.isEmpty()) {
+                        long numLong = Long.parseLong(numberOnly);
+                        int numVal = numLong > Integer.MAX_VALUE ? -1 : (int) numLong;
+                        ps.setInt(col++, numVal);
+                        ps.setInt(col++, numVal);
+                    }
                 }
 
                 try (ResultSet rs = ps.executeQuery()) {
@@ -1073,6 +1259,8 @@ public class HoaDonRepository {
                         trangThaiHD = rs.getString("TrangThaiHD");
                         trangThaiSuat = rs.getString("TrangThaiSuat");
                         lyDoHuySuat = rs.getString("LyDoHuy");
+                        tenKhach = rs.getString("TenKH");
+                        sdtKhach = rs.getString("SdtKH");
 
                         String hang = rs.getString("HangGhe");
                         int so = rs.getInt("SoGhe");
@@ -1085,6 +1273,8 @@ public class HoaDonRepository {
 
                         sqlGioBatDau = rs.getTime("GioBatDau");
                         if (sqlGioBatDau != null) ve.setGioChieu(sqlGioBatDau.toString().substring(0, 5));
+
+                        sqlGioKetThuc = rs.getTime("GioKetThuc");
                     }
                 }
             }
@@ -1092,11 +1282,49 @@ public class HoaDonRepository {
             if (ve == null) {
                 result.put("success", false);
                 result.put("statusCode", "NOT_FOUND");
-                result.put("message", "Không tìm thấy thông tin vé phù hợp với mã [" + cleanCode + "]!");
+                result.put("message", "Không tìm thấy thông tin vé phù hợp với [" + cleanCode + "]!");
                 return result;
             }
 
             result.put("ve", ve);
+            result.put("tenKhachHang", tenKhach != null ? tenKhach : "Khách vãng lai");
+            result.put("sdtKhachHang", sdtKhach != null ? sdtKhach : "");
+
+            // Lấy toàn bộ danh sách vé thuộc hóa đơn này (nếu có nhiều vé)
+            List<Ve> orderTickets = new ArrayList<>();
+            String sqlOrder = "SELECT v.MaVe, v.MaDatVe, v.MaSuat, v.MaGhe, v.GiaVe, v.MaQR, v.TrangThai, " +
+                    "g.HangGhe, g.SoGhe, p.TenPhim, pc.TenPhong, sc.NgayChieu, sc.GioBatDau " +
+                    "FROM Ve v LEFT JOIN Ghe g ON v.MaGhe = g.MaGhe " +
+                    "LEFT JOIN SuatChieu sc ON v.MaSuat = sc.MaSuat " +
+                    "LEFT JOIN Phim p ON sc.MaPhim = p.MaPhim " +
+                    "LEFT JOIN PhongChieu pc ON sc.MaPhong = pc.MaPhong " +
+                    "WHERE v.MaDatVe = ? AND (v.TrangThai IS NULL OR v.TrangThai <> N'Đã hủy') ORDER BY v.MaVe ASC";
+            try (PreparedStatement psOrd = conn.prepareStatement(sqlOrder)) {
+                psOrd.setInt(1, ve.getMaDatVe());
+                try (ResultSet rs = psOrd.executeQuery()) {
+                    while (rs.next()) {
+                        Ve ov = new Ve();
+                        ov.setMaVe(rs.getInt("MaVe"));
+                        ov.setMaDatVe(rs.getInt("MaDatVe"));
+                        ov.setMaSuat(rs.getInt("MaSuat"));
+                        ov.setMaGhe(rs.getInt("MaGhe"));
+                        ov.setGiaVe(rs.getBigDecimal("GiaVe"));
+                        ov.setMaQR(rs.getString("MaQR"));
+                        ov.setTrangThai(rs.getString("TrangThai"));
+                        String hang = rs.getString("HangGhe");
+                        int so = rs.getInt("SoGhe");
+                        ov.setTenGhe((hang != null ? hang : "") + (so > 0 ? so : ""));
+                        ov.setTenPhim(rs.getString("TenPhim"));
+                        ov.setTenPhong(rs.getString("TenPhong"));
+                        java.sql.Date d = rs.getDate("NgayChieu");
+                        if (d != null) ov.setNgayChieu(d.toString());
+                        Time t = rs.getTime("GioBatDau");
+                        if (t != null) ov.setGioChieu(t.toString().substring(0, 5));
+                        orderTickets.add(ov);
+                    }
+                }
+            }
+            result.put("orderTickets", orderTickets);
 
             // 0. Kiểm tra nếu Suất chiếu đã bị HỦY / Tạm ngừng đột xuất
             if ("Đã hủy".equalsIgnoreCase(trangThaiSuat)) {
@@ -1123,15 +1351,15 @@ public class HoaDonRepository {
                 return result;
             }
 
-            // 3. Kiểm tra chống gian lận: Vé ĐÃ CHECK-IN trước đó
+            // 3. Kiểm tra chống gian lận: Tất cả vé (hoặc vé quét) ĐÃ CHECK-IN trước đó
             if ("Đã check-in".equalsIgnoreCase(trangThaiVe)) {
                 result.put("success", false);
                 result.put("statusCode", "ALREADY_CHECKED_IN");
-                result.put("message", "CẢNH BÁO: Vé này ĐÃ ĐƯỢC SOÁT VÉ (CHECK-IN) trước đó rồi! Không cho phép vào lại.");
+                result.put("message", "CẢNH BÁO: Toàn bộ vé trong đơn này (hoặc vé này) ĐÃ ĐƯỢC CHECK-IN hết trước đó rồi!");
                 return result;
             }
 
-            // 4. Kiểm tra Thời gian Suất chiếu thông minh (Nếu không phải duyệt đặc cách)
+            // 4. Kiểm tra Thời gian Suất chiếu thông minh (CẤM đặc cách khi sai ngày, quá sớm hoặc phim đã kết thúc!)
             if (!forceCheckIn && sqlNgayChieu != null) {
                 LocalDate today = LocalDate.now();
                 LocalDate showDate = sqlNgayChieu.toLocalDate();
@@ -1139,8 +1367,8 @@ public class HoaDonRepository {
                 if (!today.equals(showDate)) {
                     result.put("success", false);
                     result.put("statusCode", "WRONG_DATE");
-                    result.put("canForce", true);
-                    result.put("message", "Vé này chiếu ngày " + showDate + " (Hôm nay là " + today + "). Sai ngày chiếu!");
+                    result.put("canForce", false);
+                    result.put("message", "Vé này chiếu ngày " + showDate + " (Hôm nay là " + today + "). Sai ngày chiếu, không thể vào phòng!");
                     return result;
                 }
 
@@ -1150,27 +1378,50 @@ public class HoaDonRepository {
 
                     long minutesDiff = java.time.Duration.between(nowTime, showTime).toMinutes();
 
-                    // Nếu đến quá sớm (trước giờ chiếu trên 45 phút)
+                    // Nếu đến quá sớm (trước giờ chiếu trên 45 phút) -> CẤM ĐẶC CÁCH (tránh vào nhầm phòng đang chiếu phim khác!)
                     if (minutesDiff > 45) {
                         result.put("success", false);
                         result.put("statusCode", "TOO_EARLY");
-                        result.put("canForce", true);
-                        result.put("message", "Chưa đến giờ vào rạp! Suất chiếu lúc " + ve.getGioChieu() + " (còn " + minutesDiff + " phút nữa). Rạp chỉ mở cửa trước 45 phút.");
+                        result.put("canForce", false);
+                        result.put("message", "Chưa đến giờ mở cửa! Suất chiếu lúc " + ve.getGioChieu() + " (còn " + minutesDiff + " phút nữa). Phòng hiện có thể đang chiếu suất khác — chỉ mở cửa trước 45 phút.");
                         return result;
                     }
 
-                    // Nếu đến quá muộn (sau khi phim bắt đầu hơn 45 phút)
+                    // Kiểm tra phim đã kết thúc chưa (nếu có GioKetThuc)
+                    if (sqlGioKetThuc != null) {
+                        java.time.LocalTime endTime = sqlGioKetThuc.toLocalTime();
+                        boolean quaGioKetThuc = !endTime.isBefore(showTime)
+                                ? !nowTime.isBefore(endTime)
+                                : (nowTime.isBefore(showTime) && !nowTime.isBefore(endTime));
+                        if (quaGioKetThuc) {
+                            result.put("success", false);
+                            result.put("statusCode", "ENDED");
+                            result.put("canForce", false);
+                            result.put("message", "Suất chiếu lúc " + ve.getGioChieu() + " đã chiếu kết thúc! Vé đã hết hiệu lực, không thể duyệt đặc cách.");
+                            return result;
+                        }
+                    }
+
+                    // Nếu đến muộn > 45 phút nhưng phim VẪN ĐANG CHIẾU -> cho phép Duyệt đặc cách
                     if (minutesDiff < -45) {
                         result.put("success", false);
                         result.put("statusCode", "EXPIRED");
                         result.put("canForce", true);
-                        result.put("message", "Suất chiếu đã bắt đầu được " + Math.abs(minutesDiff) + " phút. Vé đã quá giờ quy định vào rạp!");
+                        result.put("message", "Suất chiếu đã bắt đầu được " + Math.abs(minutesDiff) + " phút (phim vẫn đang chiếu). Cần xác nhận duyệt đặc cách để khách vào xem nốt.");
                         return result;
                     }
                 }
             }
 
-            // 5. Hợp lệ -> Cập nhật trạng thái vé thành "Đã check-in"
+            // Nếu quét bằng mã Hóa đơn / SĐT và đơn có từ 2 vé trở lên -> trả về danh sách để chọn ghế check-in 1 lần
+            if (isOrderCode && orderTickets.size() > 1) {
+                result.put("success", true);
+                result.put("statusCode", "SELECT_TICKETS");
+                result.put("message", "Đơn #HD" + ve.getMaDatVe() + " có " + orderTickets.size() + " vé. Chọn các ghế muốn check-in bên dưới:");
+                return result;
+            }
+
+            // 5. Hợp lệ (1 vé) -> Cập nhật trạng thái vé thành "Đã check-in"
             String sqlUpdate = "UPDATE Ve SET TrangThai = N'Đã check-in' WHERE MaVe = ?";
             try (PreparedStatement psUp = conn.prepareStatement(sqlUpdate)) {
                 psUp.setInt(1, ve.getMaVe());
@@ -1188,6 +1439,87 @@ public class HoaDonRepository {
             result.put("success", false);
             result.put("statusCode", "ERROR");
             result.put("message", "Lỗi hệ thống khi soát vé: " + e.getMessage());
+            return result;
+        }
+    }
+
+    /**
+     * Check-in hàng loạt các vé đã tích chọn trong 1 hóa đơn
+     */
+    public Map<String, Object> xacNhanCheckInDanhSachVe(List<Integer> maVeIds, boolean forceCheckIn) {
+        Map<String, Object> result = new HashMap<>();
+        if (maVeIds == null || maVeIds.isEmpty()) {
+            result.put("success", false);
+            result.put("statusCode", "INVALID_INPUT");
+            result.put("message", "Vui lòng tích chọn ít nhất 1 ghế để check-in!");
+            return result;
+        }
+        List<Ve> checkedTickets = new ArrayList<>();
+        try (Connection conn = getConnection()) {
+            conn.setAutoCommit(false);
+            String sqlSel = "SELECT v.MaVe, v.MaDatVe, v.MaSuat, v.MaGhe, v.GiaVe, v.MaQR, v.TrangThai, " +
+                    "g.HangGhe, g.SoGhe, p.TenPhim, pc.TenPhong, sc.NgayChieu, sc.GioBatDau " +
+                    "FROM Ve v LEFT JOIN Ghe g ON v.MaGhe = g.MaGhe " +
+                    "LEFT JOIN SuatChieu sc ON v.MaSuat = sc.MaSuat " +
+                    "LEFT JOIN Phim p ON sc.MaPhim = p.MaPhim " +
+                    "LEFT JOIN PhongChieu pc ON sc.MaPhong = pc.MaPhong " +
+                    "WHERE v.MaVe = ? AND v.TrangThai = N'Đã bán'";
+            String sqlUp = "UPDATE Ve SET TrangThai = N'Đã check-in' WHERE MaVe = ? AND TrangThai = N'Đã bán'";
+
+            for (Integer maVe : maVeIds) {
+                Ve v = null;
+                try (PreparedStatement ps = conn.prepareStatement(sqlSel)) {
+                    ps.setInt(1, maVe);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            v = new Ve();
+                            v.setMaVe(rs.getInt("MaVe"));
+                            v.setMaDatVe(rs.getInt("MaDatVe"));
+                            v.setMaSuat(rs.getInt("MaSuat"));
+                            v.setMaGhe(rs.getInt("MaGhe"));
+                            v.setGiaVe(rs.getBigDecimal("GiaVe"));
+                            v.setMaQR(rs.getString("MaQR"));
+                            v.setTrangThai("Đã check-in");
+                            String hang = rs.getString("HangGhe");
+                            int so = rs.getInt("SoGhe");
+                            v.setTenGhe((hang != null ? hang : "") + (so > 0 ? so : ""));
+                            v.setTenPhim(rs.getString("TenPhim"));
+                            v.setTenPhong(rs.getString("TenPhong"));
+                            java.sql.Date d = rs.getDate("NgayChieu");
+                            if (d != null) v.setNgayChieu(d.toString());
+                            Time t = rs.getTime("GioBatDau");
+                            if (t != null) v.setGioChieu(t.toString().substring(0, 5));
+                        }
+                    }
+                }
+                if (v != null) {
+                    try (PreparedStatement psUp = conn.prepareStatement(sqlUp)) {
+                        psUp.setInt(1, maVe);
+                        if (psUp.executeUpdate() > 0) {
+                            checkedTickets.add(v);
+                        }
+                    }
+                }
+            }
+            conn.commit();
+
+            if (checkedTickets.isEmpty()) {
+                result.put("success", false);
+                result.put("statusCode", "ALREADY_CHECKED_IN");
+                result.put("message", "Các vé đã chọn đều đã được check-in trước đó hoặc không hợp lệ!");
+                return result;
+            }
+            result.put("success", true);
+            result.put("statusCode", "SUCCESS");
+            result.put("checkedTickets", checkedTickets);
+            result.put("ve", checkedTickets.get(0));
+            result.put("message", "Check-in thành công " + checkedTickets.size() + " vé! Mời quý khách vào phòng chiếu.");
+            return result;
+        } catch (Exception e) {
+            e.printStackTrace();
+            result.put("success", false);
+            result.put("statusCode", "ERROR");
+            result.put("message", "Lỗi khi check-in danh sách vé: " + e.getMessage());
             return result;
         }
     }

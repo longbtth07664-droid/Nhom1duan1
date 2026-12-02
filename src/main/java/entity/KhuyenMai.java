@@ -122,6 +122,14 @@ public class KhuyenMai {
      * - Độ tuổi khách hàng (HSSV / Trẻ em / Người cao tuổi)
      */
     public ValidationResult validate(SuatChieu sc, KhachHang kh, int soLuongVe, BigDecimal tongTien) {
+        return validate(sc, kh, soLuongVe, tongTien, tongTien, soLuongVe);
+    }
+
+    public ValidationResult validate(SuatChieu sc, KhachHang kh, int soLuongVe, BigDecimal tongTien, BigDecimal tongTienVe, int eligibleTickets) {
+        return validate(sc, kh, soLuongVe, tongTien, tongTienVe, eligibleTickets, false);
+    }
+
+    public ValidationResult validate(SuatChieu sc, KhachHang kh, int soLuongVe, BigDecimal tongTien, BigDecimal tongTienVe, int eligibleTickets, boolean skipAgeCheck) {
         // Lưu thời điểm hiện tại để dùng ở các bước sau.
         LocalDateTime now = LocalDateTime.now();
 
@@ -196,8 +204,8 @@ public class KhuyenMai {
             }
         }
 
-        // 7. KIỂM TRA ĐỘ TUỔI KHÁCH HÀNG (Dựa trên ngày sinh hoặc giấy tờ)
-        if (tuoiToiThieu != null || tuoiToiDa != null) {
+        // 7. KIỂM TRA ĐỘ TUỔI KHÁCH HÀNG (Dựa trên ngày sinh hoặc giấy tờ - bỏ qua nếu nhân viên POS đã xác thực tại quầy)
+        if (!skipAgeCheck && (tuoiToiThieu != null || tuoiToiDa != null)) {
             // Kiểm tra dữ liệu có tồn tại trước khi tiếp tục.
             if (kh == null || kh.getNgaySinh() == null) {
                 // Tạo đối tượng kết quả để chuyển sang bước tiếp theo.
@@ -217,10 +225,23 @@ public class KhuyenMai {
         }
 
         // 8. TÍNH TOÁN SỐ TIỀN GIẢM HỢP LỆ
+        boolean hasAgeLimit = (tuoiToiThieu != null || tuoiToiDa != null);
+        int apDungVe = (hasAgeLimit && soLuongVe > 0 && eligibleTickets > 0 && eligibleTickets <= soLuongVe)
+                ? eligibleTickets : soLuongVe;
+
+        BigDecimal baseAmount = tongTien;
+        if (hasAgeLimit && soLuongVe > 1 && apDungVe < soLuongVe) {
+            BigDecimal ticketPool = (tongTienVe != null && tongTienVe.compareTo(BigDecimal.ZERO) > 0) ? tongTienVe : tongTien;
+            if (ticketPool != null) {
+                baseAmount = ticketPool.multiply(BigDecimal.valueOf(apDungVe))
+                        .divide(BigDecimal.valueOf(soLuongVe), 0, RoundingMode.HALF_UP);
+            }
+        }
+
         BigDecimal tienGiam = BigDecimal.ZERO;
         // Kiểm tra dữ liệu có tồn tại trước khi tiếp tục.
-        if (phanTramGiam != null && phanTramGiam.compareTo(BigDecimal.ZERO) > 0 && tongTien != null) {
-            tienGiam = tongTien.multiply(phanTramGiam).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+        if (phanTramGiam != null && phanTramGiam.compareTo(BigDecimal.ZERO) > 0 && baseAmount != null) {
+            tienGiam = baseAmount.multiply(phanTramGiam).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
         }
         // Kiểm tra dữ liệu có tồn tại trước khi tiếp tục.
         if (soTienGiamToiDa != null && soTienGiamToiDa.compareTo(BigDecimal.ZERO) > 0) {
@@ -230,8 +251,11 @@ public class KhuyenMai {
             }
         }
 
+        String scopeNote = (hasAgeLimit && soLuongVe > 1 && apDungVe < soLuongVe)
+                ? (" cho " + apDungVe + "/" + soLuongVe + " vé đủ điều kiện")
+                : "";
         // Tạo đối tượng kết quả để chuyển sang bước tiếp theo.
-        return new ValidationResult(true, "Áp dụng thành công mã [" + maCode + "]! Đã giảm " + formatMoney(tienGiam), tienGiam);
+        return new ValidationResult(true, "Áp dụng thành công mã [" + maCode + "]" + scopeNote + "! Đã giảm " + formatMoney(tienGiam), tienGiam);
     }
 
     // Định dạng số tiền để hiển thị trong thông báo.

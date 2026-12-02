@@ -431,6 +431,7 @@
                 <tr>
                     <th style="width:100px;">Mã HĐ</th>
                     <th>Thời gian lập</th>
+                    <th>Khách hàng</th>
                     <th>Thu ngân</th>
                     <th>Phương thức</th>
                     <th>Tổng tiền</th>
@@ -442,7 +443,7 @@
                 <c:choose>
                     <c:when test="${empty danhSachHoaDon}">
                         <tr>
-                            <td colspan="7" style="text-align:center; padding:40px; color:#94a3b8;">
+                            <td colspan="8" style="text-align:center; padding:40px; color:#94a3b8;">
                                 <i class="fa-solid fa-inbox" style="font-size:32px; margin-bottom:10px; display:block;"></i>
                                 Không tìm thấy hóa đơn nào phù hợp với điều kiện tìm kiếm.
                             </td>
@@ -457,6 +458,12 @@
                                     </span>
                                 </td>
                                 <td>${hd.ngayDatFormatted}</td>
+                                <td>
+                                    <div style="font-weight:600; color:#0f172a;"><c:out value="${hd.tenKhachHang}"/></div>
+                                    <c:if test="${not empty hd.sdtKhachHang}">
+                                        <div style="font-size:11.5px; color:#64748b;"><i class="fa-solid fa-phone" style="font-size:10px; margin-right:3px;"></i><c:out value="${hd.sdtKhachHang}"/></div>
+                                    </c:if>
+                                </td>
                                 <td>
                                     <i class="fa-solid fa-user-tie" style="color:#64748b; margin-right:4px;"></i>
                                     <strong><c:out value="${hd.tenThuNgan}"/></strong>
@@ -608,6 +615,10 @@
                 <span id="rcCashier">Thu ngân</span>
             </div>
             <div class="receipt-row">
+                <span>Khách hàng:</span>
+                <span id="rcCustomer">Khách vãng lai</span>
+            </div>
+            <div class="receipt-row">
                 <span>Hình thức:</span>
                 <span id="rcPaymentMethod">Tiền mặt</span>
             </div>
@@ -634,6 +645,14 @@
 
             <div class="receipt-divider"></div>
 
+            <div class="receipt-row">
+                <span>Tạm tính:</span>
+                <span id="rcSubtotal">0 đ</span>
+            </div>
+            <div class="receipt-row" id="rcDiscountRow" style="display:none; color:#16a34a;">
+                <span>Giảm giá:</span>
+                <span id="rcDiscount">-0 đ</span>
+            </div>
             <div class="receipt-row grand-total">
                 <span>TỔNG CỘNG:</span>
                 <span id="rcTotalAmount">0 đ</span>
@@ -721,7 +740,23 @@
                 document.getElementById('rcCode').textContent = '#' + data.maHienThi;
                 document.getElementById('rcDate').textContent = data.ngayDat;
                 document.getElementById('rcCashier').textContent = data.tenThuNgan;
+                const rcCust = document.getElementById('rcCustomer');
+                if (rcCust) {
+                    rcCust.textContent = (data.tenKhachHang || 'Khách vãng lai') + (data.sdtKhachHang ? (' (' + data.sdtKhachHang + ')') : '');
+                }
                 document.getElementById('rcPaymentMethod').textContent = data.phuongThuc;
+                const rcSub = document.getElementById('rcSubtotal');
+                if (rcSub) rcSub.textContent = data.tamTinhFormatted || data.tongTienFormatted;
+                const rcDiscRow = document.getElementById('rcDiscountRow');
+                const rcDisc = document.getElementById('rcDiscount');
+                if (rcDiscRow && rcDisc) {
+                    if (data.tienGiam && parseFloat(data.tienGiam) > 0) {
+                        rcDiscRow.style.display = 'flex';
+                        rcDisc.textContent = '-' + (data.tienGiamFormatted || '0 đ');
+                    } else {
+                        rcDiscRow.style.display = 'none';
+                    }
+                }
                 document.getElementById('rcTotalAmount').textContent = data.tongTienFormatted;
                 const barcodeValue = 'HD' + data.maDatVe;
                 document.getElementById('rcBarcodeText').textContent = 'CINEMAX-' + barcodeValue;
@@ -901,31 +936,41 @@
     }
 
     // ==================== ĐỔI SUẤT CHIẾU (PHƯƠNG ÁN B) ====================
-    let EXCHANGE_STATE = { maDatVe: null, requiredSeats: 0, selectedSeatIds: [] };
+    let EXCHANGE_STATE = { maDatVe: null, requiredSeats: 0, requiredTypeCounts: {}, selectedSeats: [] };
 
     function openExchangeModal(maDatVe) {
-        EXCHANGE_STATE = { maDatVe: maDatVe, requiredSeats: 0, selectedSeatIds: [] };
+        EXCHANGE_STATE = { maDatVe: maDatVe, requiredSeats: 0, requiredTypeCounts: {}, selectedSeats: [] };
         document.getElementById('exHdTitle').textContent = '#HD' + maDatVe;
         document.getElementById('exMovieTitle').textContent = 'Đang tải...';
         document.getElementById('exTicketCount').textContent = '0';
         document.getElementById('exShowtimeSelect').innerHTML = '<option value="">-- Đang tải suất chiếu --</option>';
         document.getElementById('exSeatContainer').innerHTML = '<div style="color:#64748b; font-size:12.5px;">Vui lòng chọn suất chiếu mới ở trên.</div>';
-        document.getElementById('exchangeModal').classList.add('open');
+        document.getElementById('exchangeModal').classList.add('active');
 
         fetch('${pageContext.request.contextPath}/hoa-don?action=exchangeInfo&id=' + maDatVe)
             .then(r => r.json())
             .then(data => {
                 if (!data.success || data.ticketCount <= 0) {
-                    alert('Hóa đơn này không có vé hợp lệ để đổi suất!');
+                    alert(data.message || 'Hóa đơn này không hợp lệ để đổi suất!');
                     closeExchangeModal();
                     return;
                 }
                 EXCHANGE_STATE.requiredSeats = data.ticketCount;
-                document.getElementById('exMovieTitle').textContent = data.tenPhim || 'Phim';
-                document.getElementById('exTicketCount').textContent = data.ticketCount;
+                const counts = {};
+                const labels = [];
+                if (data.oldSeats && data.oldSeats.length > 0) {
+                    data.oldSeats.forEach(os => {
+                        const tid = String(os.maLoaiGhe || 1);
+                        counts[tid] = (counts[tid] || 0) + 1;
+                        labels.push(os.tenGhe + ' (' + (os.tenLoaiGhe || 'Thường') + ')');
+                    });
+                }
+                EXCHANGE_STATE.requiredTypeCounts = counts;
+                document.getElementById('exMovieTitle').textContent = (data.tenPhim || 'Phim') + (data.dinhDang ? (' [' + data.dinhDang + ']') : '');
+                document.getElementById('exTicketCount').textContent = data.ticketCount + (labels.length ? (' — ' + labels.join(', ')) : '');
                 const sel = document.getElementById('exShowtimeSelect');
                 if (!data.showtimes || data.showtimes.length === 0) {
-                    sel.innerHTML = '<option value="">-- Không còn suất chiếu thay thế cùng phim --</option>';
+                    sel.innerHTML = '<option value="">-- Không còn suất chiếu thay thế cùng phim & cùng định dạng --</option>';
                 } else {
                     sel.innerHTML = '<option value="">-- Chọn suất chiếu thay thế --</option>';
                     data.showtimes.forEach(s => {
@@ -943,7 +988,7 @@
     }
 
     function onExchangeShowtimeChange(maSuat) {
-        EXCHANGE_STATE.selectedSeatIds = [];
+        EXCHANGE_STATE.selectedSeats = [];
         const container = document.getElementById('exSeatContainer');
         if (!maSuat) {
             container.innerHTML = '<div style="color:#64748b; font-size:12.5px;">Vui lòng chọn suất chiếu mới ở trên.</div>';
@@ -958,30 +1003,42 @@
                     container.innerHTML = '<div style="color:#dc2626; font-size:12.5px; font-weight:600;">Suất này chỉ còn ' + seats.length + ' ghế trống, không đủ ' + EXCHANGE_STATE.requiredSeats + ' ghế để đổi!</div>';
                     return;
                 }
-                let html = '<div style="display:flex; flex-wrap:wrap; gap:6px; max-height:180px; overflow-y:auto; padding:4px;">';
+                let html = '<div style="display:flex; flex-wrap:wrap; gap:6px; max-height:190px; overflow-y:auto; padding:4px;">';
                 seats.forEach(s => {
-                    html += '<button type="button" class="ex-seat-btn" data-id="' + s.maGhe + '" onclick="toggleExchangeSeat(this, ' + s.maGhe + ')" ' +
-                        'style="padding:5px 10px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; font-size:12px; font-weight:700; cursor:pointer;">' +
-                        s.tenGhe + '</button>';
+                    const tid = String(s.maLoaiGhe || 1);
+                    const allowed = (EXCHANGE_STATE.requiredTypeCounts[tid] || 0) > 0;
+                    const loai = s.loaiGhe || 'Thường';
+                    const title = allowed ? (s.tenGhe + ' - ' + loai) : (s.tenGhe + ' (' + loai + ') - Không cùng hạng ghế đã mua');
+                    html += '<button type="button" class="ex-seat-btn" data-id="' + s.maGhe + '" data-type="' + tid + '" ' +
+                        (allowed ? ('onclick="toggleExchangeSeat(this, ' + s.maGhe + ', \'' + tid + '\')" ') : 'disabled ') +
+                        'title="' + title + '" ' +
+                        'style="padding:5px 10px; border-radius:6px; border:1px solid #cbd5e1; background:' + (allowed ? '#fff' : '#f1f5f9') + '; color:' + (allowed ? '#0f172a' : '#94a3b8') + '; font-size:12px; font-weight:700; cursor:' + (allowed ? 'pointer' : 'not-allowed') + '; opacity:' + (allowed ? '1' : '0.55') + ';">' +
+                        s.tenGhe + ' <span style="font-weight:500; font-size:10px;">(' + loai + ')</span></button>';
                 });
                 html += '</div>';
                 container.innerHTML = html;
             });
     }
 
-    function toggleExchangeSeat(btn, maGhe) {
-        const idx = EXCHANGE_STATE.selectedSeatIds.indexOf(maGhe);
+    function toggleExchangeSeat(btn, maGhe, typeId) {
+        const idx = EXCHANGE_STATE.selectedSeats.findIndex(x => x.maGhe === maGhe);
         if (idx >= 0) {
-            EXCHANGE_STATE.selectedSeatIds.splice(idx, 1);
+            EXCHANGE_STATE.selectedSeats.splice(idx, 1);
             btn.style.background = '#fff';
             btn.style.color = '#0f172a';
             btn.style.borderColor = '#cbd5e1';
         } else {
-            if (EXCHANGE_STATE.selectedSeatIds.length >= EXCHANGE_STATE.requiredSeats) {
+            if (EXCHANGE_STATE.selectedSeats.length >= EXCHANGE_STATE.requiredSeats) {
                 alert('Chỉ được chọn đúng ' + EXCHANGE_STATE.requiredSeats + ' ghế tương ứng với số vé đã mua!');
                 return;
             }
-            EXCHANGE_STATE.selectedSeatIds.push(maGhe);
+            const reqCount = EXCHANGE_STATE.requiredTypeCounts[typeId] || 0;
+            const curTypeCount = EXCHANGE_STATE.selectedSeats.filter(x => x.typeId === typeId).length;
+            if (curTypeCount >= reqCount) {
+                alert('Bạn chỉ được chọn tối đa ' + reqCount + ' ghế thuộc hạng này để đảm bảo ngang giá vé!');
+                return;
+            }
+            EXCHANGE_STATE.selectedSeats.push({ maGhe: maGhe, typeId: typeId });
             btn.style.background = '#e11d48';
             btn.style.color = '#fff';
             btn.style.borderColor = '#e11d48';
@@ -994,20 +1051,24 @@
             alert('Vui lòng chọn suất chiếu mới!');
             return;
         }
-        if (EXCHANGE_STATE.selectedSeatIds.length !== EXCHANGE_STATE.requiredSeats) {
-            alert('Vui lòng chọn đủ ' + EXCHANGE_STATE.requiredSeats + ' ghế mới!');
+        if (EXCHANGE_STATE.selectedSeats.length !== EXCHANGE_STATE.requiredSeats) {
+            alert('Vui lòng chọn đủ ' + EXCHANGE_STATE.requiredSeats + ' ghế mới đúng hạng!');
             return;
         }
+        const seatIds = EXCHANGE_STATE.selectedSeats.map(x => x.maGhe);
+        const targetId = EXCHANGE_STATE.maDatVe;
         const url = '${pageContext.request.contextPath}/hoa-don?action=confirmExchange'
-            + '&id=' + EXCHANGE_STATE.maDatVe
+            + '&id=' + targetId
             + '&maSuat=' + encodeURIComponent(maSuat)
-            + '&seatIds=' + encodeURIComponent(EXCHANGE_STATE.selectedSeatIds.join(','));
+            + '&seatIds=' + encodeURIComponent(seatIds.join(','));
         fetch(url)
             .then(r => r.json())
             .then(data => {
                 if (data.success) {
-                    alert(data.message);
-                    window.location.reload();
+                    window.needsReloadAfterPrint = true;
+                    closeExchangeModal();
+                    alert(data.message + '\nHệ thống sẽ mở phiếu vé K80 mới để bạn in lại cho khách.');
+                    viewInvoiceDetail(targetId);
                 } else {
                     alert(data.message || 'Đổi suất thất bại!');
                 }
@@ -1016,7 +1077,7 @@
     }
 
     function closeExchangeModal() {
-        document.getElementById('exchangeModal').classList.remove('open');
+        document.getElementById('exchangeModal').classList.remove('active');
     }
 </script>
 
