@@ -22,7 +22,28 @@ import java.util.List;
 // Repository xử lý mọi thao tác CSDL cho module Combo (Hibernate ORM)
 // Tra cứu chức năng: docs/TRA_CUU_COMBO_SAN_PHAM_THONG_KE.txt
 public class ComboRepository {
+    private static volatile boolean stockColumnEnsured = false;
+
+    private static void ensureComboStockColumn() {
+        if (stockColumnEnsured) return;
+        synchronized (ComboRepository.class) {
+            if (stockColumnEnsured) return;
+            try (Session session = HibernateConfig.getFACTORY().openSession()) {
+                Transaction tx = session.beginTransaction();
+                session.createNativeQuery(
+                        "IF COL_LENGTH('dbo.Combo', 'SoLuongTon') IS NULL " +
+                        "ALTER TABLE dbo.Combo ADD SoLuongTon INT NOT NULL CONSTRAINT DF_Combo_SoLuongTon DEFAULT (20) WITH VALUES"
+                ).executeUpdate();
+                tx.commit();
+                stockColumnEnsured = true;
+            } catch (Exception e) {
+                System.err.println("Không thể kiểm tra/tạo cột Combo.SoLuongTon: " + e.getMessage());
+            }
+        }
+    }
+
     protected Session openSession() {
+        ensureComboStockColumn();
         return HibernateConfig.getFACTORY().openSession();
     }
 

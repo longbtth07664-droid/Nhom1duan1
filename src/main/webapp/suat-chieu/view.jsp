@@ -698,8 +698,13 @@
                         <td>
                             <div class="movie-cell">
                                 <c:choose>
+                                    <c:when test="${not empty sc.phim.poster && (sc.phim.poster.startsWith('http://') or sc.phim.poster.startsWith('https://'))}">
+                                        <img src="<c:out value='${sc.phim.poster}'/>" class="movie-thumb" alt="Poster" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <div class="movie-thumb" style="display: none; align-items: center; justify-content: center; font-size: 10px; color: #94a3b8;">FILM</div>
+                                    </c:when>
                                     <c:when test="${not empty sc.phim.poster}">
-                                        <img src="${pageContext.request.contextPath}/assets/images/${sc.phim.poster}" class="movie-thumb" alt="Poster" onerror="this.src='https://placehold.co/34x48?text=FILM'">
+                                        <img src="${pageContext.request.contextPath}/assets/images/<c:out value='${sc.phim.poster}'/>" class="movie-thumb" alt="Poster" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <div class="movie-thumb" style="display: none; align-items: center; justify-content: center; font-size: 10px; color: #94a3b8;">FILM</div>
                                     </c:when>
                                     <c:otherwise>
                                         <div class="movie-thumb" style="display: flex; align-items: center; justify-content: center; font-size: 10px; color: #94a3b8;">FILM</div>

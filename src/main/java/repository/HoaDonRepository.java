@@ -348,7 +348,7 @@ public class HoaDonRepository {
     public String kiemTraComboHopLe(List<ChiTietHoaDon> danhSachCombo) {
         if (danhSachCombo == null || danhSachCombo.isEmpty()) return null;
 
-        String sqlCombo = "SELECT TenCombo, GiaCombo, TrangThai FROM Combo WHERE MaCombo = ?";
+        String sqlCombo = "SELECT TenCombo, GiaCombo, TrangThai, SoLuongTon FROM Combo WHERE MaCombo = ?";
         String sqlSP = "SELECT TenSP, GiaBan, SoLuongTon, TrangThai FROM SanPham WHERE MaSP = ?";
 
         try (Connection conn = getConnection();
@@ -365,12 +365,16 @@ public class HoaDonRepository {
                         String ten = rs.getString("TenCombo");
                         String tt = rs.getString("TrangThai");
                         BigDecimal giaDb = rs.getBigDecimal("GiaCombo");
+                        int ton = rs.getInt("SoLuongTon");
 
                         if (tt != null && !"Đang bán".equalsIgnoreCase(tt.trim())) {
                             return "Combo '" + ten + "' đã ngừng bán ở tab khác!";
                         }
                         if (ct.getDonGia() != null && giaDb != null && giaDb.compareTo(ct.getDonGia()) != 0) {
                             return "Giá Combo '" + ten + "' vừa được cập nhật ở tab khác! Vui lòng tải lại đơn.";
+                        }
+                        if (ton < ct.getSoLuong()) {
+                            return "Combo '" + ten + "' chỉ còn " + ton + " suất trong kho!";
                         }
                     }
                 } else if (ct.getMaSP() != null && ct.getMaSP() > 0) {
@@ -527,6 +531,34 @@ public class HoaDonRepository {
                         psCombo.addBatch();
                     }
                     psCombo.executeBatch();
+                }
+
+                // Trừ số lượng tồn kho của Combo và Sản phẩm bán lẻ ngay khi tạo hóa đơn
+                String sqlDeductCombo = "UPDATE Combo SET SoLuongTon = SoLuongTon - ? WHERE MaCombo = ? AND SoLuongTon >= ?";
+                String sqlDeductSP = "UPDATE SanPham SET SoLuongTon = SoLuongTon - ? WHERE MaSP = ? AND SoLuongTon >= ?";
+                try (PreparedStatement psDedCombo = conn.prepareStatement(sqlDeductCombo);
+                     PreparedStatement psDedSP = conn.prepareStatement(sqlDeductSP)) {
+                    for (ChiTietHoaDon ct : listCombo) {
+                        if (ct.getSoLuong() == null || ct.getSoLuong() <= 0) continue;
+                        int qty = ct.getSoLuong();
+                        if (ct.getMaSP() != null && ct.getMaSP() > 0) {
+                            psDedSP.setInt(1, qty);
+                            psDedSP.setInt(2, ct.getMaSP());
+                            psDedSP.setInt(3, qty);
+                            if (psDedSP.executeUpdate() == 0) {
+                                conn.rollback();
+                                return -1;
+                            }
+                        } else if (ct.getMaCombo() != null && ct.getMaCombo() > 0) {
+                            psDedCombo.setInt(1, qty);
+                            psDedCombo.setInt(2, ct.getMaCombo());
+                            psDedCombo.setInt(3, qty);
+                            if (psDedCombo.executeUpdate() == 0) {
+                                conn.rollback();
+                                return -1;
+                            }
+                        }
+                    }
                 }
             }
 
@@ -825,6 +857,50 @@ public class HoaDonRepository {
                 }
             } catch (Exception ex) {
                 System.err.println("Bỏ qua lỗi hoàn điểm khi hủy hóa đơn: " + ex.getMessage());
+            }
+
+            // Hoàn trả số lượng tồn kho Combo / Sản phẩm nếu hóa đơn chưa bị hủy trước đó
+            try {
+                String sqlStatus = "SELECT TrangThai FROM HoaDon WHERE MaDatVe = ?";
+                String curStatus = null;
+                try (PreparedStatement psSt = conn.prepareStatement(sqlStatus)) {
+                    psSt.setInt(1, maDatVe);
+                    try (ResultSet rsSt = psSt.executeQuery()) {
+                        if (rsSt.next()) curStatus = rsSt.getString("TrangThai");
+                    }
+                }
+                if (curStatus != null && !"Đã hủy".equalsIgnoreCase(curStatus.trim())) {
+                    boolean hasMaSPCol = checkColumnExists(conn, "ChiTietHoaDon", "MaSP");
+                    String sqlCt = hasMaSPCol
+                            ? "SELECT MaSP, MaCombo, SoLuong FROM ChiTietHoaDon WHERE MaDatVe = ?"
+                            : "SELECT NULL AS MaSP, MaCombo, SoLuong FROM ChiTietHoaDon WHERE MaDatVe = ?";
+                    String sqlRestoreCombo = "UPDATE Combo SET SoLuongTon = SoLuongTon + ? WHERE MaCombo = ?";
+                    String sqlRestoreSP = "UPDATE SanPham SET SoLuongTon = SoLuongTon + ? WHERE MaSP = ?";
+                    try (PreparedStatement psCt = conn.prepareStatement(sqlCt);
+                         PreparedStatement psResCombo = conn.prepareStatement(sqlRestoreCombo);
+                         PreparedStatement psResSP = conn.prepareStatement(sqlRestoreSP)) {
+                        psCt.setInt(1, maDatVe);
+                        try (ResultSet rsCt = psCt.executeQuery()) {
+                            while (rsCt.next()) {
+                                Integer mSp = (Integer) rsCt.getObject("MaSP");
+                                Integer mCb = (Integer) rsCt.getObject("MaCombo");
+                                int sl = rsCt.getInt("SoLuong");
+                                if (sl <= 0) continue;
+                                if (mSp != null && mSp > 0) {
+                                    psResSP.setInt(1, sl);
+                                    psResSP.setInt(2, mSp);
+                                    psResSP.executeUpdate();
+                                } else if (mCb != null && mCb > 0) {
+                                    psResCombo.setInt(1, sl);
+                                    psResCombo.setInt(2, mCb);
+                                    psResCombo.executeUpdate();
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                System.err.println("Bỏ qua lỗi hoàn tồn kho khi hủy hóa đơn: " + ex.getMessage());
             }
 
             String sqlHd = "UPDATE HoaDon SET TrangThai = N'Đã hủy' WHERE MaDatVe = ?";

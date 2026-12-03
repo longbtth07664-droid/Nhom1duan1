@@ -141,6 +141,7 @@ public class ThanhToanServlet extends HttpServlet {
             String tienVeStr = req.getParameter("tienVe");
             String seatsCountStr = req.getParameter("seatsCount");
             String eligibleTicketsStr = req.getParameter("eligibleTickets");
+            String eligibleAmountStr = req.getParameter("eligibleAmount");
             String namSinhStr = req.getParameter("namSinh");
 
             if (code == null || code.trim().isEmpty()) {
@@ -212,7 +213,15 @@ public class ThanhToanServlet extends HttpServlet {
                 } catch (Exception ignored) {}
             }
 
-            KhuyenMai.ValidationResult res = km.validate(sc, kh, seatsCount, tongTienVal, tienVeVal, eligibleTickets, true);
+            BigDecimal eligibleAmountVal = null;
+            if (eligibleAmountStr != null && !eligibleAmountStr.trim().isEmpty()) {
+                try {
+                    BigDecimal parsedAmt = new BigDecimal(eligibleAmountStr.replaceAll("[^0-9.]", ""));
+                    if (parsedAmt.compareTo(BigDecimal.ZERO) > 0) eligibleAmountVal = parsedAmt;
+                } catch (Exception ignored) {}
+            }
+
+            KhuyenMai.ValidationResult res = km.validate(sc, kh, seatsCount, tongTienVal, tienVeVal, eligibleTickets, eligibleAmountVal, true);
             if (res.isValid()) {
                 boolean hasAgeLimit = km.getTuoiToiThieu() != null || km.getTuoiToiDa() != null;
                 StringBuilder sb = new StringBuilder();

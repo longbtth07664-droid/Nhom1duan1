@@ -882,17 +882,15 @@
                             </button>
                         </div>
 
-                        <div id="ageVoucherFieldsWrap" style="display:none; margin-top:4px;">
-                            <div id="eligibleTicketsWrap" style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff; border:1px solid var(--border-strong); border-radius:8px; padding:6px 12px; box-sizing:border-box;">
-                                <label for="voucherEligibleTickets" style="font-size:12px; font-weight:700; color:#475569; margin:0;">
-                                    Số vé áp dụng ưu đãi:
-                                </label>
-                                <div style="display:flex; align-items:center; gap:6px;">
-                                    <input type="number" id="voucherEligibleTickets" min="1" value="1"
-                                           style="width:52px; height:28px; border:1px solid #cbd5e1; border-radius:6px; outline:none; font-weight:800; color:#e11d48; text-align:center; font-size:13px;"
-                                           onchange="if(CHECKOUT_STATE.voucherCode) applyVoucherCode();">
-                                    <span id="eligibleTicketsTotalLabel" style="font-size:12px; color:#64748b; font-weight:600;">/ 1 vé</span>
+                        <div id="ageVoucherFieldsWrap" style="display:none; margin-top:6px;">
+                            <div id="eligibleTicketsWrap" style="background:#fff; border:1px solid var(--border-strong); border-radius:8px; padding:8px 10px; box-sizing:border-box;">
+                                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                                    <span style="font-size:11.5px; font-weight:700; color:#475569;">
+                                        Chọn vé áp dụng ưu đãi:
+                                    </span>
+                                    <span id="eligibleTicketsTotalLabel" style="font-size:11.5px; color:#e11d48; font-weight:700;">1 / 1 vé</span>
                                 </div>
+                                <div id="eligibleSeatsList" style="display:flex; flex-direction:column; gap:5px; max-height:150px; overflow-y:auto;"></div>
                             </div>
                         </div>
 
@@ -1618,15 +1616,58 @@
 
     function updateAgeVoucherFieldsUI(hasAgeLimit) {
         const wrap = document.getElementById('ageVoucherFieldsWrap');
+        const listEl = document.getElementById('eligibleSeatsList');
         const totalLabel = document.getElementById('eligibleTicketsTotalLabel');
-        const seatsCount = CHECKOUT_STATE.selectedSeats ? CHECKOUT_STATE.selectedSeats.length : 1;
-        if (!wrap) return;
+        const seats = CHECKOUT_STATE.selectedSeats || [];
+        const seatsCount = seats.length;
+        if (!wrap || !listEl) return;
         if (!hasAgeLimit || seatsCount < 2) {
             wrap.style.display = 'none';
             return;
         }
+
+        // Lưu lại các ghế đã tích trước đó (nếu có)
+        const prevChecked = new Set(
+            Array.from(listEl.querySelectorAll('.chk-eligible-seat:checked')).map(cb => String(cb.value))
+        );
+
+        let html = '';
+        seats.forEach((s, idx) => {
+            const seatId = String(s.maGhe);
+            const checked = prevChecked.size > 0 ? prevChecked.has(seatId) : (idx === 0);
+            const seatType = s.loaiGhe || 'Thường';
+            const seatPrice = parseFloat(s.gia) || 0;
+            html += '<label style="display:flex; align-items:center; justify-content:space-between; padding:5px 8px; border-radius:6px; border:1px solid #e2e8f0; background:#f8fafc; cursor:pointer; font-size:12px;">'
+                + '<span style="display:flex; align-items:center; gap:7px;">'
+                + '<input type="checkbox" class="chk-eligible-seat" value="' + seatId + '" data-price="' + seatPrice + '" ' + (checked ? 'checked' : '')
+                + ' style="width:15px; height:15px; accent-color:#e11d48;" onchange="onEligibleSeatChange(this)">'
+                + '<strong style="color:#0f172a;">' + (s.tenGhe || seatId) + '</strong>'
+                + '<span style="font-size:11px; color:#64748b; background:#e2e8f0; padding:1px 6px; border-radius:4px;">' + seatType + '</span>'
+                + '</span>'
+                + '<span style="font-weight:700; color:#e11d48;">' + formatVND(seatPrice) + '</span>'
+                + '</label>';
+        });
+        listEl.innerHTML = html;
+
+        const checkedCount = listEl.querySelectorAll('.chk-eligible-seat:checked').length;
+        if (totalLabel) totalLabel.textContent = checkedCount + ' / ' + seatsCount + ' vé';
         wrap.style.display = 'block';
-        if (totalLabel) totalLabel.textContent = '/ ' + seatsCount + ' vé';
+    }
+
+    function onEligibleSeatChange(cb) {
+        const listEl = document.getElementById('eligibleSeatsList');
+        if (!listEl) return;
+        const checked = listEl.querySelectorAll('.chk-eligible-seat:checked');
+        if (checked.length === 0 && cb) {
+            cb.checked = true;
+            return;
+        }
+        const seatsCount = (CHECKOUT_STATE.selectedSeats || []).length;
+        const totalLabel = document.getElementById('eligibleTicketsTotalLabel');
+        if (totalLabel) totalLabel.textContent = listEl.querySelectorAll('.chk-eligible-seat:checked').length + ' / ' + seatsCount + ' vé';
+        if (CHECKOUT_STATE.voucherCode) {
+            applyVoucherCode();
+        }
     }
 
     function onSelectVoucherItem(itemEl) {
@@ -1662,14 +1703,17 @@
         const sdt = (CHECKOUT_STATE.customer && CHECKOUT_STATE.customer.sdt)
             ? CHECKOUT_STATE.customer.sdt
             : (document.getElementById('memberPhone') ? document.getElementById('memberPhone').value.trim() : '');
-        const namSinh = document.getElementById('voucherBirthYear') ? document.getElementById('voucherBirthYear').value.trim() : '';
-        const eligInput = document.getElementById('voucherEligibleTickets');
-        if (eligInput) {
-            eligInput.max = Math.max(1, seatsCount);
-            if (parseInt(eligInput.value) > seatsCount) eligInput.value = seatsCount;
-            if (!eligInput.value || parseInt(eligInput.value) < 1) eligInput.value = 1;
+        const namSinh = '';
+        const checkedBoxes = document.querySelectorAll('#eligibleSeatsList .chk-eligible-seat:checked');
+        let eligibleTickets = seatsCount;
+        let eligibleAmount = CHECKOUT_STATE.ticketTotal;
+        if (checkedBoxes && checkedBoxes.length > 0 && seatsCount >= 2) {
+            eligibleTickets = checkedBoxes.length;
+            eligibleAmount = 0;
+            checkedBoxes.forEach(cb => {
+                eligibleAmount += parseFloat(cb.dataset.price || '0') || 0;
+            });
         }
-        const eligibleTickets = eligInput ? eligInput.value : seatsCount;
 
         const url = '${pageContext.request.contextPath}/thanh-toan?action=applyVoucher'
             + '&code=' + encodeURIComponent(code)
@@ -1679,7 +1723,8 @@
             + '&tongTien=' + encodeURIComponent(rawTotal)
             + '&tienVe=' + encodeURIComponent(CHECKOUT_STATE.ticketTotal)
             + '&seatsCount=' + encodeURIComponent(seatsCount)
-            + '&eligibleTickets=' + encodeURIComponent(eligibleTickets);
+            + '&eligibleTickets=' + encodeURIComponent(eligibleTickets)
+            + '&eligibleAmount=' + encodeURIComponent(eligibleAmount);
 
         fetch(url)
             .then(res => res.json())
@@ -1725,6 +1770,8 @@
         if (statusEl) statusEl.style.display = 'none';
         const btnRemove = document.getElementById('btnRemoveVoucher');
         if (btnRemove) btnRemove.style.display = 'none';
+        const eligList = document.getElementById('eligibleSeatsList');
+        if (eligList) eligList.innerHTML = '';
         updateAgeVoucherFieldsUI(false);
         const chkPts = document.getElementById('chkUsePoints');
         if (chkPts && chkPts.checked) toggleUsePoints(true);

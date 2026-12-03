@@ -103,6 +103,6 @@
 
 <!-- Scripts xử lý JavaScript -->
 <script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=13"></script>
-<script src="${pageContext.request.contextPath}/assets/js/ban-ve.js?v=7"></script>
+<script src="${pageContext.request.contextPath}/assets/js/ban-ve.js?v=8"></script>
 </body>
 </html>

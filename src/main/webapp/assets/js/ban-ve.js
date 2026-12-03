@@ -150,7 +150,19 @@ function toggleSeat(seatEl) {
 /**
  * 3. Xử lý tăng / giảm số lượng Combo & Sản phẩm bán lẻ dùng chung
  */
-function changeItemQty(key, id, ten, gia, isProduct, delta) {
+function changeItemQty(key, id, ten, gia, isProduct, delta, maxStock) {
+    const curQty = POS_STATE.selectedCombos[key] ? POS_STATE.selectedCombos[key].soLuong : 0;
+    if (delta > 0 && typeof maxStock === 'number' && !isNaN(maxStock)) {
+        if (maxStock <= 0) {
+            alert((isProduct ? 'Sản phẩm "' : 'Combo "') + ten + '" hiện đã hết hàng trong kho!');
+            return;
+        }
+        if (curQty + delta > maxStock) {
+            alert((isProduct ? 'Sản phẩm "' : 'Combo "') + ten + '" chỉ còn ' + maxStock + ' trong kho!');
+            return;
+        }
+    }
+
     if (!POS_STATE.selectedCombos[key]) {
         POS_STATE.selectedCombos[key] = {
             itemKey: key,
@@ -188,15 +200,15 @@ function updateItemCounterUI(key) {
 /**
  * Tăng / giảm gói Combo
  */
-function changeComboQty(maCombo, tenCombo, gia, delta) {
-    changeItemQty('combo_' + maCombo, maCombo, tenCombo, gia, false, delta);
+function changeComboQty(maCombo, tenCombo, gia, delta, maxStock) {
+    changeItemQty('combo_' + maCombo, maCombo, tenCombo, gia, false, delta, maxStock);
 }
 
 /**
  * Tăng / giảm sản phẩm bán lẻ (Bắp / Nước ngọt / Đồ ăn vặt)
  */
-function changeSanPhamQty(maSP, tenSP, gia, delta) {
-    changeItemQty('sp_' + maSP, maSP, tenSP, gia, true, delta);
+function changeSanPhamQty(maSP, tenSP, gia, delta, maxStock) {
+    changeItemQty('sp_' + maSP, maSP, tenSP, gia, true, delta, maxStock);
 }
 
 /**

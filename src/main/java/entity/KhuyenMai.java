@@ -130,6 +130,10 @@ public class KhuyenMai {
     }
 
     public ValidationResult validate(SuatChieu sc, KhachHang kh, int soLuongVe, BigDecimal tongTien, BigDecimal tongTienVe, int eligibleTickets, boolean skipAgeCheck) {
+        return validate(sc, kh, soLuongVe, tongTien, tongTienVe, eligibleTickets, null, skipAgeCheck);
+    }
+
+    public ValidationResult validate(SuatChieu sc, KhachHang kh, int soLuongVe, BigDecimal tongTien, BigDecimal tongTienVe, int eligibleTickets, BigDecimal eligibleTicketAmount, boolean skipAgeCheck) {
         // Lưu thời điểm hiện tại để dùng ở các bước sau.
         LocalDateTime now = LocalDateTime.now();
 
@@ -230,11 +234,15 @@ public class KhuyenMai {
                 ? eligibleTickets : soLuongVe;
 
         BigDecimal baseAmount = tongTien;
-        if (hasAgeLimit && soLuongVe > 1 && apDungVe < soLuongVe) {
-            BigDecimal ticketPool = (tongTienVe != null && tongTienVe.compareTo(BigDecimal.ZERO) > 0) ? tongTienVe : tongTien;
-            if (ticketPool != null) {
-                baseAmount = ticketPool.multiply(BigDecimal.valueOf(apDungVe))
-                        .divide(BigDecimal.valueOf(soLuongVe), 0, RoundingMode.HALF_UP);
+        if (hasAgeLimit) {
+            if (eligibleTicketAmount != null && eligibleTicketAmount.compareTo(BigDecimal.ZERO) > 0) {
+                baseAmount = eligibleTicketAmount;
+            } else if (soLuongVe > 1 && apDungVe < soLuongVe) {
+                BigDecimal ticketPool = (tongTienVe != null && tongTienVe.compareTo(BigDecimal.ZERO) > 0) ? tongTienVe : tongTien;
+                if (ticketPool != null) {
+                    baseAmount = ticketPool.multiply(BigDecimal.valueOf(apDungVe))
+                            .divide(BigDecimal.valueOf(soLuongVe), 0, RoundingMode.HALF_UP);
+                }
             }
         }
 

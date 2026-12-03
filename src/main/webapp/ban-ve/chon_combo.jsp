@@ -57,11 +57,20 @@
             <c:otherwise>
                 <div class="combo-grid">
                     <c:forEach items="${listCombo}" var="c">
-                        <div class="combo-card is-combo-item" data-search="<c:out value='${c.tenCombo} ${c.moTa} combo'/>">
+                        <div class="combo-card is-combo-item ${c.soLuongTon <= 0 ? 'out-of-stock' : ''}"
+                             style="${c.soLuongTon <= 0 ? 'opacity:0.6; background:#f8fafc;' : ''}"
+                             data-search="<c:out value='${c.tenCombo} ${c.moTa} combo'/>">
                             <div class="combo-info">
                                 <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                                     <h4><c:out value="${c.tenCombo}"/></h4>
-                                    <span class="badge-pink" style="font-size:10px; padding:2px 6px;">Combo</span>
+                                    <c:choose>
+                                        <c:when test="${c.soLuongTon <= 0}">
+                                            <span style="font-size:10px; padding:2px 6px; background:#fee2e2; color:#dc2626; font-weight:700; border-radius:4px;">Hết hàng</span>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <span class="badge-pink" style="font-size:10px; padding:2px 6px;">Combo • Còn ${c.soLuongTon}</span>
+                                        </c:otherwise>
+                                    </c:choose>
                                 </div>
                                 <p><c:out value="${not empty c.moTa ? c.moTa : 'Combo bắp nước chuẩn rạp CINEMAX'}"/></p>
                             </div>
@@ -74,10 +83,10 @@
                                 <!-- Nút tăng / giảm số lượng combo (+ / -) -->
                                 <div class="counter-control">
                                     <button type="button" class="counter-btn"
-                                            onclick="changeComboQty('${c.maCombo}', '<c:out value="${c.tenCombo}"/>', ${c.giaCombo}, -1)">-</button>
+                                            onclick="changeComboQty('${c.maCombo}', '<c:out value="${c.tenCombo}"/>', ${c.giaCombo}, -1, ${c.soLuongTon})">-</button>
                                     <span class="counter-val" id="combo-qty-${c.maCombo}">0</span>
-                                    <button type="button" class="counter-btn"
-                                            onclick="changeComboQty('${c.maCombo}', '<c:out value="${c.tenCombo}"/>', ${c.giaCombo}, 1)">+</button>
+                                    <button type="button" class="counter-btn" ${c.soLuongTon <= 0 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''}
+                                            onclick="changeComboQty('${c.maCombo}', '<c:out value="${c.tenCombo}"/>', ${c.giaCombo}, 1, ${c.soLuongTon})">+</button>
                                 </div>
                             </div>
                         </div>
@@ -105,20 +114,26 @@
             <c:otherwise>
                 <div class="combo-grid">
                     <c:forEach items="${listSanPham}" var="sp">
-                        <div class="combo-card is-sp-item" style="border-left: 3px solid #0284c7;"
+                        <div class="combo-card is-sp-item ${sp.soLuongTon <= 0 ? 'out-of-stock' : ''}"
+                             style="border-left: 3px solid ${sp.soLuongTon <= 0 ? '#94a3b8' : '#0284c7'}; ${sp.soLuongTon <= 0 ? 'opacity:0.6; background:#f8fafc;' : ''}"
                              data-search="<c:out value='${sp.tenSP} ${sp.loaiSP} ${sp.donViTinh} lẻ san pham'/>">
                             <div class="combo-info">
                                 <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                                     <h4><c:out value="${sp.tenSP}"/></h4>
-                                    <span style="font-size:10px; padding:2px 6px; background:#e0f2fe; color:#0369a1; font-weight:700; border-radius:4px;">
-                                        <c:out value="${not empty sp.donViTinh ? sp.donViTinh : 'Món'}"/>
-                                    </span>
+                                    <c:choose>
+                                        <c:when test="${sp.soLuongTon <= 0}">
+                                            <span style="font-size:10px; padding:2px 6px; background:#fee2e2; color:#dc2626; font-weight:700; border-radius:4px;">Hết hàng</span>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <span style="font-size:10px; padding:2px 6px; background:#e0f2fe; color:#0369a1; font-weight:700; border-radius:4px;">
+                                                <c:out value="${not empty sp.donViTinh ? sp.donViTinh : 'Món'}"/>
+                                            </span>
+                                        </c:otherwise>
+                                    </c:choose>
                                 </div>
-                                <p style="color:#0369a1; font-weight:600; font-size:11px;">
+                                <p style="color:${sp.soLuongTon <= 0 ? '#dc2626' : '#0369a1'}; font-weight:600; font-size:11px;">
                                     Phân loại: <c:out value="${not empty sp.loaiSP ? sp.loaiSP : 'Đồ uống / Bắp'}"/>
-                                    <c:if test="${sp.soLuongTon > 0}">
-                                        • Còn: ${sp.soLuongTon}
-                                    </c:if>
+                                    • ${sp.soLuongTon > 0 ? 'Còn: '.concat(sp.soLuongTon) : 'Tạm hết hàng'}
                                 </p>
                             </div>
 
@@ -130,10 +145,10 @@
                                 <!-- Nút tăng / giảm số lượng sản phẩm lẻ (+ / -) -->
                                 <div class="counter-control">
                                     <button type="button" class="counter-btn"
-                                            onclick="changeSanPhamQty('${sp.maSP}', '<c:out value="${sp.tenSP}"/>', ${sp.giaBan}, -1)">-</button>
+                                            onclick="changeSanPhamQty('${sp.maSP}', '<c:out value="${sp.tenSP}"/>', ${sp.giaBan}, -1, ${sp.soLuongTon})">-</button>
                                     <span class="counter-val" id="item-qty-sp_${sp.maSP}">0</span>
-                                    <button type="button" class="counter-btn"
-                                            onclick="changeSanPhamQty('${sp.maSP}', '<c:out value="${sp.tenSP}"/>', ${sp.giaBan}, 1)">+</button>
+                                    <button type="button" class="counter-btn" ${sp.soLuongTon <= 0 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''}
+                                            onclick="changeSanPhamQty('${sp.maSP}', '<c:out value="${sp.tenSP}"/>', ${sp.giaBan}, 1, ${sp.soLuongTon})">+</button>
                                 </div>
                             </div>
                         </div>
