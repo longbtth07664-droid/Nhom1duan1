@@ -9,9 +9,26 @@
     <title>Quản Lý Hóa Đơn & Vé - Rạp Chiếu Phim CINEMAX</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/cinema-theme.css?v=12">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <!-- Thư viện tạo mã vạch chuẩn quốc tế Code 128 (JsBarcode) -->
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
     <style>
+        .select2-container--default .select2-selection--single {
+            height: 38px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 36px;
+            font-size: 13px;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px;
+        }
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -332,45 +349,6 @@
             </div>
         </header>
 
-        <!-- CARDS THỐNG KÊ -->
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-info">
-                    <div class="label">Doanh thu hôm nay</div>
-                    <div class="value" style="color:#16a34a;">
-                        <fmt:formatNumber value="${thongKe.doanhThuHomNay}" pattern="#,##0"/> đ
-                    </div>
-                </div>
-                <div class="stat-icon icon-green"><i class="fa-solid fa-calendar-day"></i></div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-info">
-                    <div class="label">Tổng doanh thu</div>
-                    <div class="value" style="color:#e11d48;">
-                        <fmt:formatNumber value="${thongKe.tongDoanhThu}" pattern="#,##0"/> đ
-                    </div>
-                </div>
-                <div class="stat-icon icon-pink"><i class="fa-solid fa-sack-dollar"></i></div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-info">
-                    <div class="label">Hóa đơn hôm nay</div>
-                    <div class="value">${thongKe.hoaDonHomNay} đơn</div>
-                </div>
-                <div class="stat-icon icon-blue"><i class="fa-solid fa-receipt"></i></div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-info">
-                    <div class="label">Tổng số hóa đơn</div>
-                    <div class="value">${thongKe.tongHoaDon} đơn</div>
-                </div>
-                <div class="stat-icon icon-purple"><i class="fa-solid fa-database"></i></div>
-            </div>
-        </div>
-
         <!-- BỘ LỌC TÌM KIẾM -->
         <div class="filter-panel">
             <form action="${pageContext.request.contextPath}/hoa-don" method="get" class="filter-row" id="invoiceFilterForm" onsubmit="document.getElementById('pageNumberInput').value = 1;">
@@ -394,7 +372,7 @@
 
                 <div class="filter-item">
                     <label>Phương thức</label>
-                    <select name="phuongThuc" class="filter-input">
+                    <select name="phuongThuc" class="filter-input select2-invoice">
                         <option value="">-- Tất cả --</option>
                         <option value="Tiền mặt" ${phuongThuc == 'Tiền mặt' ? 'selected' : ''}>Tiền mặt</option>
                         <option value="Chuyển khoản (VietQR)" ${phuongThuc == 'Chuyển khoản (VietQR)' ? 'selected' : ''}>Chuyển khoản (VietQR)</option>
@@ -404,7 +382,7 @@
 
                 <div class="filter-item">
                     <label>Trạng thái</label>
-                    <select name="trangThai" class="filter-input">
+                    <select name="trangThai" class="filter-input select2-invoice">
                         <option value="">-- Tất cả --</option>
                         <option value="Đã hoàn tất" ${trangThai == 'Đã hoàn tất' ? 'selected' : ''}>Đã hoàn tất</option>
                         <option value="Chờ thanh toán" ${trangThai == 'Chờ thanh toán' ? 'selected' : ''}>Chờ thanh toán</option>
@@ -657,7 +635,6 @@
                 <span>TỔNG CỘNG:</span>
                 <span id="rcTotalAmount">0 đ</span>
             </div>
-            <div style="font-size:10px; color:#64748b; font-style:italic; text-align:right;">(Giá đã bao gồm 8% thuế GTGT)</div>
 
             <div class="receipt-barcode">
                 <div style="text-align:center; margin:6px 0;">
@@ -1109,5 +1086,12 @@
         </div>
     </div>
 </div>
+<script>
+    window.addEventListener('DOMContentLoaded', function() {
+        if (typeof jQuery !== 'undefined' && jQuery.fn.select2) {
+            jQuery('.select2-invoice').select2({ width: '100%' });
+        }
+    });
+</script>
 </body>
 </html>

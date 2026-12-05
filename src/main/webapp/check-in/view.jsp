@@ -432,6 +432,9 @@
                         <div style="color:#334155; margin-bottom:4px;">
                             • <strong>Nhập tay / Tra cứu nhanh:</strong> Có thể gõ <strong>Mã vé</strong> (<code>15</code>, <code>VE15</code>), <strong>Mã hóa đơn</strong> (<code>HD12</code>) hoặc <strong>SĐT khách hàng</strong> (<code>0912...</code>) nếu người đi sau không cầm phiếu.
                         </div>
+                        <div style="color:#334155; margin-bottom:4px;">
+                            • <strong>Quy định khung giờ soát vé:</strong> Mở cửa check-in <strong>trước giờ chiếu 30 phút</strong> và nhận khách vào trễ tối đa <strong>15 phút</strong> sau giờ chiếu. Quá 15 phút cần <strong>Quản lý duyệt đặc cách</strong>; hết phim hoặc sai ngày sẽ bị chặn.
+                        </div>
                         <div style="color:#64748b; font-size:11.5px; margin-top:6px; border-top:1px dashed #cbd5e1; padding-top:6px;">
                             <i class="fa-solid fa-shield-check" style="color:#16a34a;"></i> Tự động kiểm tra suất chiếu, phòng chiếu và ngăn chặn quét trùng 2 lần.
                         </div>

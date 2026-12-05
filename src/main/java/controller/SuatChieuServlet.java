@@ -41,6 +41,45 @@ public class SuatChieuServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String action = req.getParameter("action");
+        if ("getBookedSlotsByDate".equalsIgnoreCase(action)) {
+            resp.setContentType("application/json;charset=UTF-8");
+            String ngayStr = trimParam(req, "ngayChieu");
+            LocalDate ngay = null;
+            try {
+                if (!ngayStr.isEmpty()) ngay = LocalDate.parse(ngayStr);
+            } catch (DateTimeParseException ignored) {}
+            if (ngay == null) {
+                resp.getWriter().write("{}");
+                return;
+            }
+            List<SuatChieu> dayList = suatChieuRepo.getByNgay(ngay);
+            java.util.Map<Integer, List<SuatChieu>> byRoom = new java.util.LinkedHashMap<>();
+            for (SuatChieu sc : dayList) {
+                if (sc.getPhongChieu() == null) continue;
+                byRoom.computeIfAbsent(sc.getPhongChieu().getMaPhong(), k -> new java.util.ArrayList<>()).add(sc);
+            }
+            StringBuilder sb = new StringBuilder("{");
+            int rIdx = 0;
+            for (java.util.Map.Entry<Integer, List<SuatChieu>> entry : byRoom.entrySet()) {
+                if (rIdx++ > 0) sb.append(",");
+                sb.append("\"").append(entry.getKey()).append("\":[");
+                List<SuatChieu> rSlots = entry.getValue();
+                for (int i = 0; i < rSlots.size(); i++) {
+                    SuatChieu sc = rSlots.get(i);
+                    if (i > 0) sb.append(",");
+                    String sStart = sc.getGioBatDau() != null ? sc.getGioBatDau().toString().substring(0, 5) : "";
+                    String sEnd = sc.getGioKetThuc() != null ? sc.getGioKetThuc().toString().substring(0, 5) : "";
+                    String tenPhim = (sc.getPhim() != null && sc.getPhim().getTenPhim() != null)
+                            ? sc.getPhim().getTenPhim().replace("\"", "\\\"") : "";
+                    sb.append("{\"start\":\"").append(sStart).append("\",\"end\":\"").append(sEnd)
+                      .append("\",\"movie\":\"").append(tenPhim).append("\"}");
+                }
+                sb.append("]");
+            }
+            sb.append("}");
+            resp.getWriter().write(sb.toString());
+            return;
+        }
         if ("getCommonFormats".equalsIgnoreCase(action)) {
             resp.setContentType("application/json;charset=UTF-8");
             Integer maPhimId = parseIntOrNull(req.getParameter("maPhim"));
@@ -244,6 +283,22 @@ public class SuatChieuServlet extends HttpServlet {
         req.setAttribute("listPhimDangChieu", listPhimDangChieu);
         req.setAttribute("listPhong", listPhong);
         req.setAttribute("mapPhongDinhDang", mapPhongDinhDang);
+        req.setAttribute("listDinhDang", dinhDangRepo.getAll());
+        req.setAttribute("todayStr", LocalDate.now().toString());
+
+        jakarta.servlet.http.HttpSession httpSession = req.getSession(false);
+        if (httpSession != null) {
+            Object fs = httpSession.getAttribute("flashSuccess");
+            if (fs != null) {
+                req.setAttribute("flashSuccess", fs.toString());
+                httpSession.removeAttribute("flashSuccess");
+            }
+            Object fw = httpSession.getAttribute("flashWarning");
+            if (fw != null) {
+                req.setAttribute("flashWarning", fw.toString());
+                httpSession.removeAttribute("flashWarning");
+            }
+        }
 
         req.setAttribute("statTotal", total);
         req.setAttribute("statActive", active);
@@ -264,6 +319,10 @@ public class SuatChieuServlet extends HttpServlet {
 
     private void saveSuatChieu(HttpServletRequest req, HttpServletResponse resp, boolean isUpdate)
             throws ServletException, IOException {
+        if (!isUpdate) {
+            saveBatchSuatChieu(req, resp);
+            return;
+        }
         String idStr = trimParam(req, "maSuat");
         String maPhim = trimParam(req, "maPhim");
         String maPhong = trimParam(req, "maPhong");
@@ -335,7 +394,7 @@ public class SuatChieuServlet extends HttpServlet {
         BigDecimal giaVeCoBan = BigDecimal.valueOf(50000);
         if (error == null && !giaVeStr.isEmpty()) {
             try {
-                giaVeCoBan = new BigDecimal(giaVeStr.replace(".", "").replace(",", "").trim());
+                giaVeCoBan = parseGiaVe(giaVeStr);
                 if (giaVeCoBan.compareTo(BigDecimal.ZERO) <= 0) {
                     error = "Giá vé cơ bản phải lớn hơn 0đ!";
                 }
@@ -454,6 +513,211 @@ public class SuatChieuServlet extends HttpServlet {
         req.setAttribute("rawThoiGianDonDep", thoiGianDonDep);
         req.setAttribute("openModal", isUpdate ? "update" : "add");
         renderView(req, resp);
+    }
+
+    private void saveBatchSuatChieu(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        String maPhim = trimParam(req, "maPhim");
+        String dinhDang = trimParam(req, "dinhDang");
+        String ngayChieuStr = trimParam(req, "ngayChieu");
+        String giaVeStr = trimParam(req, "giaVeCoBan");
+        String thoiGianDonDepStr = trimParam(req, "thoiGianDonDep");
+        int thoiGianDonDep = 15;
+        if (!thoiGianDonDepStr.isEmpty()) {
+            try {
+                int dd = Integer.parseInt(thoiGianDonDepStr);
+                if (dd >= 0 && dd <= 120) thoiGianDonDep = dd;
+            } catch (NumberFormatException ignored) {}
+        }
+
+        if (dinhDang.isEmpty()) dinhDang = "2D";
+
+        String[] phongParams = req.getParameterValues("maPhong");
+        java.util.List<String> listMaPhong = new java.util.ArrayList<>();
+        if (phongParams != null) {
+            for (String p : phongParams) {
+                if (p != null && !p.trim().isEmpty() && !listMaPhong.contains(p.trim())) {
+                    listMaPhong.add(p.trim());
+                }
+            }
+        }
+
+        String[] gioParams = req.getParameterValues("gioBatDau");
+        String gioListStr = trimParam(req, "gioBatDauList");
+        java.util.List<String> listGioStr = new java.util.ArrayList<>();
+        if (gioParams != null) {
+            for (String g : gioParams) {
+                if (g != null && !g.trim().isEmpty()) {
+                    for (String part : g.split(",")) {
+                        String t = part.trim();
+                        if (!t.isEmpty() && !listGioStr.contains(t)) listGioStr.add(t);
+                    }
+                }
+            }
+        }
+        if (!gioListStr.isEmpty()) {
+            for (String part : gioListStr.split(",")) {
+                String t = part.trim();
+                if (!t.isEmpty() && !listGioStr.contains(t)) listGioStr.add(t);
+            }
+        }
+
+        String error = null;
+        if (maPhim.isEmpty() || listMaPhong.isEmpty() || ngayChieuStr.isEmpty() || listGioStr.isEmpty()) {
+            error = "Vui lòng chọn Phim, ít nhất 1 Phòng chiếu, Ngày chiếu và ít nhất 1 Khung giờ bắt đầu (*)!";
+        }
+
+        LocalDate today = LocalDate.now();
+        LocalTime now = LocalTime.now();
+        LocalDate ngayChieu = null;
+        if (error == null) {
+            try {
+                ngayChieu = LocalDate.parse(ngayChieuStr);
+                if (ngayChieu.isBefore(today)) {
+                    error = "Không thể xếp suất chiếu cho ngày trong quá khứ (" + ngayChieu + ")!";
+                }
+            } catch (DateTimeParseException e) {
+                error = "Định dạng ngày chiếu không hợp lệ (yyyy-MM-dd)!";
+            }
+        }
+
+        BigDecimal giaVeCoBan = BigDecimal.valueOf(50000);
+        if (error == null && !giaVeStr.isEmpty()) {
+            try {
+                giaVeCoBan = parseGiaVe(giaVeStr);
+                if (giaVeCoBan.compareTo(BigDecimal.ZERO) <= 0) {
+                    error = "Giá vé cơ bản phải lớn hơn 0đ!";
+                }
+            } catch (Exception e) {
+                error = "Giá vé cơ bản không hợp lệ!";
+            }
+        }
+
+        Phim phim = null;
+        if (error == null) {
+            phim = phimRepo.getOne(maPhim);
+            if (phim == null) {
+                error = "Phim đã chọn không tồn tại!";
+            } else {
+                String ttPhim = phim.getTrangThai() != null ? phim.getTrangThai().trim() : "";
+                if (!"Đang chiếu".equalsIgnoreCase(ttPhim)) {
+                    error = "Không thể xếp suất chiếu cho phim '" + phim.getTenPhim()
+                            + "' vì phim đang ở trạng thái [" + (ttPhim.isEmpty() ? "Không xác định" : ttPhim)
+                            + "]. Chỉ được chọn phim Đang chiếu!";
+                } else if (phim.getNgayKhoiChieu() != null && ngayChieu.isBefore(phim.getNgayKhoiChieu())) {
+                    error = "Ngày chiếu (" + ngayChieu + ") không được trước ngày khởi chiếu của phim (" + phim.getNgayKhoiChieu() + ")!";
+                } else if (phim.getNgayKetThuc() != null && ngayChieu.isAfter(phim.getNgayKetThuc())) {
+                    error = "Ngày chiếu (" + ngayChieu + ") không được sau ngày kết thúc của phim (" + phim.getNgayKetThuc() + ")!";
+                }
+            }
+        }
+
+        java.util.List<LocalTime> listGioBatDau = new java.util.ArrayList<>();
+        if (error == null) {
+            for (String gs : listGioStr) {
+                try {
+                    String normalized = gs.length() == 5 ? gs + ":00" : gs;
+                    listGioBatDau.add(LocalTime.parse(normalized));
+                } catch (DateTimeParseException e) {
+                    error = "Định dạng giờ bắt đầu không hợp lệ (" + gs + ")!";
+                    break;
+                }
+            }
+        }
+
+        if (error == null) {
+            int createdCount = 0;
+            java.util.List<String> skippedDetails = new java.util.ArrayList<>();
+            int tongPhut = phim.getThoiLuong() + thoiGianDonDep;
+
+            synchronized (SuatChieuServlet.class) {
+                for (String pId : listMaPhong) {
+                    PhongChieu phong = phongChieuRepo.getById(pId);
+                    if (phong == null) {
+                        skippedDetails.add("Phòng #" + pId + " (không tồn tại)");
+                        continue;
+                    }
+
+                    List<DinhDang> common = dinhDangRepo.getCommonFormats(phim.getMaPhim(), phong.getMaPhong());
+                    boolean hopLe = false;
+                    for (DinhDang dd : common) {
+                        if (dinhDang.equalsIgnoreCase(dd.getTenDinhDang())) {
+                            hopLe = true;
+                            break;
+                        }
+                    }
+                    if (!hopLe) {
+                        skippedDetails.add(phong.getTenPhong() + " (không hỗ trợ " + dinhDang + ")");
+                        continue;
+                    }
+
+                    for (LocalTime gioBatDau : listGioBatDau) {
+                        String gioFmt = gioBatDau.toString().substring(0, 5);
+                        if (ngayChieu.isEqual(today) && !gioBatDau.isAfter(now)) {
+                            skippedDetails.add(phong.getTenPhong() + " - " + gioFmt + " (đã qua giờ)");
+                            continue;
+                        }
+                        LocalTime gioKetThuc = gioBatDau.plusMinutes(tongPhut);
+                        boolean trungLich = suatChieuRepo.checkTrungLich(phong.getMaPhong(), ngayChieu, gioBatDau, gioKetThuc, null);
+                        if (trungLich) {
+                            skippedDetails.add(phong.getTenPhong() + " - " + gioFmt + " (trùng lịch)");
+                            continue;
+                        }
+
+                        SuatChieu sc = new SuatChieu();
+                        sc.setPhim(phim);
+                        sc.setPhongChieu(phong);
+                        sc.setDinhDang(dinhDang);
+                        sc.setNgayChieu(ngayChieu);
+                        sc.setGioBatDau(gioBatDau);
+                        sc.setGioKetThuc(gioKetThuc);
+                        sc.setGiaVeCoBan(giaVeCoBan);
+                        sc.setTrangThai(ngayChieu.isAfter(today) ? "Sắp diễn ra" : "Đang mở bán");
+                        if (suatChieuRepo.add(sc)) {
+                            createdCount++;
+                        }
+                    }
+                }
+            }
+
+            if (createdCount == 0) {
+                error = "Không tạo được suất chiếu nào! Chi tiết: " + String.join("; ", skippedDetails);
+            } else {
+                jakarta.servlet.http.HttpSession session = req.getSession();
+                session.setAttribute("flashSuccess", "Đã tạo thành công " + createdCount + " suất chiếu cho phim '" + phim.getTenPhim() + "' (" + dinhDang + ").");
+                if (!skippedDetails.isEmpty()) {
+                    session.setAttribute("flashWarning", "Bỏ qua " + skippedDetails.size() + " suất không hợp lệ/trùng lịch: " + String.join("; ", skippedDetails));
+                }
+                resp.sendRedirect(req.getContextPath() + "/suat-chieu/view");
+                return;
+            }
+        }
+
+        SuatChieu formSc = new SuatChieu();
+        formSc.setPhim(phim);
+        formSc.setDinhDang(dinhDang);
+        formSc.setNgayChieu(ngayChieu);
+        formSc.setGiaVeCoBan(giaVeCoBan);
+
+        req.setAttribute("errorMessage", error);
+        req.setAttribute("formSc", formSc);
+        req.setAttribute("rawMaPhim", maPhim);
+        req.setAttribute("rawMaPhong", listMaPhong.isEmpty() ? "" : listMaPhong.get(0));
+        req.setAttribute("rawNgayChieu", ngayChieuStr);
+        req.setAttribute("rawGioBatDau", listGioStr.isEmpty() ? "" : listGioStr.get(0));
+        req.setAttribute("rawThoiGianDonDep", thoiGianDonDep);
+        req.setAttribute("openModal", "add");
+        renderView(req, resp);
+    }
+
+    private BigDecimal parseGiaVe(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return BigDecimal.valueOf(50000);
+        String s = raw.trim().replaceAll("\\s+", "");
+        if (s.matches("^\\d+[.,]\\d{1,2}$")) {
+            s = s.substring(0, s.length() - (s.contains(".") ? s.length() - s.indexOf('.') : s.length() - s.indexOf(',')));
+        }
+        s = s.replace(".", "").replace(",", "");
+        return new BigDecimal(s);
     }
 
     private String trimParam(HttpServletRequest req, String name) {

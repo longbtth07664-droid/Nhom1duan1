@@ -57,96 +57,120 @@
         </c:when>
 
         <c:otherwise>
-            <div class="movie-schedule-list">
-                <c:forEach items="${movieSchedules}" var="item">
-                    <c:set var="m" value="${item.phim}"/>
-                    <c:set var="isMovieActive" value="${not empty selectedPhim && selectedPhim.maPhim == m.maPhim}"/>
-
-                    <!-- Thẻ phim ngang -->
-                    <article class="movie-schedule-card ${isMovieActive ? 'selected' : ''}">
-                        <!-- Poster phim bên trái -->
-                        <div class="card-poster-wrap">
-                            <c:choose>
-                                <c:when test="${not empty m.poster && (m.poster.startsWith('http://') or m.poster.startsWith('https://'))}">
-                                    <img src="<c:out value='${m.poster}'/>" class="card-poster-img" alt="poster" onerror="this.style.display='none'">
-                                </c:when>
-                                <c:when test="${not empty m.poster}">
-                                    <img src="${pageContext.request.contextPath}/assets/images/<c:out value='${m.poster}'/>" class="card-poster-img" alt="poster" onerror="this.style.display='none'">
-                                </c:when>
-                                <c:otherwise>
-                                    <div class="card-poster-fallback">
-                                        <span>POSTER</span>
-                                    </div>
-                                </c:otherwise>
-                            </c:choose>
-                        </div>
-
-                        <!-- Chi tiết phim và các suất chiếu bên phải -->
-                        <div class="card-content-wrap">
-                            <!-- Dòng tiêu đề phim và nhãn độ tuổi -->
-                            <div class="card-title-row">
-                                <h3 class="movie-name-heading">
-                                    <c:out value="${m.tenPhim}"/>
-                                    <span class="badge-age-pos"><c:out value="${not empty m.doTuoi ? m.doTuoi : 'T16'}"/></span>
-                                </h3>
-
-                                <c:if test="${isMovieActive}">
-                                    <span class="badge-selected-status">✓ Đang chọn</span>
-                                </c:if>
-                            </div>
-
-                            <!-- Thông tin phụ: Thể loại • Thời lượng • Quốc gia -->
-                            <div class="movie-meta-text">
-                                <c:choose>
-                                    <c:when test="${not empty m.tenTheLoaisStr}">
-                                        <c:out value="${m.tenTheLoaisStr}"/>
-                                    </c:when>
-                                    <c:otherwise>Hành Động, Phiêu Lưu</c:otherwise>
-                                </c:choose>
-                                • ${m.thoiLuong} phút
-                                <c:if test="${not empty m.quocGia}">
-                                    • <c:out value="${m.quocGia}"/>
-                                </c:if>
-                            </div>
-
-                            <!-- Khu vực các nút bấm Suất Chiếu trực tiếp -->
-                            <div class="showtimes-section">
-                                <div class="showtimes-section-title">CHỌN SUẤT CHIẾU TRONG NGÀY:</div>
-                                <div class="showtime-pills-row">
-                                    <c:forEach items="${item.suatChieus}" var="sc">
-                                        <c:set var="isSuatActive" value="${not empty selectedSuat && selectedSuat.maSuat == sc.maSuat}"/>
-
+            <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; overflow:hidden;">
+                <table class="data-table" id="posMovieTable" style="width:100%; border-collapse:collapse; margin:0;">
+                    <thead>
+                        <tr style="background:#f8fafc; border-bottom:1px solid #e2e8f0; text-align:left;">
+                            <th style="padding:10px 12px; width:44px; text-align:center;">#</th>
+                            <th style="padding:10px 12px; width:260px;">Phim</th>
+                            <th style="padding:10px 12px;">Khung giờ chiếu trong ngày</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <c:forEach items="${movieSchedules}" var="item" varStatus="st">
+                            <c:set var="m" value="${item.phim}"/>
+                            <c:set var="isMovieActive" value="${not empty selectedPhim && selectedPhim.maPhim == m.maPhim}"/>
+                            <tr class="pos-movie-row ${isMovieActive ? 'selected' : ''}" style="border-bottom:1px solid #f1f5f9;">
+                                <td style="padding:12px; text-align:center; color:#64748b; font-weight:700;">${st.count}</td>
+                                <td style="padding:12px; vertical-align:top;">
+                                    <div style="display:flex; gap:10px; align-items:flex-start;">
                                         <c:choose>
-                                            <%-- Nếu suất chiếu đã qua giờ bắt đầu: không cho phép bán vé nữa --%>
-                                            <c:when test="${sc.quaGio}">
-                                                <span class="showtime-btn-pill" style="opacity: 0.5; background: #f1f5f9; border-color: #cbd5e1; cursor: not-allowed; color: #94a3b8;"
-                                                      title="Suất chiếu đã bắt đầu/qua giờ, hệ thống đã đóng bán vé!">
-                                                    <strong style="text-decoration: line-through;">${sc.gioBatDau.toString().substring(0, 5)}</strong>
-                                                    <span class="sc-room" style="color: #ef4444; font-size: 10px; font-weight: 700;">• Đã chiếu</span>
-                                                </span>
+                                            <c:when test="${not empty m.poster && (m.poster.startsWith('http://') or m.poster.startsWith('https://'))}">
+                                                <img src="<c:out value='${m.poster}'/>" style="width:46px; height:64px; object-fit:cover; border-radius:6px; flex-shrink:0;" alt="poster" onerror="this.style.display='none'">
+                                            </c:when>
+                                            <c:when test="${not empty m.poster}">
+                                                <img src="${pageContext.request.contextPath}/assets/images/<c:out value='${m.poster}'/>" style="width:46px; height:64px; object-fit:cover; border-radius:6px; flex-shrink:0;" alt="poster" onerror="this.style.display='none'">
                                             </c:when>
                                             <c:otherwise>
-                                                <!-- Suất chiếu hợp lệ, bấm vào để chuyển sang bước chọn ghế -->
-                                                <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&maSuat=${sc.maSuat}&step=2"
-                                                   class="showtime-btn-pill ${isSuatActive ? 'active' : ''}"
-                                                   title="Phòng: ${sc.phongChieu.tenPhong} - Định dạng: ${sc.dinhDang}">
-                                                    <strong>${sc.gioBatDau.toString().substring(0, 5)}</strong>
-                                                    <span class="sc-room">
-                                                        • <c:choose>
-                                                            <c:when test="${sc.dinhDang == 'IMAX' || sc.phongChieu.maPhong == '4'}">IMAX</c:when>
-                                                            <c:otherwise>P.0<c:out value="${sc.phongChieu.maPhong}"/></c:otherwise>
-                                                        </c:choose>
-                                                    </span>
-                                                </a>
+                                                <div style="width:46px; height:64px; border-radius:6px; background:#e2e8f0; display:flex; align-items:center; justify-content:center; font-size:10px; color:#64748b; flex-shrink:0;">FILM</div>
                                             </c:otherwise>
                                         </c:choose>
-                                    </c:forEach>
-                                </div>
-                            </div>
-                        </div>
-                    </article>
-                </c:forEach>
+                                        <div>
+                                            <div style="font-weight:800; color:#0f172a; font-size:14px; line-height:1.3;">
+                                                <c:out value="${m.tenPhim}"/>
+                                                <span class="badge-age-pos" style="margin-left:4px;"><c:out value="${not empty m.doTuoi ? m.doTuoi : 'T16'}"/></span>
+                                            </div>
+                                            <div style="font-size:11.5px; color:#64748b; margin-top:4px;">
+                                                <c:choose>
+                                                    <c:when test="${not empty m.tenTheLoaisStr}"><c:out value="${m.tenTheLoaisStr}"/></c:when>
+                                                    <c:otherwise>Phim rạp</c:otherwise>
+                                                </c:choose>
+                                                &bull; ${m.thoiLuong} phút
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td style="padding:12px; vertical-align:middle;">
+                                    <div class="showtime-pills-row">
+                                        <c:forEach items="${item.suatChieus}" var="sc">
+                                            <c:set var="isSuatActive" value="${not empty selectedSuat && selectedSuat.maSuat == sc.maSuat}"/>
+                                            <c:choose>
+                                                <c:when test="${sc.quaGio}">
+                                                    <span class="showtime-btn-pill" style="opacity:0.5; background:#f1f5f9; border-color:#cbd5e1; cursor:not-allowed; color:#94a3b8;"
+                                                          title="Suất chiếu đã bắt đầu/qua giờ, hệ thống đã đóng bán vé!">
+                                                        <strong style="text-decoration:line-through;">${sc.gioBatDau.toString().substring(0, 5)}</strong>
+                                                        <span class="sc-room" style="color:#ef4444; font-size:10px; font-weight:700;">• Đã chiếu</span>
+                                                    </span>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&maSuat=${sc.maSuat}&step=2"
+                                                       class="showtime-btn-pill ${isSuatActive ? 'active' : ''}"
+                                                       title="Phòng: ${sc.phongChieu.tenPhong} - Định dạng: ${sc.dinhDang}">
+                                                        <strong>${sc.gioBatDau.toString().substring(0, 5)}</strong>
+                                                        <span class="sc-room">
+                                                            • <c:choose>
+                                                                <c:when test="${sc.dinhDang == 'IMAX' || sc.phongChieu.maPhong == '4'}">IMAX</c:when>
+                                                                <c:otherwise>${sc.phongChieu.tenPhong} (${sc.dinhDang})</c:otherwise>
+                                                            </c:choose>
+                                                        </span>
+                                                    </a>
+                                                </c:otherwise>
+                                            </c:choose>
+                                        </c:forEach>
+                                    </div>
+                                </td>
+                            </tr>
+                        </c:forEach>
+                    </tbody>
+                </table>
+                <div id="posMoviePagination" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#f8fafc; border-top:1px solid #e2e8f0; font-size:12.5px; color:#475569;"></div>
             </div>
+            <script>
+                (function() {
+                    const rows = Array.from(document.querySelectorAll('#posMovieTable tbody .pos-movie-row'));
+                    const pageSize = 5;
+                    let curPage = 1;
+                    const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+
+                    function renderPosMoviePage(p) {
+                        curPage = Math.max(1, Math.min(p, totalPages));
+                        const start = (curPage - 1) * pageSize;
+                        const end = start + pageSize;
+                        rows.forEach((r, idx) => {
+                            r.style.display = (idx >= start && idx < end) ? '' : 'none';
+                        });
+                        const pag = document.getElementById('posMoviePagination');
+                        if (!pag) return;
+                        if (rows.length <= pageSize) {
+                            pag.innerHTML = '<span>Hiển thị tất cả <strong>' + rows.length + '</strong> phim trong ngày</span>';
+                            return;
+                        }
+                        let btns = '';
+                        for (let i = 1; i <= totalPages; i++) {
+                            const activeStyle = i === curPage
+                                ? 'background:#e11d48; color:#fff; border-color:#e11d48;'
+                                : 'background:#fff; color:#334155; border-color:#cbd5e1;';
+                            btns += '<button type="button" data-p="' + i + '" style="padding:4px 10px; border-radius:6px; border:1px solid; font-weight:700; cursor:pointer; ' + activeStyle + '">' + i + '</button>';
+                        }
+                        pag.innerHTML = '<span>Trang <strong>' + curPage + '/' + totalPages + '</strong> (Tổng ' + rows.length + ' phim)</span>'
+                            + '<div style="display:flex; gap:6px;">' + btns + '</div>';
+                        pag.querySelectorAll('button[data-p]').forEach(b => {
+                            b.addEventListener('click', () => renderPosMoviePage(parseInt(b.getAttribute('data-p'), 10)));
+                        });
+                    }
+                    renderPosMoviePage(1);
+                })();
+            </script>
         </c:otherwise>
     </c:choose>
 </div>

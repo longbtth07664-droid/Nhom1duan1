@@ -70,7 +70,6 @@
             <span class="total-title">TỔNG THANH TOÁN:</span>
             <span class="total-value" id="cartTotalAmount">0 đ</span>
         </div>
-        <div class="total-vat-note">(Đã bao gồm thuế GTGT/VAT)</div>
 
         <!-- Các nút bấm chuyển bước -->
         <div class="cart-button-group">

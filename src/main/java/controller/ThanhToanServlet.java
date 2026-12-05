@@ -460,20 +460,25 @@ public class ThanhToanServlet extends HttpServlet {
         System.out.println(">>> ThanhToanServlet doPost: combosData=" + combosData);
         System.out.println(">>> ThanhToanServlet doPost: listCombo.size=" + listCombo.size());
 
-        if (listVe == null || listVe.isEmpty()) {
-            resp.getWriter().write("{\"success\":false,\"message\":\"Chưa có thông tin vé ghế để thanh toán! Vui lòng chọn ghế trước khi thanh toán.\"}");
+        boolean hasTickets = (listVe != null && !listVe.isEmpty());
+        boolean hasCombos = (listCombo != null && !listCombo.isEmpty());
+
+        if (!hasTickets && !hasCombos) {
+            resp.getWriter().write("{\"success\":false,\"message\":\"Chưa có thông tin vé hoặc bắp nước để thanh toán!\"}");
             return;
         }
 
-        // Kiểm tra suất chiếu và ghế trước khi lưu hóa đơn
-        List<Integer> dsMaGhe = new ArrayList<>();
-        for (Ve v : listVe) {
-            if (v.getMaGhe() != null) dsMaGhe.add(v.getMaGhe());
-        }
-        String loiGhe = hoaDonRepo.kiemTraGheHopLe(maSuat, dsMaGhe);
-        if (loiGhe != null) {
-            resp.getWriter().write("{\"success\":false,\"seatConflict\":true,\"message\":\"" + escapeJson(loiGhe) + "\"}");
-            return;
+        // Kiểm tra suất chiếu và ghế trước khi lưu hóa đơn (chỉ kiểm tra nếu có mua vé)
+        if (hasTickets) {
+            List<Integer> dsMaGhe = new ArrayList<>();
+            for (Ve v : listVe) {
+                if (v.getMaGhe() != null) dsMaGhe.add(v.getMaGhe());
+            }
+            String loiGhe = hoaDonRepo.kiemTraGheHopLe(maSuat, dsMaGhe);
+            if (loiGhe != null) {
+                resp.getWriter().write("{\"success\":false,\"seatConflict\":true,\"message\":\"" + escapeJson(loiGhe) + "\"}");
+                return;
+            }
         }
 
         String loiCombo = hoaDonRepo.kiemTraComboHopLe(listCombo);
@@ -489,7 +494,7 @@ public class ThanhToanServlet extends HttpServlet {
                 resp.getWriter().write("{\"success\":false,\"message\":\"Mã giảm giá không còn tồn tại trong hệ thống!\"}");
                 return;
             }
-            SuatChieu scCheck = suatChieuRepo.getOne(maSuat);
+            SuatChieu scCheck = maSuat > 0 ? suatChieuRepo.getOne(maSuat) : null;
             KhachHang khCheck = (sdt != null && !sdt.trim().isEmpty()) ? hoaDonRepo.timKhachHangTheoSDT(sdt.trim()) : null;
             String namSinhPost = req.getParameter("namSinh");
             if (namSinhPost == null && contentType != null && contentType.contains("application/json")) {

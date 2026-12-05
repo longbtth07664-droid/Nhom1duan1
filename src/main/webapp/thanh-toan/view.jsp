@@ -760,6 +760,13 @@
                         </div>
 
                         <c:if test="${not empty activeVouchers}">
+                            <div id="bestVoucherSuggestBar" style="display:none; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; margin-bottom:10px; border-radius:8px; background:#ecfdf5; border:1px solid #10b981; font-size:12.5px; color:#065f46;">
+                                <span id="bestVoucherSuggestText"></span>
+                                <button type="button" id="btnApplyBestVoucher" onclick="applySuggestedBestVoucher()"
+                                        style="border:none; background:#10b981; color:#fff; font-weight:700; font-size:11.5px; padding:5px 10px; border-radius:6px; cursor:pointer; white-space:nowrap;">
+                                    Áp dụng ngay
+                                </button>
+                            </div>
                             <div id="voucherDropdown" class="v-dropdown">
                                 <button type="button" id="voucherTriggerBtn" class="v-trigger" onclick="toggleVoucherDropdown(event)">
                                     <span id="voucherTriggerLabel" class="v-trigger-label placeholder">-- Chọn chương trình khuyến mãi --</span>
@@ -1108,7 +1115,6 @@
                 <span>TỔNG CỘNG:</span>
                 <span id="k80Total">${hoaDon != null ? hoaDon.tongTienFormatted : '0 đ'}</span>
             </div>
-            <div style="font-size:10px; color:#64748b; font-style:italic; text-align:right;">(Giá đã bao gồm 8% thuế GTGT)</div>
 
             <div class="receipt-barcode">
                 <div style="text-align:center; margin:6px 0;">
@@ -1576,8 +1582,13 @@
         const rawTotal = (CHECKOUT_STATE.ticketTotal || 0) + (CHECKOUT_STATE.comboTotal || 0);
         const seatsCount = CHECKOUT_STATE.selectedSeats ? CHECKOUT_STATE.selectedSeats.length : 0;
         let availCount = 0;
+        let bestItem = null;
+        let bestPct = -1;
 
         dd.querySelectorAll('.v-item').forEach(item => {
+            const oldBest = item.querySelector('.v-best-tag');
+            if (oldBest) oldBest.remove();
+
             const suatOk = item.dataset.suatOk !== 'false';
             const minOrder = parseFloat(item.dataset.minOrder || '0');
             const minTickets = parseInt(item.dataset.minTickets || '1', 10);
@@ -1605,12 +1616,50 @@
                     reasonEl.textContent = '';
                     reasonEl.style.display = 'none';
                 }
+                const pct = parseFloat(item.dataset.pct || '0');
+                const isAge = item.dataset.hasAge === 'true';
+                if (!isAge && pct > bestPct) {
+                    bestPct = pct;
+                    bestItem = item;
+                }
             }
         });
 
         const badge = document.getElementById('voucherAvailBadge');
         if (badge) {
             badge.textContent = availCount + ' khả dụng';
+        }
+
+        const suggestBar = document.getElementById('bestVoucherSuggestBar');
+        const suggestText = document.getElementById('bestVoucherSuggestText');
+        if (bestItem && bestPct > 0 && rawTotal > 0) {
+            const estSave = Math.round(rawTotal * bestPct / 100);
+            const topRow = bestItem.querySelector('.v-item-top');
+            if (topRow) {
+                const tag = document.createElement('span');
+                tag.className = 'v-best-tag';
+                tag.style.cssText = 'background:#10b981; color:#fff; font-size:10px; font-weight:700; padding:1px 6px; border-radius:99px; margin-left:6px;';
+                tag.textContent = 'Tốt nhất';
+                topRow.appendChild(tag);
+            }
+            if (suggestBar && suggestText) {
+                suggestBar.dataset.bestCode = bestItem.dataset.code || '';
+                suggestText.innerHTML = '💡 Gợi ý giảm nhiều nhất: <strong>' + bestItem.dataset.code + '</strong> (-' + bestPct + '%, tiết kiệm ~<strong>' + formatVND(estSave) + '</strong>)';
+                suggestBar.style.display = 'flex';
+            }
+        } else if (suggestBar) {
+            suggestBar.style.display = 'none';
+        }
+    }
+
+    function applySuggestedBestVoucher() {
+        const suggestBar = document.getElementById('bestVoucherSuggestBar');
+        const code = suggestBar ? suggestBar.dataset.bestCode : '';
+        if (!code) return;
+        const dd = document.getElementById('voucherDropdown');
+        const item = dd ? dd.querySelector('.v-item[data-code="' + code + '"]') : null;
+        if (item) {
+            onSelectVoucherItem(item);
         }
     }
 

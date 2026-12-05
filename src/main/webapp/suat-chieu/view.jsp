@@ -9,7 +9,202 @@
     <title>Quản lý Lịch chiếu (Suất chiếu) - CINEMAX</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/cinema-theme.css?v=15">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <style>
+        .select2-container--default .select2-selection--single {
+            height: 38px;
+            border: 1px solid var(--border-subtle, #e2e8f0);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            background: #fff;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 36px;
+            padding-left: 12px;
+            color: var(--text-primary, #0f172a);
+            font-size: 13px;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px;
+        }
+        .select2-dropdown {
+            border-color: var(--border-subtle, #e2e8f0);
+            border-radius: 8px;
+            font-size: 13px;
+            z-index: 99999;
+        }
+        .room-check-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+            gap: 8px;
+            max-height: 160px;
+            overflow-y: auto;
+            padding: 8px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+        .room-check-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 10px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: 600;
+            transition: all .15s;
+        }
+        .room-check-item:has(input:checked) {
+            border-color: #ec4899;
+            background: #fdf2f8;
+            color: #be185d;
+        }
+        .time-tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+            min-height: 30px;
+        }
+        .time-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 99px;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-weight: 700;
+            font-size: 12.5px;
+        }
+        .time-tag button {
+            border: none;
+            background: none;
+            color: #0369a1;
+            cursor: pointer;
+            font-weight: 800;
+            padding: 0;
+            line-height: 1;
+        }
+        .btn-time-chip.selected-slot {
+            background: #ec4899;
+            color: #fff;
+            border-color: #ec4899;
+        }
+        .grouped-slots-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .slot-pill-card {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            font-size: 12px;
+        }
+        .slot-pill-card.cancelled {
+            opacity: 0.65;
+            background: #fef2f2;
+            border-color: #fecaca;
+        }
+        .room-schedule-group {
+            margin-bottom: 10px;
+        }
+        .room-schedule-group:last-child {
+            margin-bottom: 0;
+        }
+        .room-group-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+        .showtime-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+            gap: 8px;
+        }
+        .showtime-card-2tier {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 9px 11px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+            transition: border-color .15s, box-shadow .15s;
+        }
+        .showtime-card-2tier:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06);
+        }
+        .showtime-card-2tier.cancelled {
+            opacity: 0.65;
+            background: #fef2f2;
+            border-color: #fecaca;
+        }
+        .sc-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .sc-card-time {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.2px;
+        }
+        .sc-card-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            font-size: 11.5px;
+        }
+        .sc-card-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .batch-step-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+        }
+        .batch-step-title {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .room-booked-hint {
+            margin-top: 3px;
+            font-size: 10.5px;
+            color: #0369a1;
+            line-height: 1.35;
+        }
         :root {
             --primary-blue: #0284c7;
             --primary-blue-soft: #e0f2fe;
@@ -481,44 +676,17 @@
             </div>
         </div>
 
-        <!-- 5 THỐNG KÊ CARDS -->
-        <div class="stats-grid">
-            <div class="stat-card-custom">
-                <div class="stat-icon-wrap stat-icon-blue"><i class="fa-solid fa-film"></i></div>
-                <div>
-                    <div class="stat-num">${statTotal}</div>
-                    <div class="stat-txt">Tổng suất chiếu</div>
-                </div>
+        <!-- THÔNG BÁO THÀNH CÔNG / CẢNH BÁO TẠO LỊCH HÀNG LOẠT -->
+        <c:if test="${not empty flashSuccess}">
+            <div style="background: #ecfdf5; border: 1px solid #10b981; color: #065f46; padding: 12px 16px; border-radius: 10px; margin-bottom: 14px; font-weight: 600;">
+                <i class="fa-solid fa-circle-check"></i> <c:out value="${flashSuccess}"/>
             </div>
-            <div class="stat-card-custom">
-                <div class="stat-icon-wrap stat-icon-green"><i class="fa-solid fa-ticket"></i></div>
-                <div>
-                    <div class="stat-num" style="color: var(--success-green);">${statActive}</div>
-                    <div class="stat-txt">Đang mở bán</div>
-                </div>
+        </c:if>
+        <c:if test="${not empty flashWarning}">
+            <div style="background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; padding: 12px 16px; border-radius: 10px; margin-bottom: 14px; font-weight: 600;">
+                <i class="fa-solid fa-triangle-exclamation"></i> <c:out value="${flashWarning}"/>
             </div>
-            <div class="stat-card-custom">
-                <div class="stat-icon-wrap stat-icon-orange"><i class="fa-regular fa-clock"></i></div>
-                <div>
-                    <div class="stat-num" style="color: var(--warning-orange);">${statUpcoming}</div>
-                    <div class="stat-txt">Sắp diễn ra</div>
-                </div>
-            </div>
-            <div class="stat-card-custom">
-                <div class="stat-icon-wrap stat-icon-red"><i class="fa-solid fa-ban"></i></div>
-                <div>
-                    <div class="stat-num" style="color: var(--danger-red);">${statCancelled}</div>
-                    <div class="stat-txt">Đã hủy</div>
-                </div>
-            </div>
-            <div class="stat-card-custom">
-                <div class="stat-icon-wrap stat-icon-purple"><i class="fa-solid fa-chart-simple"></i></div>
-                <div>
-                    <div class="stat-num" style="color: var(--purple-badge);">${statRate}</div>
-                    <div class="stat-txt">Tỷ lệ lấp đầy TB</div>
-                </div>
-            </div>
-        </div>
+        </c:if>
 
         <!-- BỘ LỌC TÌM KIẾM -->
         <form action="${pageContext.request.contextPath}/suat-chieu/view" method="GET" class="filter-panel" id="filterForm" onsubmit="document.getElementById('pageNumberInput').value = 1;">
@@ -538,7 +706,7 @@
 
                 <div class="filter-item">
                     <label><i class="fa-solid fa-clapperboard"></i> Phim</label>
-                    <select name="maPhim" class="filter-input">
+                    <select name="maPhim" class="filter-input select2-filter">
                         <option value="">Tất cả phim</option>
                         <c:forEach items="${listPhim}" var="p">
                             <option value="${p.maPhim}" ${p.maPhim == filterMaPhim ? 'selected' : ''}>${p.tenPhim}</option>
@@ -548,7 +716,7 @@
 
                 <div class="filter-item">
                     <label><i class="fa-solid fa-door-open"></i> Phòng chiếu</label>
-                    <select name="maPhong" class="filter-input">
+                    <select name="maPhong" class="filter-input select2-filter">
                         <option value="">Tất cả phòng</option>
                         <c:forEach items="${listPhong}" var="pc">
                             <option value="${pc.maPhong}" ${pc.maPhong == filterMaPhong ? 'selected' : ''}>${pc.tenPhong}</option>
@@ -558,7 +726,7 @@
 
                 <div class="filter-item">
                     <label><i class="fa-solid fa-tag"></i> Định dạng</label>
-                    <select name="dinhDang" class="filter-input">
+                    <select name="dinhDang" class="filter-input select2-filter">
                         <option value="">Tất cả định dạng</option>
                         <option value="2D" ${filterDinhDang == '2D' ? 'selected' : ''}>2D</option>
                         <option value="3D" ${filterDinhDang == '3D' ? 'selected' : ''}>3D</option>
@@ -568,7 +736,7 @@
 
                 <div class="filter-item">
                     <label><i class="fa-regular fa-circle-dot"></i> Trạng thái</label>
-                    <select name="trangThai" class="filter-input">
+                    <select name="trangThai" class="filter-input select2-filter">
                         <option value="">Tất cả trạng thái</option>
                         <option value="Đang mở bán" ${filterTrangThai == 'Đang mở bán' ? 'selected' : ''}>Đang mở bán</option>
                         <option value="Sắp diễn ra" ${filterTrangThai == 'Sắp diễn ra' ? 'selected' : ''}>Sắp diễn ra</option>
@@ -673,37 +841,56 @@
                 pageContext.setAttribute("isServerPaged", isServerPaged);
             %>
 
+            <%
+                java.util.List<entity.SuatChieu> rawAll = (java.util.List<entity.SuatChieu>) request.getAttribute("allSuatChieu");
+                if (rawAll == null) rawAll = java.util.Collections.emptyList();
+                java.util.Map<String, java.util.List<entity.SuatChieu>> groupedMap = new java.util.LinkedHashMap<>();
+                for (entity.SuatChieu item : rawAll) {
+                    if (item == null || item.getPhim() == null) continue;
+                    String gKey = item.getPhim().getMaPhim() + "_" + String.valueOf(item.getNgayChieu());
+                    groupedMap.computeIfAbsent(gKey, k -> new java.util.ArrayList<>()).add(item);
+                }
+                java.util.List<java.util.List<entity.SuatChieu>> groupedRows = new java.util.ArrayList<>(groupedMap.values());
+                int gTotal = groupedRows.size();
+                int gPages = (int) Math.ceil((double) gTotal / pSize);
+                if (gPages <= 0) gPages = 1;
+                if (curPage > gPages) curPage = gPages;
+                int gFrom = (curPage - 1) * pSize;
+                int gTo = Math.min(gFrom + pSize, gTotal);
+                java.util.List<java.util.List<entity.SuatChieu>> pagedGroups = (gTotal > 0 && gFrom < gTotal)
+                        ? groupedRows.subList(gFrom, gTo)
+                        : java.util.Collections.emptyList();
+
+                pageContext.setAttribute("pagedGroups", pagedGroups);
+                pageContext.setAttribute("totalRecords", gTotal);
+                pageContext.setAttribute("totalPages", gPages);
+                pageContext.setAttribute("currentPage", curPage);
+                pageContext.setAttribute("dispFrom", gTotal > 0 ? (gFrom + 1) : 0);
+                pageContext.setAttribute("dispTo", gTo);
+            %>
             <table class="data-table" style="width: 100%; margin: 0;">
                 <thead>
                 <tr style="background: #f8fafc; border-bottom: 1px solid var(--border-subtle);">
-                    <th style="width: 50px; text-align: center;">#</th>
-                    <th style="width: 90px;">Mã suất</th>
-                    <th>Tên phim</th>
-                    <th>Phòng chiếu</th>
-                    <th>Định dạng</th>
-                    <th>Ngày chiếu</th>
-                    <th>Giờ chiếu</th>
-                    <th>Thời lượng</th>
-                    <th>Trạng thái</th>
-                    <th>Giá cơ bản</th>
-                    <th style="text-align: right; width: 110px;">Thao tác</th>
+                    <th style="width: 46px; text-align: center;">#</th>
+                    <th style="width: 260px;">Phim</th>
+                    <th style="width: 115px;">Ngày chiếu</th>
+                    <th>Các phòng &amp; Khung giờ chiếu</th>
                 </tr>
                 </thead>
                 <tbody>
-                <c:forEach items="${listSuatChieu}" var="sc" varStatus="loop">
-                    <c:if test="${isServerPaged or (loop.index >= sliceStart and loop.index < sliceEnd)}">
+                <c:forEach items="${pagedGroups}" var="grp" varStatus="loop">
+                    <c:set var="firstSc" value="${grp[0]}"/>
                     <tr>
-                        <td style="text-align: center; color: var(--text-muted); font-weight: 600;">${isServerPaged ? ((currentPage - 1) * pageSize + loop.count) : (loop.index + 1)}</td>
-                        <td><strong style="color: #0284c7;">${sc.maSuatFormatted}</strong></td>
+                        <td style="text-align: center; color: var(--text-muted); font-weight: 600;">${(currentPage - 1) * pageSize + loop.count}</td>
                         <td>
                             <div class="movie-cell">
                                 <c:choose>
-                                    <c:when test="${not empty sc.phim.poster && (sc.phim.poster.startsWith('http://') or sc.phim.poster.startsWith('https://'))}">
-                                        <img src="<c:out value='${sc.phim.poster}'/>" class="movie-thumb" alt="Poster" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <c:when test="${not empty firstSc.phim.poster && (firstSc.phim.poster.startsWith('http://') or firstSc.phim.poster.startsWith('https://'))}">
+                                        <img src="<c:out value='${firstSc.phim.poster}'/>" class="movie-thumb" alt="Poster" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                                         <div class="movie-thumb" style="display: none; align-items: center; justify-content: center; font-size: 10px; color: #94a3b8;">FILM</div>
                                     </c:when>
-                                    <c:when test="${not empty sc.phim.poster}">
-                                        <img src="${pageContext.request.contextPath}/assets/images/<c:out value='${sc.phim.poster}'/>" class="movie-thumb" alt="Poster" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <c:when test="${not empty firstSc.phim.poster}">
+                                        <img src="${pageContext.request.contextPath}/assets/images/<c:out value='${firstSc.phim.poster}'/>" class="movie-thumb" alt="Poster" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                                         <div class="movie-thumb" style="display: none; align-items: center; justify-content: center; font-size: 10px; color: #94a3b8;">FILM</div>
                                     </c:when>
                                     <c:otherwise>
@@ -711,98 +898,120 @@
                                     </c:otherwise>
                                 </c:choose>
                                 <div>
-                                    <strong style="color: var(--text-primary); font-size: 13.5px;"><c:out value="${sc.phim.tenPhim}"/></strong>
-                                    <div style="font-size: 11px; color: var(--text-muted);">${sc.phim.doTuoi != null ? sc.phim.doTuoi : 'P'}</div>
+                                    <strong style="color: var(--text-primary); font-size: 13.5px;"><c:out value="${firstSc.phim.tenPhim}"/></strong>
+                                    <div style="font-size: 11px; color: var(--text-muted);">
+                                        ${firstSc.phim.doTuoi != null ? firstSc.phim.doTuoi : 'P'} &bull; ${firstSc.phim.thoiLuong} phút &bull; ${grp.size()} suất
+                                    </div>
                                 </div>
                             </div>
                         </td>
-                        <td><strong style="color: #334155;"><c:out value="${sc.phongChieu.tenPhong}"/></strong></td>
+                        <td style="font-weight: 600; color: #334155;">${firstSc.ngayChieu}</td>
                         <td>
-                            <c:choose>
-                                <c:when test="${sc.dinhDang == '3D'}"><span class="format-badge format-3d">3D</span></c:when>
-                                <c:when test="${sc.dinhDang == 'IMAX'}"><span class="format-badge format-imax">IMAX</span></c:when>
-                                <c:otherwise><span class="format-badge format-2d">2D</span></c:otherwise>
-                            </c:choose>
-                        </td>
-                        <td>${sc.ngayChieu}</td>
-                        <td>
-                            <strong style="color: #0f172a;">${sc.gioBatDau}</strong>
-                            <span style="color: var(--text-muted); font-size: 11px;">-</span>
-                            <span style="color: #64748b;">${sc.gioKetThuc}</span>
-                        </td>
-                        <td>${sc.phim.thoiLuong} phút</td>
-                        <td>
-                            <c:choose>
-                                <c:when test="${sc.trangThai == 'Đang mở bán'}">
-                                    <span class="status-dot-badge st-active"><span class="status-dot"></span> Đang mở bán</span>
-                                </c:when>
-                                <c:when test="${sc.trangThai == 'Sắp diễn ra'}">
-                                    <span class="status-dot-badge st-upcoming"><span class="status-dot"></span> Sắp diễn ra</span>
-                                </c:when>
-                                <c:when test="${sc.trangThai == 'Đã hủy'}">
-                                    <span class="status-dot-badge st-cancelled"><span class="status-dot"></span> Đã hủy</span>
-                                </c:when>
-                                <c:otherwise>
-                                    <span class="status-dot-badge st-closed"><span class="status-dot"></span> ${sc.trangThai}</span>
-                                </c:otherwise>
-                            </c:choose>
-                        </td>
-                        <td>
-                            <strong style="color: #059669;">
-                                <fmt:formatNumber value="${sc.giaVeCoBan != null ? sc.giaVeCoBan : 50000}" type="currency" currencySymbol="đ" maxFractionDigits="0"/>
-                            </strong>
-                        </td>
-                        <td style="text-align: right;">
-                            <div style="display: inline-flex; gap: 4px;">
-                                <a href="${pageContext.request.contextPath}/suat-chieu/view-update?id=${sc.maSuat}"
-                                   class="btn-action-icon btn-edit" title="Sửa thông tin"
-                                   data-id="${sc.maSuat}"
-                                   data-code="${sc.maSuatFormatted}"
-                                   data-phim="${sc.phim.maPhim}"
-                                   data-phong="${sc.phongChieu.maPhong}"
-                                   data-dinhdang="${sc.dinhDang}"
-                                   data-ngay="${sc.ngayChieu}"
-                                   data-gio="${sc.gioBatDau}"
-                                   data-gia="${sc.giaVeCoBan}"
-                                   data-trangthai="${sc.trangThai}"
-                                   onclick="event.preventDefault(); openEditSuatChieuFromBtn(this)">
-                                    <i class="fa-solid fa-pen"></i>
-                                </a>
-                                
-                                <c:if test="${sc.trangThai != 'Đã hủy'}">
-                                    <button type="button" class="btn-action-icon btn-cancel" title="Hủy suất chiếu (Không xóa)"
-                                            data-id="${sc.maSuat}"
-                                            data-code="${sc.maSuatFormatted}"
-                                            data-tenphim="<c:out value='${sc.phim.tenPhim}'/>"
-                                            onclick="openCancelModalFromBtn(this)">
-                                        <i class="fa-solid fa-ban"></i>
-                                    </button>
-                                </c:if>
-
-                                <a href="${pageContext.request.contextPath}/suat-chieu/detail?id=${sc.maSuat}"
-                                   class="btn-action-icon btn-view" title="Xem chi tiết"
-                                   data-id="${sc.maSuat}"
-                                   data-code="${sc.maSuatFormatted}"
-                                   data-phim="<c:out value='${sc.phim.tenPhim}'/>"
-                                   data-phong="<c:out value='${sc.phongChieu.tenPhong}'/>"
-                                   data-dinhdang="${sc.dinhDang}"
-                                   data-ngay="${sc.ngayChieu}"
-                                   data-gio="${sc.gioBatDau} - ${sc.gioKetThuc}"
-                                   data-thoiluong="${sc.phim.thoiLuong} phút"
-                                   data-gia="<fmt:formatNumber value='${sc.giaVeCoBan}' type='currency' currencySymbol='đ' maxFractionDigits='0'/>"
-                                   data-trangthai="${sc.trangThai}"
-                                   data-lydo="<c:out value='${sc.lyDoHuy}'/>"
-                                   onclick="event.preventDefault(); openDetailSuatChieuFromBtn(this)">
-                                    <i class="fa-regular fa-eye"></i>
-                                </a>
-                            </div>
+                            <%
+                                java.util.List<entity.SuatChieu> curGrp = (java.util.List<entity.SuatChieu>) pageContext.getAttribute("grp");
+                                java.util.Map<String, java.util.List<entity.SuatChieu>> byRoomMap = new java.util.LinkedHashMap<>();
+                                if (curGrp != null) {
+                                    for (entity.SuatChieu itemSc : curGrp) {
+                                        String rName = itemSc.getPhongChieu() != null ? itemSc.getPhongChieu().getTenPhong() : "Phòng";
+                                        byRoomMap.computeIfAbsent(rName, k -> new java.util.ArrayList<>()).add(itemSc);
+                                    }
+                                }
+                                pageContext.setAttribute("byRoomMap", byRoomMap);
+                            %>
+                            <c:forEach items="${byRoomMap}" var="roomEntry">
+                                <div class="room-schedule-group">
+                                    <div class="room-group-label">
+                                        <i class="fa-solid fa-door-open" style="color:#0284c7;"></i>
+                                        <span><c:out value="${roomEntry.key}"/></span>
+                                        <span style="font-size:10.5px; color:#64748b; font-weight:500;">(${roomEntry.value.size()} suất)</span>
+                                        <c:if test="${roomEntry.value.size() > 4}">
+                                            <button type="button" onclick="toggleExtraRoomSlots(this)" data-extra="${roomEntry.value.size() - 4}"
+                                                    style="border:1px solid #bae6fd; background:#f0f9ff; color:#0284c7; font-size:10.5px; font-weight:700; padding:1px 8px; border-radius:99px; cursor:pointer; margin-left:4px;">
+                                                Xem thêm (+${roomEntry.value.size() - 4} suất)
+                                            </button>
+                                        </c:if>
+                                    </div>
+                                    <div class="showtime-cards-grid">
+                                        <c:forEach items="${roomEntry.value}" var="sc" varStatus="stSlot">
+                                            <div class="showtime-card-2tier ${sc.trangThai == 'Đã hủy' ? 'cancelled' : ''} ${stSlot.index >= 4 ? 'extra-slot-item' : ''}" style="${stSlot.index >= 4 ? 'display:none;' : ''}">
+                                                <div class="sc-card-top">
+                                                    <span class="sc-card-time">
+                                                        ${sc.gioBatDau != null && sc.gioBatDau.toString().length() >= 5 ? sc.gioBatDau.toString().substring(0, 5) : sc.gioBatDau}
+                                                        &rarr;
+                                                        ${sc.gioKetThuc != null && sc.gioKetThuc.toString().length() >= 5 ? sc.gioKetThuc.toString().substring(0, 5) : sc.gioKetThuc}
+                                                    </span>
+                                                    <c:choose>
+                                                        <c:when test="${sc.trangThai == 'Đang mở bán'}"><span class="status-dot-badge st-active" style="font-size:10px; padding:2px 6px;"><span class="status-dot"></span>Mở bán</span></c:when>
+                                                        <c:when test="${sc.trangThai == 'Sắp diễn ra'}"><span class="status-dot-badge st-upcoming" style="font-size:10px; padding:2px 6px;"><span class="status-dot"></span>Sắp chiếu</span></c:when>
+                                                        <c:when test="${sc.trangThai == 'Đã hủy'}"><span class="status-dot-badge st-cancelled" style="font-size:10px; padding:2px 6px;"><span class="status-dot"></span>Đã hủy</span></c:when>
+                                                        <c:otherwise><span class="status-dot-badge st-closed" style="font-size:10px; padding:2px 6px;">${sc.trangThai}</span></c:otherwise>
+                                                    </c:choose>
+                                                </div>
+                                                <div class="sc-card-bottom">
+                                                    <div class="sc-card-meta">
+                                                        <strong style="color:#0284c7;">${sc.maSuatFormatted}</strong>
+                                                        <c:choose>
+                                                            <c:when test="${sc.dinhDang == '3D'}"><span class="format-badge format-3d" style="font-size:9.5px; padding:1px 5px;">3D</span></c:when>
+                                                            <c:when test="${sc.dinhDang == 'IMAX'}"><span class="format-badge format-imax" style="font-size:9.5px; padding:1px 5px;">IMAX</span></c:when>
+                                                            <c:otherwise><span class="format-badge format-2d" style="font-size:9.5px; padding:1px 5px;">2D</span></c:otherwise>
+                                                        </c:choose>
+                                                        <span style="color:#059669; font-weight:700;">
+                                                            <fmt:formatNumber value="${sc.giaVeCoBan != null ? sc.giaVeCoBan : 50000}" type="currency" currencySymbol="đ" maxFractionDigits="0"/>
+                                                        </span>
+                                                    </div>
+                                                    <span style="display:inline-flex; gap:3px;">
+                                                        <a href="${pageContext.request.contextPath}/suat-chieu/view-update?id=${sc.maSuat}"
+                                                           class="btn-action-icon btn-edit" style="width:22px; height:22px; font-size:10.5px;" title="Sửa suất"
+                                                           data-id="${sc.maSuat}"
+                                                           data-code="${sc.maSuatFormatted}"
+                                                           data-phim="${sc.phim.maPhim}"
+                                                           data-phong="${sc.phongChieu.maPhong}"
+                                                           data-dinhdang="${sc.dinhDang}"
+                                                           data-ngay="${sc.ngayChieu}"
+                                                           data-gio="${sc.gioBatDau}"
+                                                           data-gia="${sc.giaVeCoBan}"
+                                                           data-trangthai="${sc.trangThai}"
+                                                           onclick="event.preventDefault(); openEditSuatChieuFromBtn(this)">
+                                                            <i class="fa-solid fa-pen"></i>
+                                                        </a>
+                                                        <c:if test="${sc.trangThai != 'Đã hủy'}">
+                                                            <button type="button" class="btn-action-icon btn-cancel" style="width:22px; height:22px; font-size:10.5px;" title="Hủy suất"
+                                                                    data-id="${sc.maSuat}"
+                                                                    data-code="${sc.maSuatFormatted}"
+                                                                    data-tenphim="<c:out value='${sc.phim.tenPhim}'/>"
+                                                                    onclick="openCancelModalFromBtn(this)">
+                                                                <i class="fa-solid fa-ban"></i>
+                                                            </button>
+                                                        </c:if>
+                                                        <a href="${pageContext.request.contextPath}/suat-chieu/detail?id=${sc.maSuat}"
+                                                           class="btn-action-icon btn-view" style="width:22px; height:22px; font-size:10.5px;" title="Chi tiết"
+                                                           data-id="${sc.maSuat}"
+                                                           data-code="${sc.maSuatFormatted}"
+                                                           data-phim="<c:out value='${sc.phim.tenPhim}'/>"
+                                                           data-phong="<c:out value='${sc.phongChieu.tenPhong}'/>"
+                                                           data-dinhdang="${sc.dinhDang}"
+                                                           data-ngay="${sc.ngayChieu}"
+                                                           data-gio="${sc.gioBatDau} - ${sc.gioKetThuc}"
+                                                           data-thoiluong="${sc.phim.thoiLuong} phút"
+                                                           data-gia="<fmt:formatNumber value='${sc.giaVeCoBan}' type='currency' currencySymbol='đ' maxFractionDigits='0'/>"
+                                                           data-trangthai="${sc.trangThai}"
+                                                           data-lydo="<c:out value='${sc.lyDoHuy}'/>"
+                                                           onclick="event.preventDefault(); openDetailSuatChieuFromBtn(this)">
+                                                            <i class="fa-regular fa-eye"></i>
+                                                        </a>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </c:forEach>
+                                    </div>
+                                </div>
+                            </c:forEach>
                         </td>
                     </tr>
-                    </c:if>
                 </c:forEach>
-                <c:if test="${empty listSuatChieu}">
+                <c:if test="${empty pagedGroups}">
                     <tr>
-                        <td colspan="11" style="text-align: center; padding: 48px; color: var(--text-muted);">
+                        <td colspan="4" style="text-align: center; padding: 48px; color: var(--text-muted);">
                             <div style="font-size: 36px; margin-bottom: 8px;">🎬</div>
                             <div>Không tìm thấy suất chiếu nào phù hợp.</div>
                         </td>
@@ -1041,96 +1250,132 @@
     </div>
 </div>
 
-<!-- ================= MODAL 1: THÊM SUẤT CHIẾU ================= -->
+<!-- ================= MODAL 1: THÊM SUẤT CHIẾU HÀNG LOẠT (CÁCH B) ================= -->
 <div class="modal-backdrop ${openModal == 'add' ? 'open' : ''}" id="addSuatChieuModal">
-    <div class="modal-box modal-lg" style="max-width: 620px;">
+    <div class="modal-box modal-lg" style="max-width: 820px;">
         <div class="modal-header">
-            <h3>Thêm Suất Chiếu Mới</h3>
+            <h3>Tạo Lịch Chiếu Hàng Loạt</h3>
             <button type="button" class="modal-close" onclick="closeModal('addSuatChieuModal')">&times;</button>
         </div>
 
         <c:if test="${openModal == 'add' and not empty errorMessage}">
-            <div class="alert-error" id="addSuatChieuError" style="margin-bottom: 16px;"><c:out value="${errorMessage}"/></div>
+            <div class="alert-error" id="addSuatChieuError" style="margin-bottom: 14px;"><c:out value="${errorMessage}"/></div>
         </c:if>
 
-        <form action="${pageContext.request.contextPath}/suat-chieu/add" method="POST" onsubmit="return lockSubmitBtn(this);">
-            <div class="modal-form-grid">
-                <div class="form-group full-col">
-                    <label>Bộ Phim <span class="required-star">*</span></label>
-                    <select id="addMaPhim" name="maPhim" class="form-control" required onchange="calculateEndTime('add'); loadCommonFormats('add');">
-                        <option value="">-- Chọn phim đang chiếu --</option>
-                        <c:forEach items="${listPhimDangChieu}" var="p">
-                            <option value="${p.maPhim}" data-duration="${p.thoiLuong}" ${p.maPhim == rawMaPhim ? 'selected' : ''}>
-                                ${p.tenPhim} (${p.thoiLuong} phút)
-                            </option>
-                        </c:forEach>
-                    </select>
-                </div>
+        <form action="${pageContext.request.contextPath}/suat-chieu/add" method="POST" onsubmit="return validateBatchAddForm(this);">
+            <input type="hidden" id="addGioBatDauList" name="gioBatDauList" value="${rawGioBatDau}">
+            <input type="hidden" id="addGioKetThucDisplay">
 
-                <div class="form-group">
-                    <label>Phòng chiếu <span class="required-star">*</span></label>
-                    <select id="addMaPhong" name="maPhong" class="form-control" required onchange="onPhongChange('add')">
-                        <option value="">-- Chọn phòng chiếu --</option>
-                        <c:forEach items="${listPhong}" var="pc">
-                            <option value="${pc.maPhong}" data-loai="${pc.loaiPhong}" ${pc.maPhong == rawMaPhong ? 'selected' : ''}>
-                                ${pc.tenPhong} (${pc.sucChua} ghế)<c:if test="${not empty mapPhongDinhDang[pc.maPhong]}"> - Hỗ trợ: ${mapPhongDinhDang[pc.maPhong]}</c:if>
-                            </option>
-                        </c:forEach>
-                    </select>
+            <!-- BƯỚC 1: THÔNG TIN CHUNG -->
+            <div class="batch-step-box">
+                <div class="batch-step-title">
+                    <span><i class="fa-solid fa-film" style="color:#ec4899;"></i> Bước 1: Chọn Phim, Định dạng &amp; Ngày chiếu</span>
+                    <a href="${pageContext.request.contextPath}/phim/view" target="_blank" style="font-size:11.5px; color:#0284c7; font-weight:700; text-decoration:none;">
+                        <i class="fa-solid fa-plus"></i> Thêm nhanh phim
+                    </a>
                 </div>
-
-                <div class="form-group">
-                    <label>Định dạng chiếu <span class="required-star">*</span></label>
-                    <select id="addDinhDang" name="dinhDang" class="form-control">
-                        <option value="2D" ${formSc.dinhDang == '2D' ? 'selected' : ''}>2D</option>
-                        <option value="3D" ${formSc.dinhDang == '3D' ? 'selected' : ''}>3D</option>
-                        <option value="IMAX" ${formSc.dinhDang == 'IMAX' ? 'selected' : ''}>IMAX</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>Ngày chiếu <span class="required-star">*</span></label>
-                    <input type="date" id="addNgayChieu" name="ngayChieu" class="form-control" min="<%= java.time.LocalDate.now() %>" value="${rawNgayChieu}" required>
-                </div>
-
-                <div class="form-group">
-                    <label>Thời gian dọn dẹp (phút)</label>
-                    <input type="number" id="addThoiGianDonDep" name="thoiGianDonDep" class="form-control" value="${rawThoiGianDonDep != null ? rawThoiGianDonDep : '15'}" min="0" max="60" onchange="calculateEndTime('add')" placeholder="15">
-                </div>
-
-                <div class="form-group">
-                    <label>Giờ bắt đầu (24h) <span class="required-star">*</span></label>
-                    <input type="time" id="addGioBatDau" name="gioBatDau" class="form-control" value="${rawGioBatDau}" required onchange="calculateEndTime('add')">
-                    <!-- CHỌN NHANH KHUNG GIỜ -->
-                    <div class="quick-time-group">
-                        <span class="btn-time-chip" onclick="setTime('add', '09:00')">09:00</span>
-                        <span class="btn-time-chip" onclick="setTime('add', '12:00')">12:00</span>
-                        <span class="btn-time-chip" onclick="setTime('add', '14:30')">14:30</span>
-                        <span class="btn-time-chip" onclick="setTime('add', '18:00')">18:00</span>
-                        <span class="btn-time-chip" onclick="setTime('add', '20:30')">20:30</span>
-                        <span class="btn-time-chip" onclick="setTime('add', '22:15')">22:15</span>
+                <div style="display:grid; grid-template-columns: 2fr 1fr; gap:10px; margin-bottom:10px;">
+                    <div class="form-group" style="margin:0;">
+                        <label>Bộ Phim <span class="required-star">*</span></label>
+                        <select id="addMaPhim" name="maPhim" class="form-control select2-modal-add" required onchange="onBatchMovieChange();">
+                            <option value="">-- Chọn phim đang chiếu --</option>
+                            <c:forEach items="${listPhimDangChieu}" var="p">
+                                <option value="${p.maPhim}" data-duration="${p.thoiLuong}" data-formats="${p.tenDinhDangsStr}" ${p.maPhim == rawMaPhim ? 'selected' : ''}>
+                                    ${p.tenPhim} (${p.thoiLuong} phút)
+                                </option>
+                            </c:forEach>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>Định dạng chiếu <span class="required-star">*</span></label>
+                        <select id="addDinhDang" name="dinhDang" class="form-control" required onchange="onBatchFormatChange();">
+                            <c:forEach items="${listDinhDang}" var="dd">
+                                <option value="${dd.tenDinhDang}" data-phuthu="${dd.phuThu != null ? dd.phuThu : 0}" ${formSc.dinhDang == dd.tenDinhDang ? 'selected' : ''}>${dd.tenDinhDang}</option>
+                            </c:forEach>
+                            <c:if test="${empty listDinhDang}">
+                                <option value="2D" ${formSc.dinhDang == '2D' ? 'selected' : ''}>2D</option>
+                                <option value="3D" ${formSc.dinhDang == '3D' ? 'selected' : ''}>3D</option>
+                                <option value="IMAX" ${formSc.dinhDang == 'IMAX' ? 'selected' : ''}>IMAX</option>
+                            </c:if>
+                        </select>
                     </div>
                 </div>
-
-                <div class="form-group">
-                    <label>Giờ kết thúc dự kiến</label>
-                    <input type="text" id="addGioKetThucDisplay" class="form-control" value="Tự động tính (+15p dọn dẹp)" readonly style="background: #f1f5f9; color: #475569; font-weight: 600;">
-                </div>
-
-                <div class="form-group">
-                    <label>Giá vé cơ bản (VNĐ) <span class="required-star">*</span></label>
-                    <input type="number" id="addGiaVeCoBan" name="giaVeCoBan" class="form-control" value="${formSc.giaVeCoBan != null ? formSc.giaVeCoBan : '50000'}" step="5000" min="40000" required>
-                </div>
-
-                <div class="form-group full-col">
-                    <label>Trạng thái suất chiếu</label>
-                    <input type="text" class="form-control" value="Tự động tính theo ngày/giờ chiếu (Đang mở bán / Sắp diễn ra)" readonly style="background: #f1f5f9; color: #475569; font-weight: 600;">
+                <div style="display:grid; grid-template-columns: 1fr 1fr 0.8fr 1.2fr; gap:10px;">
+                    <div class="form-group" style="margin:0;">
+                        <label>Ngày chiếu <span class="required-star">*</span></label>
+                        <input type="date" id="addNgayChieu" name="ngayChieu" class="form-control" min="<%= java.time.LocalDate.now() %>" value="${not empty rawNgayChieu ? rawNgayChieu : todayStr}" required onchange="fetchBookedSlotsForDate();">
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>Giá vé cơ bản (VNĐ) <span class="required-star">*</span></label>
+                        <input type="number" id="addGiaVeCoBan" name="giaVeCoBan" class="form-control" value="${formSc.giaVeCoBan != null ? formSc.giaVeCoBan.longValue() : '50000'}" step="1000" min="1000" required>
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>Dọn phòng (phút)</label>
+                        <input type="number" id="addThoiGianDonDep" name="thoiGianDonDep" class="form-control" value="${rawThoiGianDonDep != null ? rawThoiGianDonDep : '15'}" min="0" max="60" oninput="calculateEndTime('add'); renderBatchTimeTags();" onchange="calculateEndTime('add'); renderBatchTimeTags();">
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>Thời lượng / suất</label>
+                        <div id="batchDurationPill" class="form-control" style="background:#fff; color:#0369a1; font-weight:700; font-size:12px; display:flex; align-items:center; gap:5px; border-color:#bae6fd;">
+                            <i class="fa-regular fa-clock"></i> <span id="batchDurationText">--</span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div class="modal-footer" style="margin-top: 20px;">
+            <!-- BƯỚC 2: CHỌN PHÒNG CHIẾU & XEM LỊCH ĐÃ CÓ CỦA PHÒNG -->
+            <div class="batch-step-box">
+                <div class="batch-step-title">
+                    <span><i class="fa-solid fa-door-open" style="color:#0284c7;"></i> Bước 2: Chọn Phòng chiếu tương thích (xem được lịch đã có trong ngày) <span class="required-star">*</span></span>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <button type="button" onclick="toggleAllCompatibleRooms()" style="border:none; background:#e0f2fe; color:#0369a1; font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:6px; cursor:pointer;">
+                            Chọn / Bỏ tất cả
+                        </button>
+                        <a href="${pageContext.request.contextPath}/phong-chieu/view" target="_blank" style="font-size:11.5px; color:#0284c7; font-weight:700; text-decoration:none;">
+                            <i class="fa-solid fa-plus"></i> Thêm nhanh phòng
+                        </a>
+                    </div>
+                </div>
+                <div class="room-check-grid" id="batchRoomGrid" style="grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); max-height: 185px; background:#fff;">
+                    <c:forEach items="${listPhong}" var="pc">
+                        <c:set var="pFormats" value="${not empty mapPhongDinhDang[pc.maPhong] ? mapPhongDinhDang[pc.maPhong] : pc.loaiPhong}"/>
+                        <label class="room-check-item" data-formats="${pFormats}" data-room-id="${pc.maPhong}" style="align-items:flex-start;">
+                            <input type="checkbox" name="maPhong" value="${pc.maPhong}" ${pc.maPhong == rawMaPhong ? 'checked' : ''} onchange="renderBatchTimeTags();" style="margin-top:3px;">
+                            <span style="flex:1;">
+                                <strong>${pc.tenPhong}</strong>
+                                <span style="display:block; font-size:11px; font-weight:500; color:#64748b;">${pc.sucChua} ghế &bull; ${pFormats}</span>
+                                <span class="room-booked-hint" id="roomBookedHint_${pc.maPhong}">Đang tải lịch phòng...</span>
+                            </span>
+                        </label>
+                    </c:forEach>
+                </div>
+            </div>
+
+            <!-- BƯỚC 3: XẾP KHUNG GIỜ CHIẾU -->
+            <div class="batch-step-box" style="margin-bottom:10px;">
+                <div class="batch-step-title">
+                    <span><i class="fa-regular fa-clock" style="color:#10b981;"></i> Bước 3: Xếp khung giờ chiếu <span class="required-star">*</span></span>
+                    <button type="button" onclick="clearBatchTimeSlots()" style="border:none; background:#fee2e2; color:#b91c1c; font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; cursor:pointer;">
+                        Xóa hết giờ
+                    </button>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <span style="font-size:12px; font-weight:600; color:#475569;">Giờ bắt đầu:</span>
+                    <input type="time" id="addGioBatDau" class="form-control" style="max-width:135px; background:#fff;" value="${not empty rawGioBatDau ? rawGioBatDau : '09:00'}" onchange="calculateEndTime('add'); updateCustomPreview();">
+                    <button type="button" class="btn btn-outline" style="height:38px; padding:0 12px; font-weight:700; background:#fff;" onclick="addCustomTimeSlot()">
+                        <i class="fa-solid fa-plus"></i> Thêm giờ này
+                    </button>
+                    <span id="customSlotPreview" style="font-size:12px; color:#475569; font-weight:600;"></span>
+                </div>
+                <div class="time-tag-list" id="selectedTimeTags" style="margin-top:12px; gap:8px;"></div>
+            </div>
+
+            <div id="batchSummaryBanner" style="background:#f0f9ff; border:1px solid #bae6fd; color:#0369a1; padding:10px 14px; border-radius:8px; font-size:12.5px; font-weight:600;">
+                Chọn phòng chiếu và khung giờ để xem tổng số suất sẽ tạo.
+            </div>
+
+            <div class="modal-footer" style="margin-top: 16px;">
                 <button type="button" class="btn btn-ghost" onclick="closeModal('addSuatChieuModal')">Hủy</button>
-                <button type="submit" class="btn btn-pink">Lưu suất chiếu</button>
+                <button type="submit" class="btn btn-pink"><i class="fa-solid fa-layer-group"></i> Tạo lịch chiếu hàng loạt</button>
             </div>
         </form>
     </div>
@@ -1138,43 +1383,52 @@
 
 <!-- ================= MODAL 2: CẬP NHẬT SUẤT CHIẾU ================= -->
 <div class="modal-backdrop ${openModal == 'update' ? 'open' : ''}" id="editSuatChieuModal">
-    <div class="modal-box modal-lg" style="max-width: 620px;">
+    <div class="modal-box modal-lg" style="max-width: 720px;">
         <div class="modal-header">
             <h3>Cập Nhật Suất Chiếu</h3>
             <button type="button" class="modal-close" onclick="closeModal('editSuatChieuModal')">&times;</button>
         </div>
 
         <c:if test="${openModal == 'update' and not empty errorMessage}">
-            <div class="alert-error" id="editSuatChieuError" style="margin-bottom: 16px;"><c:out value="${errorMessage}"/></div>
+            <div class="alert-error" id="editSuatChieuError" style="margin-bottom: 14px;"><c:out value="${errorMessage}"/></div>
         </c:if>
 
         <form action="${pageContext.request.contextPath}/suat-chieu/update" method="POST" onsubmit="return lockSubmitBtn(this);">
             <input type="hidden" id="editMaSuat" name="maSuat" value="${scUpdate != null ? scUpdate.maSuat : formSc.maSuat}">
 
-            <div class="modal-form-grid">
-                <div class="form-group">
-                    <label>Mã suất chiếu</label>
-                    <input type="text" id="editMaSuatCode" class="form-control" value="${scUpdate != null ? scUpdate.maSuatFormatted : formSc.maSuatFormatted}" readonly style="background: #f1f5f9; font-weight: 700; color: #0284c7;">
+            <div class="batch-step-box">
+                <div class="batch-step-title">
+                    <span><i class="fa-solid fa-film" style="color:#ec4899;"></i> Thông tin Phim &amp; Phòng chiếu</span>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <input type="text" id="editMaSuatCode" readonly value="${scUpdate != null ? scUpdate.maSuatFormatted : formSc.maSuatFormatted}" style="width:76px; text-align:center; border:1px solid #bae6fd; border-radius:6px; background:#e0f2fe; font-weight:800; color:#0284c7; font-size:12px; padding:3px 6px;">
+                        <input type="text" id="editTrangThai" readonly value="${scUpdate != null ? scUpdate.trangThai : (formSc != null ? formSc.trangThai : 'Tự động tính')}" style="width:115px; text-align:center; border:1px solid #e2e8f0; border-radius:6px; background:#fff; font-weight:700; color:#475569; font-size:11.5px; padding:3px 6px;">
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label>Trạng thái suất chiếu</label>
-                    <input type="text" id="editTrangThai" class="form-control" value="${scUpdate != null ? scUpdate.trangThai : (formSc != null ? formSc.trangThai : 'Tự động tính')}" readonly style="background: #f1f5f9; color: #475569; font-weight: 600;">
+                <div style="display:grid; grid-template-columns: 2fr 1fr; gap:10px; margin-bottom:10px;">
+                    <div class="form-group" style="margin:0;">
+                        <label>Bộ Phim <span class="required-star">*</span></label>
+                        <select id="editMaPhim" name="maPhim" class="form-control" required onchange="calculateEndTime('edit'); loadCommonFormats('edit');">
+                            <c:set var="curPhimId" value="${scUpdate != null ? scUpdate.phim.maPhim : (formSc != null ? formSc.phim.maPhim : rawMaPhim)}" />
+                            <c:forEach items="${listPhimDangChieu}" var="p">
+                                <option value="${p.maPhim}" data-duration="${p.thoiLuong}" ${p.maPhim == curPhimId ? 'selected' : ''}>
+                                    ${p.tenPhim} (${p.thoiLuong} phút)
+                                </option>
+                            </c:forEach>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>Định dạng chiếu <span class="required-star">*</span></label>
+                        <c:set var="curDinhDang" value="${scUpdate != null ? scUpdate.dinhDang : formSc.dinhDang}" />
+                        <select id="editDinhDang" name="dinhDang" class="form-control">
+                            <option value="2D" ${curDinhDang == '2D' ? 'selected' : ''}>2D</option>
+                            <option value="3D" ${curDinhDang == '3D' ? 'selected' : ''}>3D</option>
+                            <option value="IMAX" ${curDinhDang == 'IMAX' ? 'selected' : ''}>IMAX</option>
+                        </select>
+                    </div>
                 </div>
 
-                <div class="form-group full-col">
-                    <label>Bộ Phim <span class="required-star">*</span></label>
-                    <select id="editMaPhim" name="maPhim" class="form-control" required onchange="calculateEndTime('edit'); loadCommonFormats('edit');">
-                        <c:set var="curPhimId" value="${scUpdate != null ? scUpdate.phim.maPhim : (formSc != null ? formSc.phim.maPhim : rawMaPhim)}" />
-                        <c:forEach items="${listPhimDangChieu}" var="p">
-                            <option value="${p.maPhim}" data-duration="${p.thoiLuong}" ${p.maPhim == curPhimId ? 'selected' : ''}>
-                                ${p.tenPhim} (${p.thoiLuong} phút)
-                            </option>
-                        </c:forEach>
-                    </select>
-                </div>
-
-                <div class="form-group">
+                <div class="form-group" style="margin:0;">
                     <label>Phòng chiếu <span class="required-star">*</span></label>
                     <select id="editMaPhong" name="maPhong" class="form-control" required onchange="onPhongChange('edit')">
                         <c:set var="curPhongId" value="${scUpdate != null ? scUpdate.phongChieu.maPhong : (formSc != null ? formSc.phongChieu.maPhong : rawMaPhong)}" />
@@ -1185,55 +1439,40 @@
                         </c:forEach>
                     </select>
                 </div>
+            </div>
 
-                <div class="form-group">
-                    <label>Định dạng chiếu <span class="required-star">*</span></label>
-                    <c:set var="curDinhDang" value="${scUpdate != null ? scUpdate.dinhDang : formSc.dinhDang}" />
-                    <select id="editDinhDang" name="dinhDang" class="form-control">
-                        <option value="2D" ${curDinhDang == '2D' ? 'selected' : ''}>2D</option>
-                        <option value="3D" ${curDinhDang == '3D' ? 'selected' : ''}>3D</option>
-                        <option value="IMAX" ${curDinhDang == 'IMAX' ? 'selected' : ''}>IMAX</option>
-                    </select>
+            <div class="batch-step-box" style="margin-bottom:10px;">
+                <div class="batch-step-title">
+                    <span><i class="fa-regular fa-clock" style="color:#0284c7;"></i> Thời gian &amp; Giá vé</span>
                 </div>
-
-                <div class="form-group">
-                    <label>Ngày chiếu <span class="required-star">*</span></label>
-                    <c:set var="curNgay" value="${scUpdate != null ? scUpdate.ngayChieu : (formSc != null ? formSc.ngayChieu : rawNgayChieu)}" />
-                    <input type="date" id="editNgayChieu" name="ngayChieu" class="form-control" min="<%= java.time.LocalDate.now() %>" value="${curNgay}" required>
-                </div>
-
-                <div class="form-group">
-                    <label>Thời gian dọn dẹp (phút)</label>
-                    <input type="number" id="editThoiGianDonDep" name="thoiGianDonDep" class="form-control" value="15" min="0" max="60" onchange="calculateEndTime('edit')" placeholder="15">
-                </div>
-
-                <div class="form-group">
-                    <label>Giờ bắt đầu (24h) <span class="required-star">*</span></label>
-                    <c:set var="curGio" value="${scUpdate != null ? scUpdate.gioBatDau : (formSc != null ? formSc.gioBatDau : rawGioBatDau)}" />
-                    <input type="time" id="editGioBatDau" name="gioBatDau" class="form-control" value="${curGio}" required onchange="calculateEndTime('edit')">
-                    <div class="quick-time-group">
-                        <span class="btn-time-chip" onclick="setTime('edit', '09:00')">09:00</span>
-                        <span class="btn-time-chip" onclick="setTime('edit', '12:00')">12:00</span>
-                        <span class="btn-time-chip" onclick="setTime('edit', '14:30')">14:30</span>
-                        <span class="btn-time-chip" onclick="setTime('edit', '18:00')">18:00</span>
-                        <span class="btn-time-chip" onclick="setTime('edit', '20:30')">20:30</span>
-                        <span class="btn-time-chip" onclick="setTime('edit', '22:15')">22:15</span>
+                <div style="display:grid; grid-template-columns: 1.1fr 1fr 0.9fr 1fr 1.1fr; gap:10px;">
+                    <div class="form-group" style="margin:0;">
+                        <label>Ngày chiếu <span class="required-star">*</span></label>
+                        <c:set var="curNgay" value="${scUpdate != null ? scUpdate.ngayChieu : (formSc != null ? formSc.ngayChieu : rawNgayChieu)}" />
+                        <input type="date" id="editNgayChieu" name="ngayChieu" class="form-control" min="<%= java.time.LocalDate.now() %>" value="${curNgay}" required>
                     </div>
-                </div>
-
-                <div class="form-group">
-                    <label>Giờ kết thúc</label>
-                    <input type="text" id="editGioKetThucDisplay" class="form-control" value="${scUpdate != null ? scUpdate.gioKetThuc : 'Tự động tính'}" readonly style="background: #f1f5f9; color: #475569; font-weight: 600;">
-                </div>
-
-                <div class="form-group">
-                    <label>Giá vé cơ bản (VNĐ) <span class="required-star">*</span></label>
-                    <c:set var="curGia" value="${scUpdate != null ? scUpdate.giaVeCoBan : (formSc != null ? formSc.giaVeCoBan : 50000)}" />
-                    <input type="number" id="editGiaVeCoBan" name="giaVeCoBan" class="form-control" value="${curGia}" step="5000" min="40000" required>
+                    <div class="form-group" style="margin:0;">
+                        <label>Giờ bắt đầu <span class="required-star">*</span></label>
+                        <c:set var="curGio" value="${scUpdate != null ? scUpdate.gioBatDau : (formSc != null ? formSc.gioBatDau : rawGioBatDau)}" />
+                        <input type="time" id="editGioBatDau" name="gioBatDau" class="form-control" value="${curGio}" required onchange="calculateEndTime('edit')">
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>Dọn phòng (p)</label>
+                        <input type="number" id="editThoiGianDonDep" name="thoiGianDonDep" class="form-control" value="15" min="0" max="60" oninput="calculateEndTime('edit')" onchange="calculateEndTime('edit')">
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>Giờ kết thúc</label>
+                        <input type="text" id="editGioKetThucDisplay" class="form-control" value="${scUpdate != null ? scUpdate.gioKetThuc : 'Tự động tính'}" readonly style="background:#fff; color:#0369a1; font-weight:700; border-color:#bae6fd;">
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>Giá vé (VNĐ) <span class="required-star">*</span></label>
+                        <c:set var="curGia" value="${scUpdate != null ? scUpdate.giaVeCoBan.longValue() : (formSc != null && formSc.giaVeCoBan != null ? formSc.giaVeCoBan.longValue() : 50000)}" />
+                        <input type="number" id="editGiaVeCoBan" name="giaVeCoBan" class="form-control" value="${curGia}" step="1000" min="1000" required>
+                    </div>
                 </div>
             </div>
 
-            <div class="modal-footer" style="margin-top: 20px;">
+            <div class="modal-footer" style="margin-top: 16px;">
                 <button type="button" class="btn btn-ghost" onclick="closeModal('editSuatChieuModal')">Hủy</button>
                 <button type="submit" class="btn btn-pink">Lưu cập nhật</button>
             </div>
@@ -1325,13 +1564,334 @@
         return true;
     }
 
-    // Mở popup Thêm
+    // Mở popup Thêm (Batch Cách B)
+    let selectedBatchTimes = [];
+    let bookedSlotsByRoom = {};
+    function fetchBookedSlotsForDate() {
+        const ngay = document.getElementById('addNgayChieu')?.value;
+        if (!ngay) return;
+        fetch('${pageContext.request.contextPath}/suat-chieu?action=getBookedSlotsByDate&ngayChieu=' + encodeURIComponent(ngay))
+            .then(r => r.json())
+            .then(data => {
+                bookedSlotsByRoom = data || {};
+                updateRoomBookedHints();
+                renderBatchTimeTags();
+            })
+            .catch(() => {
+                bookedSlotsByRoom = {};
+                updateRoomBookedHints();
+            });
+    }
+
+    function toggleExtraRoomSlots(btn) {
+        const grp = btn.closest('.room-schedule-group');
+        if (!grp) return;
+        const extras = grp.querySelectorAll('.extra-slot-item');
+        const expanded = btn.getAttribute('data-expanded') === 'true';
+        extras.forEach(el => {
+            el.style.display = expanded ? 'none' : 'flex';
+        });
+        btn.setAttribute('data-expanded', expanded ? 'false' : 'true');
+        btn.textContent = expanded ? ('Xem thêm (+' + btn.getAttribute('data-extra') + ' suất)') : 'Thu gọn';
+    }
+
+    function updateRoomBookedHints() {
+        document.querySelectorAll('#batchRoomGrid .room-check-item').forEach(item => {
+            const roomId = item.getAttribute('data-room-id');
+            const hintEl = document.getElementById('roomBookedHint_' + roomId);
+            if (!hintEl) return;
+            const slots = bookedSlotsByRoom[roomId] || [];
+            if (slots.length === 0) {
+                hintEl.innerHTML = '<span style="color:#059669;">✓ Trống cả ngày</span>';
+            } else {
+                const fullTxt = slots.map(s => s.start + '–' + s.end).join(', ');
+                const shortTxt = slots.length > 2
+                    ? (slots.slice(0, 2).map(s => s.start + '–' + s.end).join(', ') + ', ...')
+                    : fullTxt;
+                hintEl.innerHTML = '<span style="color:#d97706;" title="' + fullTxt + '">Đã có ' + slots.length + ' suất: ' + shortTxt + '</span>';
+            }
+        });
+    }
+
     function openAddSuatChieu() {
         const err = document.getElementById('addSuatChieuError');
         if (err) err.style.display = 'none';
-        document.getElementById('addGioKetThucDisplay').value = "Tự động tính (+15p dọn dẹp)";
-        onPhongChange('add');
+        onBatchMovieChange();
+        fetchBookedSlotsForDate();
+        renderBatchTimeTags();
         openModal('addSuatChieuModal');
+    }
+
+    function onBatchMovieChange() {
+        const selPhim = document.getElementById('addMaPhim');
+        const selDinhDang = document.getElementById('addDinhDang');
+        if (!selPhim || !selDinhDang) return;
+        const opt = selPhim.options[selPhim.selectedIndex];
+        const formatsStr = opt ? (opt.getAttribute('data-formats') || '') : '';
+        const allowed = formatsStr.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+
+        let firstValid = null;
+        Array.from(selDinhDang.options).forEach(o => {
+            const val = o.value.trim().toUpperCase();
+            const ok = allowed.length === 0 || allowed.includes(val);
+            o.disabled = !ok;
+            o.style.display = ok ? '' : 'none';
+            if (ok && !firstValid) firstValid = o.value;
+        });
+        if (selDinhDang.options[selDinhDang.selectedIndex]?.disabled && firstValid) {
+            selDinhDang.value = firstValid;
+        }
+        onBatchFormatChange();
+        calculateEndTime('add');
+        renderBatchTimeTags();
+    }
+
+    function onBatchFormatChange() {
+        const selDinhDang = document.getElementById('addDinhDang');
+        const grid = document.getElementById('batchRoomGrid');
+        if (!selDinhDang || !grid) return;
+        const fmt = selDinhDang.value.trim().toUpperCase();
+        const items = grid.querySelectorAll('.room-check-item');
+        items.forEach(item => {
+            const fmts = (item.getAttribute('data-formats') || '').split(',').map(s => s.trim().toUpperCase());
+            const ok = !fmt || fmts.includes(fmt);
+            item.style.display = ok ? 'flex' : 'none';
+            const cb = item.querySelector('input[type="checkbox"]');
+            if (cb && !ok) cb.checked = false;
+        });
+        updateBatchSummary();
+    }
+
+    function toggleAllCompatibleRooms() {
+        const grid = document.getElementById('batchRoomGrid');
+        if (!grid) return;
+        const visibleCbs = Array.from(grid.querySelectorAll('.room-check-item'))
+            .filter(it => it.style.display !== 'none')
+            .map(it => it.querySelector('input[type="checkbox"]'))
+            .filter(Boolean);
+        const allChecked = visibleCbs.length > 0 && visibleCbs.every(cb => cb.checked);
+        visibleCbs.forEach(cb => cb.checked = !allChecked);
+        updateBatchSummary();
+    }
+
+    function toggleQuickTimeSlot(timeStr) {
+        const idx = selectedBatchTimes.indexOf(timeStr);
+        if (idx >= 0) {
+            selectedBatchTimes.splice(idx, 1);
+        } else {
+            selectedBatchTimes.push(timeStr);
+            selectedBatchTimes.sort();
+        }
+        const inp = document.getElementById('addGioBatDau');
+        if (inp) {
+            inp.value = timeStr;
+            calculateEndTime('add');
+        }
+        renderBatchTimeTags();
+    }
+
+    function addCustomTimeSlot() {
+        const inp = document.getElementById('addGioBatDau');
+        if (!inp || !inp.value) return;
+        const t = inp.value.substring(0, 5);
+        if (!selectedBatchTimes.includes(t)) {
+            selectedBatchTimes.push(t);
+            selectedBatchTimes.sort();
+            renderBatchTimeTags();
+        }
+    }
+
+    function removeBatchTimeSlot(timeStr) {
+        selectedBatchTimes = selectedBatchTimes.filter(t => t !== timeStr);
+        renderBatchTimeTags();
+    }
+
+    function getBatchDurationInfo() {
+        const selPhim = document.getElementById('addMaPhim');
+        const opt = selPhim && selPhim.selectedIndex >= 0 ? selPhim.options[selPhim.selectedIndex] : null;
+        const movieMins = opt ? parseInt(opt.getAttribute('data-duration') || '0', 10) : 0;
+        const cleanMins = Math.max(0, parseInt(document.getElementById('addThoiGianDonDep')?.value || '15', 10) || 0);
+        return { movieMins, cleanMins, totalMins: movieMins > 0 ? (movieMins + cleanMins) : 0 };
+    }
+
+    function toMinutes(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return 0;
+        const parts = hhmm.split(':');
+        return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+    }
+
+    function fromMinutes(totalMins) {
+        const wrapped = ((totalMins % 1440) + 1440) % 1440;
+        const h = Math.floor(wrapped / 60);
+        const m = wrapped % 60;
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    }
+
+    function updateCustomPreview() {
+        const inp = document.getElementById('addGioBatDau');
+        const prev = document.getElementById('customSlotPreview');
+        if (!inp || !prev) return;
+        const info = getBatchDurationInfo();
+        if (!inp.value || info.totalMins <= 0) {
+            prev.textContent = '';
+            return;
+        }
+        const start = inp.value.substring(0, 5);
+        const end = fromMinutes(toMinutes(start) + info.totalMins);
+        prev.innerHTML = 'Dự kiến: <strong style="color:#0284c7;">' + start + ' &rarr; ' + end + '</strong> (' + info.totalMins + ' phút)';
+    }
+
+    function addNextSequentialSlot() {
+        const info = getBatchDurationInfo();
+        if (info.totalMins <= 0) {
+            alert('Vui lòng chọn Bộ Phim trước để tự tính khung giờ kế tiếp theo đúng thời lượng phim!');
+            return;
+        }
+        let nextStartMin;
+        if (selectedBatchTimes.length === 0) {
+            const inp = document.getElementById('addGioBatDau');
+            nextStartMin = toMinutes(inp && inp.value ? inp.value.substring(0, 5) : '09:00');
+        } else {
+            const lastStart = selectedBatchTimes[selectedBatchTimes.length - 1];
+            const rawEndMin = toMinutes(lastStart) + info.totalMins;
+            // Làm tròn lên bội số 5 phút cho đẹp giờ rạp
+            nextStartMin = Math.ceil(rawEndMin / 5) * 5;
+        }
+        if (nextStartMin >= 1440) {
+            alert('Khung giờ kế tiếp đã sang ngày hôm sau (qua 24:00)!');
+            return;
+        }
+        const nextStr = fromMinutes(nextStartMin);
+        if (!selectedBatchTimes.includes(nextStr)) {
+            selectedBatchTimes.push(nextStr);
+            selectedBatchTimes.sort();
+            renderBatchTimeTags();
+        }
+    }
+
+    function clearBatchTimeSlots() {
+        selectedBatchTimes = [];
+        renderBatchTimeTags();
+    }
+
+    function autoFillDaySlots() {
+        const info = getBatchDurationInfo();
+        if (info.totalMins <= 0) {
+            alert('Vui lòng chọn Bộ Phim ở Bước 1 trước để tự xếp lịch theo đúng thời lượng phim!');
+            return;
+        }
+        const inp = document.getElementById('addGioBatDau');
+        let curStart = toMinutes(inp && inp.value ? inp.value.substring(0, 5) : '09:00');
+        selectedBatchTimes = [];
+        for (let i = 0; i < 4; i++) {
+            if (curStart >= 1410) break; // Dừng nếu bắt đầu sau 23:30
+            selectedBatchTimes.push(fromMinutes(curStart));
+            curStart = Math.ceil((curStart + info.totalMins) / 5) * 5;
+        }
+        renderBatchTimeTags();
+    }
+
+    function renderBatchTimeTags() {
+        const wrap = document.getElementById('selectedTimeTags');
+        const hidden = document.getElementById('addGioBatDauList');
+        const durText = document.getElementById('batchDurationText');
+        const info = getBatchDurationInfo();
+
+        if (durText) {
+            if (info.movieMins > 0) {
+                durText.textContent = info.movieMins + 'p + ' + info.cleanMins + 'p dọn = ' + info.totalMins + 'p';
+            } else {
+                durText.textContent = 'Chọn phim để tính';
+            }
+        }
+        updateCustomPreview();
+
+        if (hidden) hidden.value = selectedBatchTimes.join(',');
+        const checkedRooms = Array.from(document.querySelectorAll('#batchRoomGrid input[type="checkbox"]:checked')).map(cb => cb.value);
+
+        if (!wrap) return;
+        if (selectedBatchTimes.length === 0) {
+            wrap.innerHTML = '<span style="font-size:12px; color:#94a3b8;">Chưa có khung giờ nào. Chọn giờ bắt đầu và bấm <strong>+ Thêm giờ này</strong> ở trên.</span>';
+        } else {
+            let prevEndMin = -1;
+            wrap.innerHTML = selectedBatchTimes.map((t, idx) => {
+                const startMin = toMinutes(t);
+                const endMin = info.totalMins > 0 ? (startMin + info.totalMins) : startMin;
+                const isSelfOverlap = info.totalMins > 0 && prevEndMin >= 0 && startMin < prevEndMin;
+                const endStr = info.totalMins > 0 ? fromMinutes(endMin) : '--:--';
+                if (info.totalMins > 0) {
+                    prevEndMin = endMin;
+                }
+
+                // Kiểm tra trùng với lịch đã có của các phòng đang được tick
+                let roomConflicts = [];
+                if (info.totalMins > 0) {
+                    checkedRooms.forEach(rId => {
+                        const existing = bookedSlotsByRoom[rId] || [];
+                        const hit = existing.some(s => {
+                            const sStart = toMinutes(s.start);
+                            let sEnd = toMinutes(s.end);
+                            if (sEnd <= sStart) sEnd += 1440;
+                            return startMin < sEnd && endMin > sStart;
+                        });
+                        if (hit) roomConflicts.push('P' + rId);
+                    });
+                }
+
+                const hasConflict = isSelfOverlap || roomConflicts.length > 0;
+                const bg = hasConflict ? '#fef2f2' : '#ffffff';
+                const border = hasConflict ? '1px solid #fca5a5' : '1px solid #bae6fd';
+                const color = hasConflict ? '#b91c1c' : '#0369a1';
+                let warnHtml = '';
+                if (isSelfOverlap) {
+                    warnHtml += '<span style="font-size:10px; background:#fee2e2; color:#b91c1c; padding:1px 5px; border-radius:4px;">⚠️ Trùng suất trước</span>';
+                }
+                if (roomConflicts.length > 0) {
+                    warnHtml += '<span style="font-size:10px; background:#fef3c7; color:#b45309; padding:1px 5px; border-radius:4px;">⚠️ Trùng lịch phòng</span>';
+                }
+                const durLabel = info.totalMins > 0 ? ' (' + info.totalMins + 'p)' : '';
+                return '<div class="time-tag" style="background:' + bg + '; border:' + border + '; color:' + color + '; padding:7px 12px; border-radius:10px; flex-direction:column; align-items:flex-start; gap:3px;">'
+                    + '<div style="display:flex; align-items:center; gap:8px; width:100%; justify-content:space-between;">'
+                    + '<span><strong style="font-size:12.5px;">Suất ' + (idx + 1) + ':</strong> ' + t + ' &rarr; ' + endStr + '<span style="font-size:11px; opacity:0.75;">' + durLabel + '</span></span>'
+                    + '<button type="button" style="color:' + color + '; font-size:14px;" onclick="removeBatchTimeSlot(\'' + t + '\')">&times;</button>'
+                    + '</div>'
+                    + (warnHtml ? '<div style="display:flex; gap:4px; flex-wrap:wrap;">' + warnHtml + '</div>' : '')
+                    + '</div>';
+            }).join('');
+        }
+        updateBatchSummary();
+    }
+
+    function updateBatchSummary() {
+        const banner = document.getElementById('batchSummaryBanner');
+        if (!banner) return;
+        const roomCount = document.querySelectorAll('#batchRoomGrid input[type="checkbox"]:checked').length;
+        const timeCount = selectedBatchTimes.length;
+        const total = roomCount * timeCount;
+        if (total > 0) {
+            banner.innerHTML = '<i class="fa-solid fa-layer-group"></i> Dự kiến tạo <strong>' + total + ' suất chiếu</strong> (' + roomCount + ' phòng &times; ' + timeCount + ' khung giờ). Suất trùng lịch phòng sẽ tự động được bỏ qua và báo cáo chi tiết.';
+        } else {
+            banner.innerHTML = 'Chọn ít nhất 1 phòng chiếu và 1 khung giờ để xem tổng số suất sẽ tạo.';
+        }
+    }
+
+    function validateBatchAddForm(form) {
+        const roomCount = document.querySelectorAll('#batchRoomGrid input[type="checkbox"]:checked').length;
+        if (roomCount === 0) {
+            alert('Vui lòng chọn ít nhất 1 phòng chiếu!');
+            return false;
+        }
+        if (selectedBatchTimes.length === 0) {
+            const inp = document.getElementById('addGioBatDau');
+            if (inp && inp.value) {
+                selectedBatchTimes.push(inp.value.substring(0, 5));
+                document.getElementById('addGioBatDauList').value = selectedBatchTimes.join(',');
+            } else {
+                alert('Vui lòng chọn ít nhất 1 khung giờ bắt đầu!');
+                return false;
+            }
+        }
+        return lockSubmitBtn(form);
     }
 
     // Mở popup Sửa từ button trên bảng
@@ -1347,7 +1907,11 @@
         const ngay = btn.getAttribute('data-ngay') || '';
         let gio = btn.getAttribute('data-gio') || '';
         if (gio && gio.length > 5) gio = gio.substring(0, 5);
-        const gia = btn.getAttribute('data-gia') || '50000';
+        let giaRaw = (btn.getAttribute('data-gia') || '50000').toString().trim();
+        if (/^\d+[.,]\d{1,2}$/.test(giaRaw)) {
+            giaRaw = giaRaw.replace(/[.,]\d{1,2}$/, '');
+        }
+        const gia = giaRaw.replace(/[.,]/g, '') || '50000';
         const trangthai = btn.getAttribute('data-trangthai') || 'Đang mở bán';
 
         document.getElementById('editMaSuat').value = id;
@@ -1507,13 +2071,24 @@
         if (!btnList || !btnTimeline || !viewList || !viewTimeline) return;
 
         if (mode === 'timeline') {
+            localStorage.setItem('suatChieuViewMode', 'timeline');
+            const inpTu = document.getElementById('filterTuNgay');
+            const inpDen = document.getElementById('filterDenNgay');
+            if (inpTu && inpDen && !inpTu.value && !inpDen.value) {
+                inpTu.value = '${todayStr}';
+                inpDen.value = '${todayStr}';
+                const filterForm = document.getElementById('filterForm');
+                if (filterForm) {
+                    filterForm.submit();
+                    return;
+                }
+            }
             btnList.className = 'btn btn-outline btn-sm';
             btnList.style.background = '#fff';
             btnTimeline.className = 'btn btn-pink btn-sm';
             btnTimeline.style.background = '';
             viewList.style.display = 'none';
             viewTimeline.style.display = 'flex';
-            localStorage.setItem('suatChieuViewMode', 'timeline');
         } else {
             btnList.className = 'btn btn-pink btn-sm';
             btnList.style.background = '';
@@ -1528,10 +2103,23 @@
     // Nhanh chóng thêm suất chiếu cho một phòng cụ thể từ màn hình Lịch phòng chiếu
     function openAddSuatChieuForRoom(maPhong, loaiPhong) {
         openAddSuatChieu();
-        const selPhong = document.getElementById('addMaPhong');
-        if (selPhong && maPhong) {
-            selPhong.value = maPhong;
-            onPhongChange('add');
+        if (loaiPhong) {
+            const selDd = document.getElementById('addDinhDang');
+            if (selDd) {
+                Array.from(selDd.options).forEach(o => {
+                    if (o.value.toUpperCase() === loaiPhong.toUpperCase() && !o.disabled) {
+                        selDd.value = o.value;
+                    }
+                });
+                onBatchFormatChange();
+            }
+        }
+        if (maPhong) {
+            const cb = document.querySelector('#batchRoomGrid input[type="checkbox"][value="' + maPhong + '"]');
+            if (cb) {
+                cb.checked = true;
+                updateBatchSummary();
+            }
         }
     }
 
@@ -1638,9 +2226,24 @@
         }
     }
 
-    // Tự động tính toán khi trang load nếu đang mở modal
+    // Tự động tính toán khi trang load nếu đang mở modal & khởi tạo Select2
     window.addEventListener('DOMContentLoaded', () => {
-        onPhongChange('add');
+        if (typeof jQuery !== 'undefined' && jQuery.fn.select2) {
+            jQuery('.select2-filter').select2({ width: '100%' });
+            jQuery('#addMaPhim').select2({
+                width: '100%',
+                dropdownParent: jQuery('#addSuatChieuModal')
+            }).on('change', function() {
+                onBatchMovieChange();
+            });
+        }
+        const initialTimes = (document.getElementById('addGioBatDauList')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+        if (initialTimes.length > 0) {
+            selectedBatchTimes = initialTimes;
+        }
+        onBatchMovieChange();
+        fetchBookedSlotsForDate();
+        renderBatchTimeTags();
         calculateEndTime('add');
         calculateEndTime('edit');
         highlightDateRangeBtn();

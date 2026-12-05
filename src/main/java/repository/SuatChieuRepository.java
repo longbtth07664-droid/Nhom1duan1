@@ -57,7 +57,7 @@ public class SuatChieuRepository {
 
     public List<SuatChieu> getAll() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            return session.createQuery("FROM SuatChieu sc ORDER BY sc.ngayChieu DESC, sc.gioBatDau ASC", SuatChieu.class)
+            return session.createQuery("FROM SuatChieu sc ORDER BY sc.maSuat DESC", SuatChieu.class)
                     .getResultList();
         } catch (Exception e) {
             e.printStackTrace();
@@ -94,7 +94,7 @@ public class SuatChieuRepository {
                 hql.append("AND (LOWER(sc.phim.tenPhim) LIKE :kw OR LOWER(sc.phongChieu.tenPhong) LIKE :kw) ");
             }
 
-            hql.append("ORDER BY sc.ngayChieu DESC, sc.gioBatDau ASC");
+            hql.append("ORDER BY sc.maSuat DESC");
 
             Query<SuatChieu> query = session.createQuery(hql.toString(), SuatChieu.class);
 

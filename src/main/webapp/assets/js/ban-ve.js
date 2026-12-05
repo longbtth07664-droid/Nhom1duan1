@@ -195,6 +195,40 @@ function updateItemCounterUI(key) {
         const legacyEl = document.getElementById('combo-qty-' + key.replace('combo_', ''));
         if (legacyEl) legacyEl.textContent = qty;
     }
+
+    // Cập nhật hiển thị tồn kho tạm thời trên giao diện (chỉ trừ thật khi bấm thanh toán)
+    const stockBadge = document.getElementById('stock-badge-' + key);
+    const plusBtn = document.getElementById('btn-plus-' + key);
+    if (stockBadge) {
+        const maxStock = parseInt(stockBadge.getAttribute('data-max') || '0', 10);
+        const prefix = stockBadge.getAttribute('data-prefix') || '';
+        const tempLeft = Math.max(0, maxStock - qty);
+
+        if (maxStock <= 0) {
+            stockBadge.textContent = 'Hết hàng';
+            stockBadge.style.background = '#fee2e2';
+            stockBadge.style.color = '#dc2626';
+        } else if (qty === 0) {
+            stockBadge.textContent = prefix + 'Còn ' + maxStock;
+            stockBadge.style.background = '';
+            stockBadge.style.color = '';
+        } else if (tempLeft === 0) {
+            stockBadge.textContent = 'Hết tạm (giữ ' + qty + ')';
+            stockBadge.style.background = '#fee2e2';
+            stockBadge.style.color = '#dc2626';
+        } else {
+            stockBadge.textContent = 'Tạm còn ' + tempLeft + ' (giữ ' + qty + ')';
+            stockBadge.style.background = '#fef3c7';
+            stockBadge.style.color = '#b45309';
+        }
+
+        if (plusBtn) {
+            const disablePlus = (maxStock <= 0 || tempLeft <= 0);
+            plusBtn.disabled = disablePlus;
+            plusBtn.style.opacity = disablePlus ? '0.4' : '';
+            plusBtn.style.cursor = disablePlus ? 'not-allowed' : '';
+        }
+    }
 }
 
 /**

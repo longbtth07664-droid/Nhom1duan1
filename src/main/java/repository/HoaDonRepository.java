@@ -1454,12 +1454,12 @@ public class HoaDonRepository {
 
                     long minutesDiff = java.time.Duration.between(nowTime, showTime).toMinutes();
 
-                    // Nếu đến quá sớm (trước giờ chiếu trên 45 phút) -> CẤM ĐẶC CÁCH (tránh vào nhầm phòng đang chiếu phim khác!)
-                    if (minutesDiff > 45) {
+                    // Nếu đến quá sớm (trước giờ chiếu trên 30 phút) -> CẤM ĐẶC CÁCH (tránh vào nhầm phòng đang chiếu phim khác!)
+                    if (minutesDiff > 30) {
                         result.put("success", false);
                         result.put("statusCode", "TOO_EARLY");
                         result.put("canForce", false);
-                        result.put("message", "Chưa đến giờ mở cửa! Suất chiếu lúc " + ve.getGioChieu() + " (còn " + minutesDiff + " phút nữa). Phòng hiện có thể đang chiếu suất khác — chỉ mở cửa trước 45 phút.");
+                        result.put("message", "Chưa đến giờ mở cửa! Suất chiếu lúc " + ve.getGioChieu() + " (còn " + minutesDiff + " phút nữa). Phòng hiện có thể đang chiếu suất khác — chỉ mở cửa soát vé trước 30 phút.");
                         return result;
                     }
 
@@ -1478,12 +1478,12 @@ public class HoaDonRepository {
                         }
                     }
 
-                    // Nếu đến muộn > 45 phút nhưng phim VẪN ĐANG CHIẾU -> cho phép Duyệt đặc cách
-                    if (minutesDiff < -45) {
+                    // Nếu đến muộn > 15 phút (hết phần trailer đầu giờ) nhưng phim VẪN ĐANG CHIẾU -> cần Quản lý duyệt đặc cách
+                    if (minutesDiff < -15) {
                         result.put("success", false);
                         result.put("statusCode", "EXPIRED");
                         result.put("canForce", true);
-                        result.put("message", "Suất chiếu đã bắt đầu được " + Math.abs(minutesDiff) + " phút (phim vẫn đang chiếu). Cần xác nhận duyệt đặc cách để khách vào xem nốt.");
+                        result.put("message", "Suất chiếu đã bắt đầu được " + Math.abs(minutesDiff) + " phút (quá giới hạn vào trễ 15 phút đầu giờ, phim vẫn đang chiếu). Cần Quản lý xác nhận duyệt đặc cách để khách vào phòng.");
                         return result;
                     }
                 }
