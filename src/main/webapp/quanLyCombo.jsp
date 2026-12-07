@@ -120,14 +120,13 @@
                                 <td><strong><fmt:formatNumber value="${cb.giaCombo}" pattern="#,###"/> đ</strong></td><td data-combo-stock="${cb.maCombo}">${cb.soLuongTon}</td>
                                 <td><c:out value="${cb.moTa}"/></td>
                                 <td>
-                                    <c:choose>
-                                        <c:when test="${cb.trangThai == 'Đang bán'}">
-                                            <span class="badge-success">Đang bán</span>
-                                        </c:when>
-                                        <c:otherwise>
-                                            <span class="badge-danger"><c:out value="${cb.trangThai}"/></span>
-                                        </c:otherwise>
-                                    </c:choose>
+                                    <span data-combo-status="${cb.maCombo}" data-business-status="<c:out value='${cb.trangThai}'/>"
+                                          class="${cb.trangThai == 'Đang bán' && cb.soLuongTon > 0 ? 'badge-success' : 'badge-danger'}">
+                                        <c:choose>
+                                            <c:when test="${cb.trangThai == 'Đang bán' && cb.soLuongTon <= 0}">Hết hàng</c:when>
+                                            <c:otherwise><c:out value="${cb.trangThai}"/></c:otherwise>
+                                        </c:choose>
+                                    </span>
                                 </td>
                                 <td>
                                     <div class="action-group">
@@ -171,7 +170,7 @@
 <form action="${pageContext.request.contextPath}/quan-ly-combo" method="post" enctype="multipart/form-data" onsubmit="return validateComboForm('add')">
             <input type="hidden" name="token" value="${sessionScope.comboToken}">
 <input type="hidden" name="action" value="add">
-            <p>Chọn món sẽ giữ chỗ ngay và giảm tồn khả dụng ở tab khác. Bỏ chọn hoặc hủy để trả lại; lưu thành công để tạo tồn combo.</p><div class="form-group"><label>Số lượng combo tạo</label><input type="number" name="soLuongTao" value="1" min="1" max="2147483647" required class="form-control"></div>
+            <div class="form-group"><label>Số lượng combo tạo</label><input type="number" name="soLuongTao" value="1" min="1" max="2147483647" required class="form-control"></div>
             <div class="form-grid">
                 <div class="form-group">
                     <label>Mã combo<span class="required-star">*</span></label>
@@ -440,7 +439,7 @@
 <script src="${pageContext.request.contextPath}/assets/js/anh-danh-muc.js?v=3"></script>
 <%-- [CB-XOA-FORM] Chỉ gửi POST; token được tạo trong phiên làm việc. --%>
 <script src="${pageContext.request.contextPath}/assets/js/quan-ly-combo.js?v=9"></script>
-<script src="${pageContext.request.contextPath}/assets/js/dong-bo-ton-kho.js?v=4" data-stock-url="${pageContext.request.contextPath}/quan-ly-combo?action=tonKho"></script>
-<script src="${pageContext.request.contextPath}/assets/js/giu-cho-combo.js?v=4"></script>
+<script src="${pageContext.request.contextPath}/assets/js/dong-bo-ton-kho.js?v=5" data-stock-url="${pageContext.request.contextPath}/quan-ly-combo?action=tonKho"></script>
+<script src="${pageContext.request.contextPath}/assets/js/giu-cho-combo.js?v=5"></script>
 </body>
 </html>

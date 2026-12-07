@@ -24,6 +24,8 @@ vm.runInNewContext(fs.readFileSync('src/main/webapp/assets/js/giu-cho-combo.js',
 const flush=()=>new Promise(setImmediate);
 (async()=>{
  ready();await flush();
+ assert.equal(note.hidden,true,'Successful reservation stays silent');
+ assert.equal(note.textContent,'');
  assert.equal(requests[0].get('action'),'giuCho');
  assert.equal(requests[0].get('ctMaSP'),'1');
  form.elements.ctSoLuong_1.value='2';
@@ -39,12 +41,12 @@ const flush=()=>new Promise(setImmediate);
  open=true;selected=true;observer();await flush();
  assert.equal(requests.at(-1).get('maCombo'),'2');assert.equal(requests.at(-1).get('version'),'version-original');
  assert.equal(requests.at(-1).get('ctSoLuong_1'),'40');
- listeners.invalid({target:{validationMessage:'Thiếu tên'}});tick();await flush();assert.equal(note.textContent,'Thiếu tên');assert.equal(note.className,'alert-error');
+ listeners.invalid({target:{validationMessage:'Thiếu tên'}});tick();await flush();assert.equal(note.textContent,'Thiếu tên');assert.equal(note.className,'alert-error');assert.equal(note.hidden,false);
  failNext=true;
  listeners.submit({preventDefault(){},stopImmediatePropagation(){}});await flush();
  assert.equal(submitted,0);assert.equal(note.className,'alert-error');assert.equal(note.textContent,'Không đủ tồn khả dụng.');
  listeners.submit({preventDefault(){},stopImmediatePropagation(){}});assert.equal(submitted,0);
- await flush();assert.equal(submitted,1);
+ await flush();assert.equal(submitted,1);assert.equal(note.hidden,true);assert.equal(note.textContent,'');
  const count=beacons.length;events.pagehide();assert.equal(beacons.length,count,'submit keeps hold until server commits');
  console.log('PASS: masked form.action regression, red server error, retry saves update.');
  console.log('PASS: selection and quantity POST before save, uncheck, cancel, unload revision, await hold before submit.');

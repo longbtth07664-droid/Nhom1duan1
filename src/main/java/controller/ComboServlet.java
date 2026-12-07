@@ -282,9 +282,15 @@ public class ComboServlet extends HttpServlet {
             json.append("\"").append(state.getKey()).append("\":\"").append(escapeJson(state.getValue())).append("\"");
         }
         json.append("},\"combo\":{");first=true;
-        for(Combo c:comboRepo.getAll()){
+        List<Combo> combos=comboRepo.getAll();
+        for(Combo c:combos){
             if(!first)json.append(",");first=false;
             json.append("\"").append(c.getMaCombo()).append("\":").append(c.getSoLuongTon());
+        }
+        json.append("},\"trangThaiCombo\":{");first=true;
+        for(Combo c:combos){
+            if(!first)json.append(",");first=false;
+            json.append("\"").append(c.getMaCombo()).append("\":\"").append(escapeJson(c.getTrangThai())).append("\"");
         }
         json.append("},\"giuCho\":{");first=true;
         for(Map.Entry<String,Map<Integer,Integer>> entry:util.GiuChoCombo.INSTANCE.own(req.getSession().getId()).entrySet()){

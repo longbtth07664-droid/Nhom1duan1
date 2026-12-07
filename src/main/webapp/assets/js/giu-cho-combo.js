@@ -7,8 +7,8 @@
             var modal=form.closest('.modal-backdrop'), pending=Promise.resolve(), submitting=false, revision=0;
             var id=document.createElement('input');
             id.type='hidden';id.name='banNhap';id.value=typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),function(n){return n.toString(16).padStart(2,'0');}).join('').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,'$1-$2-$3-$4-$5');form.appendChild(id);
-            var note=document.createElement('p');note.setAttribute('role','status');note.setAttribute('data-combo-message','');form.prepend(note);
-            function showError(message){note.className='alert-error';note.setAttribute('role','alert');note.textContent=message;note.scrollIntoView({block:'nearest'});}
+            var note=document.createElement('p');note.hidden=true;note.setAttribute('role','status');note.setAttribute('data-combo-message','');form.prepend(note);
+            function showError(message){note.hidden=false;note.className='alert-error';note.setAttribute('role','alert');note.textContent=message;note.scrollIntoView({block:'nearest'});}
             function notify() {
                 try { localStorage.setItem('cinemax-stock-change',Date.now()+':'+Math.random()); } catch(e) {}
                 window.dispatchEvent(new Event('focus'));
@@ -35,7 +35,7 @@
                     if(!r.ok || r.redirected) throw Error(r.status===409?await r.text():'Không giữ được nguyên liệu. Hãy thử lại.');
                     if(background && note.className==='alert-error'){notify();return;}
                     note.className='';note.setAttribute('role','status');
-                    note.textContent=release?'':'Đã giữ chỗ nguyên liệu; tồn khả dụng ở tab khác đã cập nhật.';
+                    note.textContent='';note.hidden=true;
                     notify();
                 }).catch(function(e){showError(e.name==='AbortError'?'Kết nối quá lâu. Vui lòng bấm lưu để thử lại.':e.message);throw e;});
                 pending.catch(function(){});return pending;

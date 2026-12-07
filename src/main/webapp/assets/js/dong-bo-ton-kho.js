@@ -15,6 +15,14 @@
     node.classList.toggle('badge-success',active && n>0);
     node.classList.toggle('badge-danger',!active || n<=0);
    });
+   document.querySelectorAll('[data-combo-status]').forEach(function(node){
+    var id=node.getAttribute('data-combo-status'),n=data.combo[id];
+    if(!Number.isInteger(n))return;
+    var status=data.trangThaiCombo?.[id] ?? node.getAttribute('data-business-status'),active=status==='Đang bán';
+    node.textContent=active && n<=0?'Hết hàng':status;
+    node.classList.toggle('badge-success',active && n>0);
+    node.classList.toggle('badge-danger',!active || n<=0);
+   });
    document.querySelectorAll('input[name="ctMaSP"]').forEach(function(box){
     var n=data.sanPham[box.value];if(!Number.isInteger(n))return;
     var draft=box.form && box.form.elements.banNhap;
