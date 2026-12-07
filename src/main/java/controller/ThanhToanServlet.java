@@ -282,7 +282,11 @@ public class ThanhToanServlet extends HttpServlet {
                     || (km.getThuTrongTuan() != null && !km.getThuTrongTuan().trim().isEmpty() && !"ALL".equalsIgnoreCase(km.getThuTrongTuan().trim()));
 
             String invalidReason = null;
-            if (selectedSuatObj != null) {
+            if (selectedSuatObj == null) {
+                if (hasAge || hasTime || km.getSoVeToiThieu() > 0) {
+                    invalidReason = "Chỉ áp dụng cho đơn có vé xem phim";
+                }
+            } else {
                 if (km.getGioChieuTu() != null && selectedSuatObj.getGioBatDau() != null
                         && selectedSuatObj.getGioBatDau().isBefore(km.getGioChieuTu())) {
                     invalidReason = "Từ " + km.getGioChieuTu().toString().substring(0, 5);

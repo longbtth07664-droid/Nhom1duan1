@@ -49,8 +49,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // Bảo vệ bước 3: Nếu vào bước 3 (chọn combo/bắp nước) mà chưa có ghế ngồi -> Tự động quay lại bước 2
-    if (window.location.search.includes('step=3')) {
+    // Bảo vệ bước 3: Nếu vào bước 3 có suất chiếu mà chưa chọn ghế -> quay lại bước 2.
+    // Nếu đang ở chế độ mua bắp nước lẻ (fnbOnly=1 hoặc không có maSuat) -> cho phép chọn F&B độc lập!
+    const isFnbOnlyMode = urlParams.get('fnbOnly') === '1' || (urlParams.get('step') === '3' && !currentMaSuat);
+    if (window.location.search.includes('step=3') && !isFnbOnlyMode) {
         const storedSeats = sessionStorage.getItem('pos_selected_seats');
         if (!storedSeats || JSON.parse(storedSeats).length === 0) {
             alert('⚠️ Quý khách/Thu ngân chưa chọn ghế ngồi! Vui lòng chọn ghế trước khi chọn bắp nước.');
@@ -136,6 +138,37 @@ function proceedToCombo(nextUrl) {
 
 function proceedToCheckout(nextUrl) {
     return kiemTraGheVaChuyenBuoc(nextUrl, true);
+}
+
+function proceedToFnbCheckout(nextUrl) {
+    const comboList = Object.values(POS_STATE.selectedCombos || {})
+        .filter(c => c && c.soLuong > 0);
+    if (comboList.length === 0) {
+        alert('⚠️ Vui lòng chọn ít nhất 1 món bắp nước hoặc combo trước khi thanh toán!');
+        return false;
+    }
+
+    const comboItems = comboList
+        .map(c => (c.isProduct ? ('s_' + c.maSP) : ('c_' + c.maCombo)) + ':' + c.soLuong + ':' + c.gia)
+        .join(',');
+    const ctx = window.location.pathname.replace(/\/ban-ve.*$/, '');
+    const checkUrl = ctx + '/ban-ve?action=checkSeats&comboItems=' + encodeURIComponent(comboItems);
+
+    fetch(checkUrl)
+        .then(r => r.json())
+        .then(data => {
+            if (data && data.ok === false) {
+                alert('⚠️ ' + data.message);
+                sessionStorage.removeItem('pos_selected_combos');
+                window.location.reload();
+            } else {
+                window.location.href = nextUrl;
+            }
+        })
+        .catch(() => {
+            window.location.href = nextUrl;
+        });
+    return false;
 }
 
 /**
@@ -438,10 +471,12 @@ function renderCart() {
         totalAmountEl.textContent = formatVND(grandTotal);
     }
 
-    // D. Nút chuyển tiếp sang bước 3 (Kiểm tra ghế)
+    // D. Nút chuyển tiếp sang bước 3 (Kiểm tra ghế) & nút thanh toán F&B độc lập
     const hasSeats = POS_STATE.selectedSeats && POS_STATE.selectedSeats.length > 0;
+    const hasCombos = Object.values(POS_STATE.selectedCombos || {}).some(c => c && c.soLuong > 0);
     const btnStep2Combo = document.getElementById('btnContinueToCombo');
     const btnCartCombo = document.getElementById('btnCartProceedToCombo');
+    const btnFnbCheckout = document.getElementById('btnCartProceedFnbCheckout');
 
     [btnStep2Combo, btnCartCombo].forEach(btn => {
         if (btn) {
@@ -458,6 +493,20 @@ function renderCart() {
             }
         }
     });
+
+    if (btnFnbCheckout) {
+        if (!hasCombos) {
+            btnFnbCheckout.classList.add('disabled-btn');
+            btnFnbCheckout.style.opacity = '0.55';
+            btnFnbCheckout.style.cursor = 'not-allowed';
+            btnFnbCheckout.title = 'Vui lòng chọn ít nhất 1 món bắp nước / combo';
+        } else {
+            btnFnbCheckout.classList.remove('disabled-btn');
+            btnFnbCheckout.style.opacity = '1';
+            btnFnbCheckout.style.cursor = 'pointer';
+            btnFnbCheckout.title = '';
+        }
+    }
 }
 
 function formatVND(number) {

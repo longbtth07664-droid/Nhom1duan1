@@ -596,44 +596,76 @@
         <!-- TOPBAR -->
         <header class="topbar" style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
             <div style="display:flex; align-items:center; gap:16px;">
-                <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedSuat != null ? selectedSuat.ngayChieu : ''}&maSuat=${selectedSuat.maSuat}&step=3" class="btn btn-outline">
-                    ← Quay lại Giỏ hàng
-                </a>
+                <c:choose>
+                    <c:when test="${selectedSuat != null}">
+                        <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedSuat.ngayChieu}&maSuat=${selectedSuat.maSuat}&step=3" class="btn btn-outline">
+                            ← Quay lại Giỏ hàng
+                        </a>
+                    </c:when>
+                    <c:otherwise>
+                        <a href="${pageContext.request.contextPath}/ban-ve?step=3&fnbOnly=1" class="btn btn-outline">
+                            ← Quay lại Chọn Bắp Nước
+                        </a>
+                    </c:otherwise>
+                </c:choose>
                 <div>
                     <h2 style="font-size:20px; font-weight:800; color:var(--text-primary); margin:0;">
-                        THANH TOÁN ĐƠN VÉ & XUẤT HÓA ĐƠN
+                        ${selectedSuat != null ? 'THANH TOÁN ĐƠN VÉ & XUẤT HÓA ĐƠN' : 'THANH TOÁN ĐƠN BẮP NƯỚC (F&B)'}
                     </h2>
                     <span style="font-size:13px; color:var(--text-secondary);">
-                        Thu tiền khách hàng, tích điểm thành viên và in phiếu vé K80
+                        Thu tiền khách hàng, tích điểm thành viên và in phiếu hóa đơn K80
                     </span>
                 </div>
             </div>
-            <div style="font-size:13px; font-weight:600; color:#e11d48; background:#fff1f2; padding:6px 14px; border-radius:20px;">
-                <i class="fa-solid fa-clock" style="margin-right:6px;"></i> Giữ ghế trong 10:00
-            </div>
+            <c:choose>
+                <c:when test="${selectedSuat != null}">
+                    <div style="font-size:13px; font-weight:600; color:#e11d48; background:#fff1f2; padding:6px 14px; border-radius:20px;">
+                        <i class="fa-solid fa-clock" style="margin-right:6px;"></i> Giữ ghế trong 10:00
+                    </div>
+                </c:when>
+                <c:otherwise>
+                    <div style="font-size:13px; font-weight:600; color:#c2410c; background:#fff7ed; border:1px solid #fed7aa; padding:6px 14px; border-radius:20px;">
+                        🍿 Đơn bắp nước độc lập (Không kèm vé)
+                    </div>
+                </c:otherwise>
+            </c:choose>
         </header>
 
         <!-- LAYOUT 2 CỘT -->
         <div class="checkout-layout">
             <!-- CỘT TRÁI: TÓM TẮT ĐƠN HÀNG -->
             <div class="left-col">
-                <!-- THÔNG TIN PHIM & SUẤT CHIẾU -->
-                <div class="movie-summary-box">
-                    <div class="movie-title">
-                        <c:out value="${not empty selectedPhim ? selectedPhim.tenPhim : 'Phim chiếu rạp'}"/>
-                    </div>
-                    <div class="movie-meta-item">
-                        Suất chiếu: <strong>${selectedSuat != null ? selectedSuat.gioBatDau.toString().substring(0,5) : '--:--'}</strong>
-                        • Ngày: <strong>${selectedSuat != null ? selectedSuat.ngayChieu : ''}</strong>
-                    </div>
-                    <div class="movie-meta-item">
-                        Phòng: <strong><c:out value="${selectedSuat != null && selectedSuat.phongChieu != null ? selectedSuat.phongChieu.tenPhong : 'Phòng tiêu chuẩn'}"/></strong>
-                        (${selectedSuat != null ? selectedSuat.dinhDang : '2D Phụ đề'})
-                    </div>
-                </div>
+                <!-- THÔNG TIN PHIM & SUẤT CHIẾU HOẶC ĐƠN F&B -->
+                <c:choose>
+                    <c:when test="${selectedSuat != null}">
+                        <div class="movie-summary-box">
+                            <div class="movie-title">
+                                <c:out value="${not empty selectedPhim ? selectedPhim.tenPhim : 'Phim chiếu rạp'}"/>
+                            </div>
+                            <div class="movie-meta-item">
+                                Suất chiếu: <strong>${selectedSuat.gioBatDau.toString().substring(0,5)}</strong>
+                                • Ngày: <strong>${selectedSuat.ngayChieu}</strong>
+                            </div>
+                            <div class="movie-meta-item">
+                                Phòng: <strong><c:out value="${selectedSuat.phongChieu != null ? selectedSuat.phongChieu.tenPhong : 'Phòng tiêu chuẩn'}"/></strong>
+                                (${selectedSuat.dinhDang})
+                            </div>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="movie-summary-box" style="background:linear-gradient(135deg,#fff7ed,#ffedd5); border:1px solid #fed7aa; color:#9a3412;">
+                            <div class="movie-title" style="color:#c2410c;">
+                                🍿 ĐƠN BẮP NƯỚC &amp; COMBO ĐỘC LẬP
+                            </div>
+                            <div class="movie-meta-item" style="color:#9a3412;">
+                                Không kèm vé xem phim • Xuất trình hóa đơn tại quầy Bắp Nước để nhận đồ
+                            </div>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
 
                 <!-- DANH SÁCH GHẾ NGỒI ĐÃ CHỌN -->
-                <div class="checkout-card">
+                <div class="checkout-card" id="seatsSummaryCard" <c:if test="${selectedSuat == null}">style="display:none;"</c:if>>
                     <div class="card-heading">
                         <span>🎟️ Ghế ngồi (<span id="txtSeatCount">0</span> vé)</span>
                         <span id="txtSeatSubtotal" style="color:#0f172a; font-weight:700;">0 đ</span>
@@ -1078,25 +1110,27 @@
             <div class="receipt-divider"></div>
 
             <!-- DANH SÁCH VÉ TRONG HÓA ĐƠN -->
-            <div style="font-weight:700; margin-bottom:6px; font-size:12px; text-transform:uppercase;">
-                🎬 CHI TIẾT VÉ XEM PHIM
-            </div>
-            <div id="k80TicketsContainer">
-                <c:if test="${not empty hoaDon.danhSachVe}">
-                    <c:set var="firstK80Ve" value="${hoaDon.danhSachVe[0]}"/>
-                    <div style="margin-bottom:6px;">
-                        <div style="font-weight:700; font-size:12px;">${firstK80Ve.tenPhim}</div>
-                        <div style="font-size:11px; color:#475569; margin-bottom:4px;">
-                            Suất: <strong>${firstK80Ve.gioChieu}</strong> • ${firstK80Ve.ngayChieu} | Phòng: ${firstK80Ve.tenPhong}
-                        </div>
-                        <c:forEach items="${hoaDon.danhSachVe}" var="v">
-                            <div class="receipt-row">
-                                <span>Vé <strong style="font-family:monospace;">#VE${v.maVe}</strong> • Ghế <strong>${v.tenGhe}</strong></span>
-                                <span>${v.giaVeFormatted}</span>
+            <div id="k80TicketsSection" <c:if test="${hoaDon != null && empty hoaDon.danhSachVe}">style="display:none;"</c:if>>
+                <div style="font-weight:700; margin-bottom:6px; font-size:12px; text-transform:uppercase;">
+                    🎬 CHI TIẾT VÉ XEM PHIM
+                </div>
+                <div id="k80TicketsContainer">
+                    <c:if test="${not empty hoaDon.danhSachVe}">
+                        <c:set var="firstK80Ve" value="${hoaDon.danhSachVe[0]}"/>
+                        <div style="margin-bottom:6px;">
+                            <div style="font-weight:700; font-size:12px;">${firstK80Ve.tenPhim}</div>
+                            <div style="font-size:11px; color:#475569; margin-bottom:4px;">
+                                Suất: <strong>${firstK80Ve.gioChieu}</strong> • ${firstK80Ve.ngayChieu} | Phòng: ${firstK80Ve.tenPhong}
                             </div>
-                        </c:forEach>
-                    </div>
-                </c:if>
+                            <c:forEach items="${hoaDon.danhSachVe}" var="v">
+                                <div class="receipt-row">
+                                    <span>Vé <strong style="font-family:monospace;">#VE${v.maVe}</strong> • Ghế <strong>${v.tenGhe}</strong></span>
+                                    <span>${v.giaVeFormatted}</span>
+                                </div>
+                            </c:forEach>
+                        </div>
+                    </c:if>
+                </div>
             </div>
 
             <!-- DANH SÁCH COMBO -->
@@ -1214,7 +1248,7 @@
         voucherCode: null,
         grandTotal: 0,
         customer: null,
-        maSuat: ${selectedSuat != null ? selectedSuat.maSuat : 1}
+        maSuat: ${selectedSuat != null ? selectedSuat.maSuat : 0}
     };
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -2045,8 +2079,10 @@
     }
 
     function executeCheckout() {
-        if (CHECKOUT_STATE.selectedSeats.length === 0) {
-            alert('Vui lòng chọn ít nhất 1 ghế ngồi để thanh toán!');
+        const hasTickets = CHECKOUT_STATE.selectedSeats && CHECKOUT_STATE.selectedSeats.length > 0;
+        const hasCombos = Object.values(CHECKOUT_STATE.selectedCombos || {}).some(c => c && c.soLuong > 0);
+        if (!hasTickets && !hasCombos) {
+            alert('Vui lòng chọn ít nhất 1 ghế ngồi hoặc 1 món bắp nước/combo để thanh toán!');
             return;
         }
 
@@ -2183,8 +2219,10 @@
             return;
         }
 
-        if (!CHECKOUT_STATE.selectedSeats || CHECKOUT_STATE.selectedSeats.length === 0) {
-            alert('Chưa có vé ghế nào được chọn để lưu đơn! Vui lòng chọn ghế trước.');
+        const hasTickets = CHECKOUT_STATE.selectedSeats && CHECKOUT_STATE.selectedSeats.length > 0;
+        const hasCombos = Object.values(CHECKOUT_STATE.selectedCombos || {}).some(c => c && c.soLuong > 0);
+        if (!hasTickets && !hasCombos) {
+            alert('Chưa có vé hoặc bắp nước nào được chọn để lưu đơn!');
             return;
         }
 
@@ -2345,6 +2383,7 @@
             }
         }
 
+        const ticketsSec = document.getElementById('k80TicketsSection');
         const ticketsCont = document.getElementById('k80TicketsContainer');
         const stubsSection = document.getElementById('k80TicketStubsSection');
         const stubsCont = document.getElementById('k80TicketStubsContainer');
@@ -2356,6 +2395,7 @@
             if (stubsCont) stubsCont.innerHTML = '';
 
             if (veList.length > 0) {
+                if (ticketsSec) ticketsSec.style.display = 'block';
                 const firstV = veList[0];
                 const summaryDiv = document.createElement('div');
                 summaryDiv.style.marginBottom = '6px';
@@ -2419,7 +2459,7 @@
                     renderK80PerTicketBarcodes();
                 }
             } else {
-                ticketsCont.innerHTML = '<div style="font-style:italic; font-size:11px; color:#94a3b8;">Không có thông tin vé</div>';
+                if (ticketsSec) ticketsSec.style.display = 'none';
                 if (stubsSection) stubsSection.style.display = 'none';
             }
         }

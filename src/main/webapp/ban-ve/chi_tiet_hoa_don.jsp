@@ -38,6 +38,15 @@
             </div>
         </c:when>
 
+        <c:when test="${isFnbOnly || empty selectedSuat}">
+            <div class="cart-movie-highlight" style="background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:12px;">
+                <h2 class="cart-movie-name" style="color:#c2410c; font-size:15px;">🍿 ĐƠN BẮP NƯỚC ĐỘC LẬP</h2>
+                <div class="cart-sub-meta" style="color:#9a3412;">
+                    Mua thêm bắp, nước / combo <strong>không kèm vé xem phim</strong>
+                </div>
+            </div>
+        </c:when>
+
         <c:otherwise>
             <div class="cart-movie-highlight" style="text-align:center; padding:16px 0; color:#94a3b8; font-style:italic;">
                 Chưa chọn bộ phim nào
@@ -46,7 +55,7 @@
     </c:choose>
 
     <!-- Khu vực hiển thị Ghế đã chọn -->
-    <div class="cart-info-block">
+    <div class="cart-info-block" <c:if test="${isFnbOnly}">style="display:none;"</c:if>>
         <div class="cart-line-row">
             <span class="label-light">Ghế đã chọn:</span>
             <span class="value-bold text-pink" id="cartSeatNamesText">Chưa chọn</span>
@@ -85,6 +94,14 @@
                             class="btn-pos-action" style="text-align:center; display:block; width:100%;"
                             onclick="proceedToCombo('${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}&step=3')">
                         Tiếp tục: Chọn Bắp nước & Combo →
+                    </button>
+                </c:when>
+
+                <c:when test="${currentStep == 3 && isFnbOnly}">
+                    <button type="button" id="btnCartProceedFnbCheckout"
+                            class="btn-pos-action" style="text-align:center; display:block; width:100%;"
+                            onclick="proceedToFnbCheckout('${pageContext.request.contextPath}/thanh-toan?fnbOnly=1')">
+                        ✓ Xác nhận đơn & Thu tiền F&amp;B
                     </button>
                 </c:when>
 

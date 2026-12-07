@@ -8,8 +8,16 @@
 
 <!-- 1. CHỌN NGÀY CHIẾU -->
 <div class="pos-section-block">
-    <div class="pos-step-heading">
-        <span>1. CHỌN NGÀY CHIẾU</span>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <div class="pos-step-heading" style="margin-bottom:0;">
+            <span>1. CHỌN NGÀY CHIẾU</span>
+        </div>
+        <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=3&fnbOnly=1"
+           class="btn btn-pink btn-sm"
+           style="border-radius:10px; padding:7px 14px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(225,29,72,0.22);"
+           title="Khách chỉ mua bắp nước / combo (hoặc đã có vé, muốn mua thêm đồ ăn thức uống)">
+            🍿 Bán bắp nước lẻ (Không cần vé)
+        </a>
     </div>
 
     <div class="date-strip-compact">

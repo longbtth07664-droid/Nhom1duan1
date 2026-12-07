@@ -185,6 +185,7 @@ public class SuatChieuServlet extends HttpServlet {
         String tuNgayStr = trimParam(req, "tuNgay");
         String denNgayStr = trimParam(req, "denNgay");
         String keyword = trimParam(req, "keyword");
+        boolean allDates = "1".equals(trimParam(req, "allDates")) || "true".equalsIgnoreCase(trimParam(req, "allDates"));
 
         LocalDate tuNgay = null;
         LocalDate denNgay = null;
@@ -193,10 +194,20 @@ public class SuatChieuServlet extends HttpServlet {
             if (!denNgayStr.isEmpty()) denNgay = LocalDate.parse(denNgayStr);
         } catch (DateTimeParseException ignored) {}
 
-        List<SuatChieu> list;
+        // Mặc định lọc theo ngày hiện tại nếu người dùng không chọn ngày/bộ lọc khác và không bấm "Tất cả ngày"
         boolean hasFilter = !maPhim.isEmpty() || !maPhong.isEmpty() || !dinhDang.isEmpty()
                 || !trangThai.isEmpty() || tuNgay != null || denNgay != null || !keyword.isEmpty();
 
+        if (!hasFilter && !allDates) {
+            LocalDate today = LocalDate.now();
+            tuNgay = today;
+            denNgay = today;
+            tuNgayStr = today.toString();
+            denNgayStr = today.toString();
+            hasFilter = true;
+        }
+
+        List<SuatChieu> list;
         if (hasFilter) {
             list = suatChieuRepo.filter(maPhim, maPhong, dinhDang, trangThai, tuNgay, denNgay, keyword);
         } else {
@@ -318,6 +329,7 @@ public class SuatChieuServlet extends HttpServlet {
         req.setAttribute("filterTrangThai", trangThai);
         req.setAttribute("filterTuNgay", tuNgayStr);
         req.setAttribute("filterDenNgay", denNgayStr);
+        req.setAttribute("filterAllDates", allDates);
         req.setAttribute("filterKeyword", keyword);
         req.setAttribute("bookedCountMap", suatChieuRepo.getBookedCountsMap());
 

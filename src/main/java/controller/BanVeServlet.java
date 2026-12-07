@@ -72,11 +72,13 @@ public class BanVeServlet extends HttpServlet {
                 }
             }
 
-            String loi = hoaDonRepo.kiemTraGheHopLe(maSuat, seatIds);
-            if (loi != null) {
-                String safeMsg = loi.replace("\\", "\\\\").replace("\"", "\\\"");
-                resp.getWriter().write("{\"ok\":false,\"message\":\"" + safeMsg + "\"}");
-                return;
+            if (maSuat > 0 && !seatIds.isEmpty()) {
+                String loi = hoaDonRepo.kiemTraGheHopLe(maSuat, seatIds);
+                if (loi != null) {
+                    String safeMsg = loi.replace("\\", "\\\\").replace("\"", "\\\"");
+                    resp.getWriter().write("{\"ok\":false,\"message\":\"" + safeMsg + "\"}");
+                    return;
+                }
             }
 
             // Kiểm tra luôn Combo / Sản phẩm lẻ nếu có gửi kèm từ Bước 3
@@ -269,13 +271,16 @@ public class BanVeServlet extends HttpServlet {
             System.err.println("Không tải được danh sách sản phẩm lẻ: " + ex.getMessage());
         }
 
-        // 6. Xác định bước (1: Phim & Suất, 2: Chọn ghế, 3: Chọn combo)
+        // 6. Xác định bước (1: Phim & Suất, 2: Chọn ghế, 3: Chọn combo / Bán bắp nước lẻ)
         String stepParam = req.getParameter("step");
+        boolean isFnbOnly = "1".equals(req.getParameter("fnbOnly")) || "true".equalsIgnoreCase(req.getParameter("fnbOnly"));
         int currentStep = 1;
         if (stepParam != null) {
             try {
                 currentStep = Integer.parseInt(stepParam);
             } catch (NumberFormatException ignored) {}
+        } else if (isFnbOnly) {
+            currentStep = 3;
         } else {
             if (selectedSuat != null) {
                 currentStep = 2; // đã có suất chiếu -> mở ngay bước chọn ghế
@@ -283,8 +288,12 @@ public class BanVeServlet extends HttpServlet {
                 currentStep = 1; // chưa chọn suất -> bước chọn phim & suất
             }
         }
+        if (currentStep == 3 && selectedSuat == null) {
+            isFnbOnly = true;
+        }
 
         // 7. Đẩy dữ liệu ra giao diện JSP
+        req.setAttribute("isFnbOnly", isFnbOnly);
         req.setAttribute("dateTabs", dateTabs);
         req.setAttribute("selectedNgay", selectedNgay.toString());
         req.setAttribute("movieSchedules", movieSchedules);

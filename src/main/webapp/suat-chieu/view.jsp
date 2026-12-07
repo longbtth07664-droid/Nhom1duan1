@@ -749,7 +749,10 @@
                     <button type="submit" class="btn btn-pink" style="height: 38px; border-radius: 8px; font-weight: 700; padding: 0 16px;">
                         <i class="fa-solid fa-magnifying-glass"></i> Tìm kiếm
                     </button>
-                    <a href="${pageContext.request.contextPath}/suat-chieu/view" class="btn btn-outline" style="height: 38px; border-radius: 8px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center;">
+                    <a href="${pageContext.request.contextPath}/suat-chieu/view?allDates=1" class="btn btn-outline" style="height: 38px; border-radius: 8px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; white-space: nowrap;" title="Xem toàn bộ tất cả các ngày">
+                        Tất cả ngày
+                    </a>
+                    <a href="${pageContext.request.contextPath}/suat-chieu/view" class="btn btn-outline" style="height: 38px; border-radius: 8px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center;" title="Quay về mặc định hôm nay">
                         <i class="fa-solid fa-rotate-left"></i>
                     </a>
                 </div>

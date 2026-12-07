@@ -85,9 +85,23 @@
                             4. Thanh toán
                         </a>
                     </c:when>
+                    <c:when test="${isFnbOnly}">
+                        <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=3&fnbOnly=1"
+                           class="step-pill-btn ${currentStep == 3 ? 'active' : ''}">
+                            🍿 Bán bắp nước lẻ (F&B)
+                        </a>
+                        <a href="javascript:void(0)"
+                           onclick="proceedToFnbCheckout('${pageContext.request.contextPath}/thanh-toan?fnbOnly=1')"
+                           class="step-pill-btn ${currentStep == 4 ? 'active' : ''}">
+                            Thanh toán F&B
+                        </a>
+                    </c:when>
                     <c:otherwise>
                         <span class="step-pill-btn disabled">2. Chọn ghế</span>
-                        <span class="step-pill-btn disabled">3. Chọn Combo</span>
+                        <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=3&fnbOnly=1"
+                           class="step-pill-btn" title="Mua thêm bắp nước / combo không cần vé">
+                            🍿 Bán bắp nước lẻ
+                        </a>
                         <span class="step-pill-btn disabled">4. Thanh toán</span>
                     </c:otherwise>
                 </c:choose>
@@ -127,6 +141,6 @@
 
 <!-- Scripts xử lý JavaScript -->
 <script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=18"></script>
-<script src="${pageContext.request.contextPath}/assets/js/ban-ve.js?v=9"></script>
+<script src="${pageContext.request.contextPath}/assets/js/ban-ve.js?v=10"></script>
 </body>
 </html>

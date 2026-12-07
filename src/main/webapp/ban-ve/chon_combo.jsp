@@ -28,7 +28,14 @@
                        style="height:38px; border-radius:20px; padding:0 14px 0 36px; font-size:13px; background:#ffffff; border:1px solid #cbd5e1; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
                 <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#94a3b8; font-size:14px; pointer-events:none;">🔍</span>
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="goToStep(2)">← Quay lại đổi ghế</button>
+            <c:choose>
+                <c:when test="${isFnbOnly || empty selectedSuat}">
+                    <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=1" class="btn btn-ghost btn-sm" style="text-decoration:none;">← Chọn phim / suất chiếu</a>
+                </c:when>
+                <c:otherwise>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="goToStep(2)">← Quay lại đổi ghế</button>
+                </c:otherwise>
+            </c:choose>
         </div>
     </div>
 
