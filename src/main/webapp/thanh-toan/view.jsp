@@ -586,7 +586,7 @@
         <!-- TOPBAR -->
         <header class="topbar" style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
             <div style="display:flex; align-items:center; gap:16px;">
-                <a href="${pageContext.request.contextPath}/ban-ve?maSuat=${selectedSuat.maSuat}&step=3" class="btn btn-outline">
+                <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedSuat != null ? selectedSuat.ngayChieu : ''}&maSuat=${selectedSuat.maSuat}&step=3" class="btn btn-outline">
                     ← Quay lại Giỏ hàng
                 </a>
                 <div>
@@ -1163,10 +1163,27 @@
     };
 
     document.addEventListener('DOMContentLoaded', function () {
+        const isCompletedPage = ${isCompleted == true ? 'true' : 'false'};
+        if (isCompletedPage) {
+            CHECKOUT_STATE.isPaid = true;
+            clearCartSession();
+        } else {
+            sessionStorage.removeItem('pos_is_paid');
+            sessionStorage.setItem('pos_active_url', window.location.pathname + window.location.search);
+            if (CHECKOUT_STATE.maSuat) {
+                sessionStorage.setItem('pos_ma_suat', String(CHECKOUT_STATE.maSuat));
+            }
+        }
+
         loadDataFromSession();
         updateTotals();
         refreshVoucherDropdownAvailability();
         updateVietQr();
+
+        if (!isCompletedPage) {
+            restoreCheckoutDraft();
+            bindCheckoutDraftListeners();
+        }
 
         // Đóng modal khi bấm ra ngoài vùng xám
         const modal = document.getElementById('completedReceiptModal');
@@ -1192,6 +1209,123 @@
             }
         });
     });
+
+    function saveCheckoutDraft() {
+        if (CHECKOUT_STATE.isPaid) return;
+        try {
+            const memberPhoneEl = document.getElementById('memberPhone');
+            const newNameEl = document.getElementById('newMemberName');
+            const chkPtsEl = document.getElementById('chkUsePoints');
+            const voucherInputEl = document.getElementById('voucherCodeInput');
+            const cashInputEl = document.getElementById('inputCashGiven');
+            const chkQrEl = document.getElementById('chkQrReceived');
+            const cardCodeEl = document.getElementById('cardAuthCode');
+            const chkCardEl = document.getElementById('chkCardReceived');
+
+            const draft = {
+                maSuat: String(CHECKOUT_STATE.maSuat || ''),
+                customerPhone: (CHECKOUT_STATE.customer && CHECKOUT_STATE.customer.sdt)
+                    ? CHECKOUT_STATE.customer.sdt
+                    : (memberPhoneEl ? memberPhoneEl.value.trim() : ''),
+                newMemberName: newNameEl ? newNameEl.value.trim() : '',
+                chkUsePoints: !!(chkPtsEl && chkPtsEl.checked),
+                voucherCode: CHECKOUT_STATE.voucherCode || (voucherInputEl ? voucherInputEl.value.trim() : ''),
+                eligibleSeatIds: Array.from(document.querySelectorAll('#eligibleSeatsList .chk-eligible-seat:checked'))
+                    .map(cb => String(cb.value)),
+                currentMethod: CHECKOUT_STATE.currentMethod || 'Tiền mặt',
+                cashGiven: cashInputEl ? cashInputEl.value : '',
+                chkQrReceived: !!(chkQrEl && chkQrEl.checked),
+                cardAuthCode: cardCodeEl ? cardCodeEl.value : '',
+                chkCardReceived: !!(chkCardEl && chkCardEl.checked)
+            };
+            sessionStorage.setItem('pos_checkout_draft', JSON.stringify(draft));
+            sessionStorage.setItem('pos_active_url', window.location.pathname + window.location.search);
+        } catch (e) {}
+    }
+
+    function bindCheckoutDraftListeners() {
+        ['memberPhone', 'newMemberName', 'voucherCodeInput', 'cardAuthCode'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', saveCheckoutDraft);
+        });
+        ['chkQrReceived', 'chkCardReceived'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('change', saveCheckoutDraft);
+        });
+        window.addEventListener('pagehide', saveCheckoutDraft);
+    }
+
+    function restoreCheckoutDraft() {
+        try {
+            const raw = sessionStorage.getItem('pos_checkout_draft');
+            if (!raw) return;
+            const draft = JSON.parse(raw);
+            if (!draft || String(draft.maSuat) !== String(CHECKOUT_STATE.maSuat || '')) return;
+
+            if (draft.currentMethod === 'Chuyển khoản (VietQR)') {
+                switchPayTab('vietqr');
+            } else if (draft.currentMethod === 'Thẻ ngân hàng') {
+                switchPayTab('card');
+            } else {
+                switchPayTab('cash');
+            }
+
+            if (draft.cashGiven) {
+                const cashEl = document.getElementById('inputCashGiven');
+                if (cashEl) {
+                    cashEl.value = draft.cashGiven;
+                    calculateChange();
+                }
+            }
+            const chkQr = document.getElementById('chkQrReceived');
+            if (chkQr) chkQr.checked = !!draft.chkQrReceived;
+            const cardCode = document.getElementById('cardAuthCode');
+            if (cardCode && draft.cardAuthCode) cardCode.value = draft.cardAuthCode;
+            const chkCard = document.getElementById('chkCardReceived');
+            if (chkCard) chkCard.checked = !!draft.chkCardReceived;
+
+            const restoreVoucherPart = () => {
+                if (!draft.voucherCode) return;
+                const vInput = document.getElementById('voucherCodeInput');
+                if (vInput) vInput.value = draft.voucherCode;
+                if (Array.isArray(draft.eligibleSeatIds) && draft.eligibleSeatIds.length > 0) {
+                    const dd = document.getElementById('voucherDropdown');
+                    const item = dd ? dd.querySelector('.v-item[data-code="' + draft.voucherCode + '"]') : null;
+                    if (item && item.dataset.hasAge === 'true') {
+                        updateAgeVoucherFieldsUI(true);
+                        const allowSet = new Set(draft.eligibleSeatIds.map(String));
+                        document.querySelectorAll('#eligibleSeatsList .chk-eligible-seat').forEach(cb => {
+                            cb.checked = allowSet.has(String(cb.value));
+                        });
+                    }
+                }
+                applyVoucherCode();
+            };
+
+            if (draft.customerPhone) {
+                const phoneEl = document.getElementById('memberPhone');
+                if (phoneEl) phoneEl.value = draft.customerPhone;
+                triggerCustomerLookup(draft.customerPhone, function (found) {
+                    if (!found && draft.newMemberName) {
+                        const newNameEl = document.getElementById('newMemberName');
+                        if (newNameEl) newNameEl.value = draft.newMemberName;
+                    }
+                    if (found && draft.chkUsePoints) {
+                        const chkPts = document.getElementById('chkUsePoints');
+                        if (chkPts) {
+                            chkPts.checked = true;
+                            toggleUsePoints(true);
+                        }
+                    }
+                    restoreVoucherPart();
+                });
+            } else {
+                restoreVoucherPart();
+            }
+        } catch (e) {
+            console.error('Lỗi khôi phục nháp thanh toán:', e);
+        }
+    }
 
     function loadDataFromSession() {
         try {
@@ -1340,15 +1474,18 @@
             document.getElementById('tabContent_card').classList.add('active');
             CHECKOUT_STATE.currentMethod = 'Thẻ ngân hàng';
         }
+        saveCheckoutDraft();
     }
 
     function handleCashInput(val) {
         calculateChange();
+        saveCheckoutDraft();
     }
 
     function setCashAmount(amt) {
         document.getElementById('inputCashGiven').value = new Intl.NumberFormat('vi-VN').format(amt);
         calculateChange();
+        saveCheckoutDraft();
     }
 
     function setExactCash() {
@@ -1439,6 +1576,7 @@
         const chk = document.getElementById('chkUsePoints');
         if (chk) chk.checked = false;
         updateTotals();
+        saveCheckoutDraft();
     }
 
     function handlePhoneLookup(phone) {
@@ -1447,9 +1585,12 @@
         }
     }
 
-    function triggerCustomerLookup(customPhone) {
+    function triggerCustomerLookup(customPhone, onDone) {
         const phone = customPhone || document.getElementById('memberPhone').value.trim();
-        if (!phone) return;
+        if (!phone) {
+            if (typeof onDone === 'function') onDone(false);
+            return;
+        }
 
         fetch('${pageContext.request.contextPath}/thanh-toan?action=checkCustomer&sdt=' + encodeURIComponent(phone))
             .then(res => res.json())
@@ -1473,10 +1614,15 @@
                     resCard.style.display = 'none';
                     newBox.style.display = 'block';
                     const nameInput = document.getElementById('newMemberName');
-                    if (nameInput) nameInput.focus();
+                    if (nameInput && !onDone) nameInput.focus();
                 }
+                if (typeof onDone === 'function') onDone(!!data.found);
+                saveCheckoutDraft();
             })
-            .catch(console.error);
+            .catch(err => {
+                console.error(err);
+                if (typeof onDone === 'function') onDone(false);
+            });
     }
 
     function submitQuickCreateCustomer() {
@@ -1541,6 +1687,7 @@
             CHECKOUT_STATE.pointDiscount = Math.min(maxAllowed, pointValue);
         }
         updateTotals();
+        saveCheckoutDraft();
     }
 
     function toggleVoucherDropdown(e) {
@@ -1801,6 +1948,7 @@
                 const chkPts = document.getElementById('chkUsePoints');
                 if (chkPts && chkPts.checked) toggleUsePoints(true);
                 else updateTotals();
+                saveCheckoutDraft();
             })
             .catch(err => {
                 console.error(err);
@@ -1825,6 +1973,7 @@
         const chkPts = document.getElementById('chkUsePoints');
         if (chkPts && chkPts.checked) toggleUsePoints(true);
         else updateTotals();
+        saveCheckoutDraft();
     }
 
     function showVoucherStatus(isSuccess, msg) {
@@ -1944,9 +2093,9 @@
                     btnPending.style.display = 'none';
                 }
 
-                // Xóa giỏ hàng trong session và trong bộ nhớ
-                sessionStorage.removeItem('pos_selected_seats');
-                sessionStorage.removeItem('pos_selected_combos');
+                // Xóa toàn bộ nháp POS trong session và trong bộ nhớ sau khi hoàn tất
+                clearCartSession();
+                sessionStorage.setItem('pos_is_paid', 'true');
                 CHECKOUT_STATE.selectedSeats = [];
                 CHECKOUT_STATE.selectedCombos = {};
 
@@ -2029,8 +2178,8 @@
         .then(data => {
             if (data.success) {
                 // Xóa giỏ hàng phiên làm việc hiện tại và trong bộ nhớ
-                sessionStorage.removeItem('pos_selected_seats');
-                sessionStorage.removeItem('pos_selected_combos');
+                CHECKOUT_STATE.isPaid = true;
+                clearCartSession();
                 CHECKOUT_STATE.selectedSeats = [];
                 CHECKOUT_STATE.selectedCombos = {};
                 alert(data.message || 'Đã lưu đơn thành công ở trạng thái Chờ thanh toán!');
@@ -2206,8 +2355,13 @@
     }
 
     function clearCartSession() {
+        sessionStorage.removeItem('pos_active_url');
+        sessionStorage.removeItem('pos_ma_suat');
         sessionStorage.removeItem('pos_selected_seats');
         sessionStorage.removeItem('pos_selected_combos');
+        sessionStorage.removeItem('pos_fnb_search');
+        sessionStorage.removeItem('pos_checkout_draft');
+        sessionStorage.removeItem('pos_is_paid');
     }
 
     function formatVND(num) {

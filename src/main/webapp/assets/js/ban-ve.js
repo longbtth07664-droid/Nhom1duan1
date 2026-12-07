@@ -15,12 +15,17 @@ document.addEventListener('DOMContentLoaded', function () {
         POS_STATE.basePrice = parseFloat(cartEl.dataset.basePrice) || 0;
     }
 
-    // Nếu quay về bước 1 hoặc đổi sang suất chiếu khác -> xóa ghế cũ để không bị dính giá/ghế của suất trước
+    // Xóa cờ đã thanh toán cũ khi quay lại quy trình bán vé
+    sessionStorage.removeItem('pos_is_paid');
+
+    // Nếu quay về bước 1 hoặc đổi sang suất chiếu khác -> xóa ghế & nháp thanh toán cũ để không bị dính suất trước
     const urlParams = new URLSearchParams(window.location.search);
     const currentMaSuat = urlParams.get('maSuat') || '';
     const savedMaSuat = sessionStorage.getItem('pos_ma_suat') || '';
     if (!currentMaSuat || (savedMaSuat && savedMaSuat !== currentMaSuat)) {
         sessionStorage.removeItem('pos_selected_seats');
+        sessionStorage.removeItem('pos_checkout_draft');
+        sessionStorage.removeItem('pos_fnb_search');
     }
     if (currentMaSuat) {
         sessionStorage.setItem('pos_ma_suat', currentMaSuat);
@@ -28,8 +33,21 @@ document.addEventListener('DOMContentLoaded', function () {
         sessionStorage.removeItem('pos_ma_suat');
     }
 
+    // Lưu URL trang POS đang thao tác để giữ nguyên trang khi thoát ra và quay lại
+    sessionStorage.setItem('pos_active_url', window.location.pathname + window.location.search);
+
     initStoredState();
     renderCart();
+
+    // Khôi phục từ khóa tìm kiếm F&B nếu đang ở bước 3
+    const fnbSearchEl = document.getElementById('fnbSearchInput');
+    if (fnbSearchEl) {
+        const savedSearch = sessionStorage.getItem('pos_fnb_search');
+        if (savedSearch) {
+            fnbSearchEl.value = savedSearch;
+            searchFnbItems(savedSearch);
+        }
+    }
 
     // Bảo vệ bước 3: Nếu vào bước 3 (chọn combo/bắp nước) mà chưa có ghế ngồi -> Tự động quay lại bước 2
     if (window.location.search.includes('step=3')) {
@@ -249,6 +267,9 @@ function changeSanPhamQty(maSP, tenSP, gia, delta, maxStock) {
  * Tìm kiếm nhanh combo & sản phẩm bán lẻ theo từ khóa
  */
 function searchFnbItems(query) {
+    try {
+        sessionStorage.setItem('pos_fnb_search', query || '');
+    } catch (e) {}
     const q = (query || '').toLowerCase().trim();
     const cards = document.querySelectorAll('.combo-card[data-search]');
     let countComboVisible = 0;
@@ -313,21 +334,40 @@ function initStoredState() {
         const storedCombos = sessionStorage.getItem('pos_selected_combos');
         if (storedCombos) {
             const parsed = JSON.parse(storedCombos);
+            const isFnbStep = !!(document.getElementById('sectionCombos') || document.getElementById('sectionProducts'));
             // Chuẩn hóa dữ liệu cũ nếu lưu theo maCombo trực tiếp
             Object.keys(parsed).forEach(k => {
                 const item = parsed[k];
                 const key = item.itemKey || (k.startsWith('combo_') || k.startsWith('sp_') ? k : ('combo_' + (item.maCombo || k)));
+
+                // Nếu đang ở bước 3 và món này không còn trên giao diện (đã hết hàng / ngừng bán) -> loại khỏi giỏ
+                if (isFnbStep && !document.getElementById('stock-badge-' + key)) {
+                    return;
+                }
+
+                let qty = parseInt(item.soLuong) || 0;
+                if (isFnbStep) {
+                    const badge = document.getElementById('stock-badge-' + key);
+                    const maxStock = badge ? (parseInt(badge.getAttribute('data-max') || '0', 10) || 0) : 0;
+                    if (maxStock <= 0) return;
+                    if (qty > maxStock) qty = maxStock;
+                }
+                if (qty <= 0) return;
+
                 POS_STATE.selectedCombos[key] = {
                     itemKey: key,
                     maCombo: item.maCombo !== undefined ? item.maCombo : (!item.isProduct ? parseInt(k) : null),
                     maSP: item.maSP !== undefined ? item.maSP : (item.isProduct ? parseInt(k) : null),
                     tenCombo: item.tenCombo || item.ten || '',
                     gia: parseFloat(item.gia) || 0,
-                    soLuong: parseInt(item.soLuong) || 0,
+                    soLuong: qty,
                     isProduct: !!item.isProduct
                 };
                 updateItemCounterUI(key);
             });
+            if (isFnbStep) {
+                sessionStorage.setItem('pos_selected_combos', JSON.stringify(POS_STATE.selectedCombos));
+            }
         }
     } catch (e) {
         console.error('Lỗi khôi phục trạng thái giỏ vé:', e);
@@ -426,8 +466,13 @@ function formatVND(number) {
 
 function resetBooking(contextPath, selectedNgay) {
     if (confirm('Làm mới đơn và bắt đầu giao dịch bán vé mới?')) {
+        sessionStorage.removeItem('pos_active_url');
+        sessionStorage.removeItem('pos_ma_suat');
         sessionStorage.removeItem('pos_selected_seats');
         sessionStorage.removeItem('pos_selected_combos');
+        sessionStorage.removeItem('pos_fnb_search');
+        sessionStorage.removeItem('pos_checkout_draft');
+        sessionStorage.removeItem('pos_is_paid');
         window.location.href = contextPath + '/ban-ve?ngayChieu=' + encodeURIComponent(selectedNgay || '');
     }
 }

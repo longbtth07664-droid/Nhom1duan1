@@ -316,6 +316,108 @@
                 display: none !important;
             }
         }
+
+        /* CSS MODAL THU TIỀN CHI TIẾT GIỐNG POS */
+        .pay-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .pay-tab-btn {
+            flex: 1;
+            padding: 10px 8px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            cursor: pointer;
+            text-align: center;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #475569;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .pay-tab-btn i {
+            font-size: 16px;
+        }
+        .pay-tab-btn.active {
+            border-color: #e11d48;
+            background: #fff1f2;
+            color: #e11d48;
+        }
+        .pay-tab-content {
+            display: none;
+        }
+        .pay-tab-content.active {
+            display: block;
+        }
+        .pay-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            outline: none;
+        }
+        .pay-input:focus {
+            border-color: #e11d48;
+            box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.1);
+        }
+        .quick-cash-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 10px 0;
+        }
+        .quick-cash-btn {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 4px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #334155;
+            transition: all 0.15s ease;
+        }
+        .quick-cash-btn:hover {
+            background: #e2e8f0;
+            border-color: #94a3b8;
+        }
+        .change-return-box {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+        }
+        .change-return-box .val {
+            font-size: 18px;
+            font-weight: 800;
+            color: #16a34a;
+        }
+        .qr-display-box {
+            background: #ffffff;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+        }
+        .qr-img {
+            width: 180px;
+            height: 180px;
+            object-fit: contain;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin: 0 auto 10px auto;
+            display: block;
+        }
     </style>
 </head>
 <body>
@@ -485,18 +587,12 @@
                                     <div style="display:inline-flex; gap:6px; align-items:center;">
                                         <c:if test="${hd.trangThai == 'Chờ thanh toán'}">
                                             <button type="button" class="btn btn-sm" style="background:#16a34a; color:#fff; border:none; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:600;"
-                                                    onclick="openPayModal(${hd.maDatVe}, '${hd.tongTienFormatted}')" title="Thu tiền khách hàng & In hóa đơn">
+                                                    onclick="openPayModal(${hd.maDatVe}, ${hd.tongTien != null ? hd.tongTien : 0}, '${hd.tongTienFormatted}')" title="Thu tiền khách hàng & In hóa đơn">
                                                 <i class="fa-solid fa-money-bill-wave"></i> Thu tiền
                                             </button>
                                             <button type="button" class="btn btn-sm" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:600;"
                                                     onclick="cancelInvoice(${hd.maDatVe})" title="Hủy hóa đơn này">
                                                 <i class="fa-solid fa-xmark"></i> Hủy
-                                            </button>
-                                        </c:if>
-                                        <c:if test="${hd.trangThai != 'Đã hủy' && hd.trangThai != 'Chờ thanh toán'}">
-                                            <button type="button" class="btn btn-sm" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:600;"
-                                                    onclick="openExchangeModal(${hd.maDatVe})" title="Đổi sang suất chiếu khác (bảo lưu vé)">
-                                                <i class="fa-solid fa-repeat"></i> Đổi suất
                                             </button>
                                         </c:if>
                                         <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px; border-radius:6px; font-size:12px;"
@@ -635,6 +731,14 @@
                 <span>TỔNG CỘNG:</span>
                 <span id="rcTotalAmount">0 đ</span>
             </div>
+            <div class="receipt-row" id="rcCashGivenRow" style="display:none; margin-top:4px;">
+                <span>Tiền khách đưa:</span>
+                <span id="rcCashGiven">0 đ</span>
+            </div>
+            <div class="receipt-row bold" id="rcCashChangeRow" style="display:none; color:#16a34a;">
+                <span>Tiền trả lại:</span>
+                <span id="rcCashChange">0 đ</span>
+            </div>
 
             <div class="receipt-barcode">
                 <div style="text-align:center; margin:6px 0;">
@@ -662,40 +766,122 @@
     </div>
 </div>
 
-<!-- MODAL THU TIỀN CHO HÓA ĐƠN CHỜ THANH TOÁN -->
+<!-- MODAL THU TIỀN CHI TIẾT CHO HÓA ĐƠN CHỜ THANH TOÁN -->
 <div class="modal-overlay" id="payModal">
-    <div style="background:#ffffff; border-radius:16px; width:100%; max-width:440px; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.15);">
-        <h3 style="font-size:18px; font-weight:800; color:#0f172a; margin-top:0; margin-bottom:12px; display:flex; align-items:center; gap:8px;">
-            <i class="fa-solid fa-money-bill-wave" style="color:#16a34a;"></i> Thu tiền hóa đơn <span id="payModalTitleCode" style="color:#e11d48;"></span>
-        </h3>
-        <p style="font-size:13px; color:#64748b; margin-bottom:16px;">
-            Vui lòng chọn hình thức khách thanh toán và xác nhận đã nhận đủ tiền:
-        </p>
-
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px 16px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:13px; font-weight:600; color:#475569;">Tổng tiền cần thu:</span>
-            <span id="payModalAmount" style="font-size:18px; font-weight:800; color:#e11d48;">0 đ</span>
+    <div style="background:#ffffff; border-radius:16px; width:100%; max-width:500px; max-height:92vh; overflow-y:auto; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="font-size:18px; font-weight:800; color:#0f172a; margin:0; display:flex; align-items:center; gap:8px;">
+                <i class="fa-solid fa-money-bill-wave" style="color:#16a34a;"></i> Thu tiền hóa đơn <span id="payModalTitleCode" style="color:#e11d48;"></span>
+            </h3>
+            <button type="button" onclick="closePayModal()" style="border:none; background:#f1f5f9; width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:16px; color:#64748b;">&times;</button>
         </div>
 
-        <div style="margin-bottom:20px;">
-            <label style="font-size:12px; font-weight:700; color:#334155; display:block; margin-bottom:8px;">PHƯƠNG THỨC THANH TOÁN:</label>
-            <div style="display:flex; flex-direction:column; gap:8px;">
-                <label style="display:flex; align-items:center; gap:10px; padding:10px 14px; border:1px solid #e2e8f0; border-radius:8px; cursor:pointer; font-size:13px; font-weight:600;">
-                    <input type="radio" name="payModalMethod" value="Tiền mặt" checked style="accent-color:#e11d48;">
-                    <span><i class="fa-solid fa-money-bill-wave" style="color:#16a34a; margin-right:6px;"></i> Tiền mặt</span>
-                </label>
-                <label style="display:flex; align-items:center; gap:10px; padding:10px 14px; border:1px solid #e2e8f0; border-radius:8px; cursor:pointer; font-size:13px; font-weight:600;">
-                    <input type="radio" name="payModalMethod" value="Chuyển khoản (VietQR)" style="accent-color:#e11d48;">
-                    <span><i class="fa-solid fa-qrcode" style="color:#0284c7; margin-right:6px;"></i> Chuyển khoản (VietQR)</span>
-                </label>
-                <label style="display:flex; align-items:center; gap:10px; padding:10px 14px; border:1px solid #e2e8f0; border-radius:8px; cursor:pointer; font-size:13px; font-weight:600;">
-                    <input type="radio" name="payModalMethod" value="Thẻ ngân hàng" style="accent-color:#e11d48;">
-                    <span><i class="fa-solid fa-credit-card" style="color:#9333ea; margin-right:6px;"></i> Thẻ ngân hàng (POS)</span>
-                </label>
+        <!-- Tóm tắt số tiền cần thu của hóa đơn -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 16px; margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; font-size:12.5px; color:#475569; margin-bottom:4px;">
+                <span>Khách hàng:</span>
+                <strong id="payModalCustomer" style="color:#0f172a;">Khách vãng lai</strong>
+            </div>
+            <div id="payModalItemsSummary" style="font-size:12px; color:#64748b; margin-bottom:6px; line-height:1.4;"></div>
+            <div id="payModalSubtotalRow" style="display:none; justify-content:space-between; font-size:12.5px; color:#475569; margin-bottom:4px;">
+                <span>Tạm tính:</span>
+                <span id="payModalSubtotal">0 đ</span>
+            </div>
+            <div id="payModalDiscountRow" style="display:none; justify-content:space-between; font-size:12.5px; color:#16a34a; margin-bottom:4px;">
+                <span>Giảm giá:</span>
+                <span id="payModalDiscount">-0 đ</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; margin-top:4px; border-top:2px dashed #cbd5e1;">
+                <span style="font-size:13.5px; font-weight:800; color:#0f172a;">TỔNG CẦN THU:</span>
+                <span id="payModalAmount" style="font-size:20px; font-weight:800; color:#e11d48;">0 đ</span>
             </div>
         </div>
 
-        <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <!-- Phương thức thanh toán (giống trang Bán hàng / Thanh toán) -->
+        <div style="margin-bottom:16px;">
+            <label style="font-size:12px; font-weight:700; color:#334155; display:block; margin-bottom:8px;">PHƯƠNG THỨC THANH TOÁN:</label>
+            <div class="pay-tabs">
+                <button type="button" class="pay-tab-btn active" id="payTabBtn_cash" onclick="switchPayModalTab('cash')">
+                    <i class="fa-solid fa-money-bill-wave"></i>
+                    <span>Tiền mặt</span>
+                </button>
+                <button type="button" class="pay-tab-btn" id="payTabBtn_vietqr" onclick="switchPayModalTab('vietqr')">
+                    <i class="fa-solid fa-qrcode"></i>
+                    <span>Chuyển khoản QR</span>
+                </button>
+                <button type="button" class="pay-tab-btn" id="payTabBtn_card" onclick="switchPayModalTab('card')">
+                    <i class="fa-solid fa-credit-card"></i>
+                    <span>Thẻ POS</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: TIỀN MẶT -->
+            <div class="pay-tab-content active" id="payTabContent_cash">
+                <label style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:6px;">
+                    TIỀN KHÁCH ĐƯA (VND)
+                </label>
+                <input type="text" id="payCashGiven" class="pay-input"
+                       style="font-size:18px; font-weight:700; color:#0f172a; height:44px;"
+                       placeholder="Nhập số tiền khách đưa..."
+                       oninput="handlePayModalCashInput(this.value)">
+
+                <div class="quick-cash-grid">
+                    <button type="button" class="quick-cash-btn" onclick="setPayModalExactCash()">Đúng số tiền</button>
+                    <button type="button" class="quick-cash-btn" onclick="setPayModalCash(100000)">100.000 đ</button>
+                    <button type="button" class="quick-cash-btn" onclick="setPayModalCash(200000)">200.000 đ</button>
+                    <button type="button" class="quick-cash-btn" onclick="setPayModalCash(300000)">300.000 đ</button>
+                    <button type="button" class="quick-cash-btn" onclick="setPayModalCash(500000)">500.000 đ</button>
+                    <button type="button" class="quick-cash-btn" onclick="setPayModalCash(1000000)">1.000.000 đ</button>
+                </div>
+
+                <div class="change-return-box">
+                    <span style="font-size:13px; font-weight:700; color:#166534;">TIỀN TRẢ LẠI:</span>
+                    <span class="val" id="payModalChangeReturn">Chưa nhập tiền khách đưa</span>
+                </div>
+            </div>
+
+            <!-- TAB 2: CHUYỂN KHOẢN VIETQR -->
+            <div class="pay-tab-content" id="payTabContent_vietqr">
+                <div class="qr-display-box">
+                    <img id="payModalVietQrImg" src="" alt="Mã VietQR" class="qr-img">
+                    <div style="font-size:13px; font-weight:700; color:#0f172a;">QUÉT MÃ ĐỂ THANH TOÁN</div>
+                    <div style="font-size:12px; color:#64748b; margin-top:2px;">
+                        Ngân hàng: <strong>MBBank</strong> • STK: <strong>0912345678</strong>
+                    </div>
+                    <div style="font-size:12px; color:#e11d48; margin-top:2px;">
+                        Nội dung CK: <strong id="payModalQrMemo">CINEMAX</strong>
+                    </div>
+                </div>
+                <div style="margin-top:12px; padding:10px 12px; background:#fff1f2; border:1px solid #fecdd3; border-radius:10px; text-align:left;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px; font-weight:700; color:#9f1239;">
+                        <input type="checkbox" id="payChkQrReceived" style="width:17px; height:17px; accent-color:#e11d48; cursor:pointer;">
+                        <span>Xác nhận đã nhận đủ tiền chuyển khoản trong tài khoản</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- TAB 3: THẺ NGÂN HÀNG -->
+            <div class="pay-tab-content" id="payTabContent_card">
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px;">
+                    <label style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:6px;">
+                        MÃ CHUẨN CHI / GIAO DỊCH POS
+                    </label>
+                    <input type="text" id="payCardAuthCode" class="pay-input" style="height:38px; background:#fff; font-size:13px;"
+                           placeholder="Nhập mã chuẩn chi từ bill POS (VD: 048291)...">
+                    <div style="font-size:11px; color:#64748b; margin-top:6px;">
+                        Vui lòng quẹt thẻ khách trên thiết bị POS của ngân hàng trước khi xác nhận.
+                    </div>
+                </div>
+                <div style="margin-top:12px; padding:10px 12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; text-align:left;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px; font-weight:700; color:#1e40af;">
+                        <input type="checkbox" id="payChkCardReceived" style="width:17px; height:17px; accent-color:#2563eb; cursor:pointer;">
+                        <span>Xác nhận giao dịch quẹt thẻ trên máy POS đã thành công</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px; justify-content:flex-end; padding-top:10px; border-top:1px solid #e2e8f0;">
             <button type="button" class="btn btn-ghost" onclick="closePayModal()">Đóng</button>
             <button type="button" class="btn btn-pink" id="btnConfirmPay" onclick="submitPayNow()">
                 <i class="fa-solid fa-check" style="margin-right:6px;"></i> Xác nhận đã thu tiền
@@ -735,6 +921,19 @@
                     }
                 }
                 document.getElementById('rcTotalAmount').textContent = data.tongTienFormatted;
+                const cashGivenRow = document.getElementById('rcCashGivenRow');
+                const cashChangeRow = document.getElementById('rcCashChangeRow');
+                if (cashGivenRow && cashChangeRow) {
+                    if (window.lastPaidCashInfo && window.lastPaidCashInfo.maDatVe === data.maDatVe && window.lastPaidCashInfo.method === 'Tiền mặt') {
+                        document.getElementById('rcCashGiven').textContent = formatPayVND(window.lastPaidCashInfo.cashGiven);
+                        document.getElementById('rcCashChange').textContent = formatPayVND(window.lastPaidCashInfo.cashChange);
+                        cashGivenRow.style.display = 'flex';
+                        cashChangeRow.style.display = 'flex';
+                    } else {
+                        cashGivenRow.style.display = 'none';
+                        cashChangeRow.style.display = 'none';
+                    }
+                }
                 const barcodeValue = 'HD' + data.maDatVe;
                 document.getElementById('rcBarcodeText').textContent = 'CINEMAX-' + barcodeValue;
 
@@ -814,12 +1013,153 @@
     }
 
     let currentPayingId = null;
+    let currentPayingTotal = 0;
+    let currentPayModalMethod = 'Tiền mặt';
 
-    function openPayModal(maDatVe, tongTienFormatted) {
+    function formatPayVND(num) {
+        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
+    }
+
+    function openPayModal(maDatVe, tongTien, tongTienFormatted) {
         currentPayingId = maDatVe;
+        currentPayingTotal = parseFloat(tongTien) || 0;
+        currentPayModalMethod = 'Tiền mặt';
+
         document.getElementById('payModalTitleCode').textContent = '#HD' + maDatVe;
-        document.getElementById('payModalAmount').textContent = tongTienFormatted;
+        document.getElementById('payModalAmount').textContent = tongTienFormatted || formatPayVND(currentPayingTotal);
+        document.getElementById('payModalCustomer').textContent = 'Đang tải...';
+        document.getElementById('payModalItemsSummary').textContent = '';
+        document.getElementById('payModalSubtotalRow').style.display = 'none';
+        document.getElementById('payModalDiscountRow').style.display = 'none';
+
+        const cashInput = document.getElementById('payCashGiven');
+        if (cashInput) cashInput.value = '';
+        const chkQr = document.getElementById('payChkQrReceived');
+        if (chkQr) chkQr.checked = false;
+        const cardCode = document.getElementById('payCardAuthCode');
+        if (cardCode) cardCode.value = '';
+        const chkCard = document.getElementById('payChkCardReceived');
+        if (chkCard) chkCard.checked = false;
+
+        const btn = document.getElementById('btnConfirmPay');
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check" style="margin-right:6px;"></i> Xác nhận đã thu tiền';
+        }
+
+        switchPayModalTab('cash');
+        calculatePayModalChange();
+        updatePayModalVietQr();
+
         document.getElementById('payModal').classList.add('active');
+
+        // Tải thêm thông tin chi tiết hóa đơn (khách hàng, tạm tính, giảm giá, vé & combo)
+        fetch('${pageContext.request.contextPath}/hoa-don?action=detail&id=' + maDatVe)
+            .then(res => res.json())
+            .then(data => {
+                if (!data || !data.success || currentPayingId !== maDatVe) return;
+                if (data.tongTien !== undefined && data.tongTien !== null) {
+                    currentPayingTotal = parseFloat(data.tongTien) || currentPayingTotal;
+                    document.getElementById('payModalAmount').textContent = data.tongTienFormatted || formatPayVND(currentPayingTotal);
+                }
+                const custText = (data.tenKhachHang || 'Khách vãng lai') + (data.sdtKhachHang ? (' (' + data.sdtKhachHang + ')') : '');
+                document.getElementById('payModalCustomer').textContent = custText;
+
+                const subRow = document.getElementById('payModalSubtotalRow');
+                const discRow = document.getElementById('payModalDiscountRow');
+                if (data.tienGiam && parseFloat(data.tienGiam) > 0) {
+                    subRow.style.display = 'flex';
+                    document.getElementById('payModalSubtotal').textContent = data.tamTinhFormatted || '';
+                    discRow.style.display = 'flex';
+                    document.getElementById('payModalDiscount').textContent = '-' + (data.tienGiamFormatted || '0 đ');
+                }
+
+                const parts = [];
+                if (data.veList && data.veList.length > 0) {
+                    const seats = data.veList.map(v => v.tenGhe).join(', ');
+                    const movie = data.veList[0].tenPhim || 'Vé phim';
+                    parts.push(data.veList.length + ' vé ' + movie + ' (' + seats + ')');
+                }
+                if (data.comboList && data.comboList.length > 0) {
+                    const combos = data.comboList.map(c => c.soLuong + 'x ' + c.tenCombo).join(', ');
+                    parts.push(combos);
+                }
+                document.getElementById('payModalItemsSummary').textContent = parts.join(' • ');
+
+                calculatePayModalChange();
+                updatePayModalVietQr();
+            })
+            .catch(() => {});
+    }
+
+    function switchPayModalTab(tabKey) {
+        document.querySelectorAll('#payModal .pay-tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#payModal .pay-tab-content').forEach(c => c.classList.remove('active'));
+
+        if (tabKey === 'cash') {
+            document.getElementById('payTabBtn_cash').classList.add('active');
+            document.getElementById('payTabContent_cash').classList.add('active');
+            currentPayModalMethod = 'Tiền mặt';
+        } else if (tabKey === 'vietqr') {
+            document.getElementById('payTabBtn_vietqr').classList.add('active');
+            document.getElementById('payTabContent_vietqr').classList.add('active');
+            currentPayModalMethod = 'Chuyển khoản (VietQR)';
+            updatePayModalVietQr();
+        } else if (tabKey === 'card') {
+            document.getElementById('payTabBtn_card').classList.add('active');
+            document.getElementById('payTabContent_card').classList.add('active');
+            currentPayModalMethod = 'Thẻ ngân hàng';
+        }
+    }
+
+    function handlePayModalCashInput() {
+        calculatePayModalChange();
+    }
+
+    function setPayModalCash(amt) {
+        const cashInput = document.getElementById('payCashGiven');
+        if (cashInput) {
+            cashInput.value = new Intl.NumberFormat('vi-VN').format(amt);
+        }
+        calculatePayModalChange();
+    }
+
+    function setPayModalExactCash() {
+        setPayModalCash(currentPayingTotal);
+    }
+
+    function calculatePayModalChange() {
+        const cashInput = document.getElementById('payCashGiven');
+        const el = document.getElementById('payModalChangeReturn');
+        if (!cashInput || !el) return;
+
+        const raw = cashInput.value.replace(/[^0-9]/g, '');
+        if (!raw || raw.trim() === '') {
+            el.textContent = 'Chưa nhập tiền khách đưa';
+            el.style.color = '#64748b';
+            return;
+        }
+        const given = parseFloat(raw) || 0;
+        const change = given - currentPayingTotal;
+        if (change >= 0) {
+            el.textContent = formatPayVND(change);
+            el.style.color = '#16a34a';
+        } else {
+            el.textContent = 'Còn thiếu ' + formatPayVND(Math.abs(change));
+            el.style.color = '#dc2626';
+        }
+    }
+
+    function updatePayModalVietQr() {
+        if (!currentPayingId) return;
+        const memo = 'CINEMAX HD' + currentPayingId;
+        const qrUrl = 'https://api.vietqr.io/image/970422-0912345678-compact.png?amount=' + Math.round(currentPayingTotal)
+            + '&addInfo=' + encodeURIComponent(memo)
+            + '&accountName=RAP%20PHIM%20CINEMAX';
+        const img = document.getElementById('payModalVietQrImg');
+        if (img) img.src = qrUrl;
+        const memoEl = document.getElementById('payModalQrMemo');
+        if (memoEl) memoEl.textContent = memo;
     }
 
     function closePayModal() {
@@ -830,24 +1170,71 @@
     function submitPayNow() {
         if (!currentPayingId) return;
 
-        const radios = document.getElementsByName('payModalMethod');
-        let selectedMethod = 'Tiền mặt';
-        for (let r of radios) {
-            if (r.checked) {
-                selectedMethod = r.value;
-                break;
+        let cashGiven = 0;
+        let cashChange = 0;
+
+        if (currentPayModalMethod === 'Tiền mặt') {
+            const cashInput = document.getElementById('payCashGiven');
+            const raw = cashInput ? cashInput.value.replace(/[^0-9]/g, '') : '';
+            if (!raw || raw.trim() === '') {
+                alert('Vui lòng nhập số tiền khách đưa (hoặc bấm "Đúng số tiền") trước khi xác nhận!');
+                if (cashInput) cashInput.focus();
+                return;
+            }
+            cashGiven = parseFloat(raw) || 0;
+            if (cashGiven < currentPayingTotal) {
+                const missing = currentPayingTotal - cashGiven;
+                alert('Số tiền khách đưa chưa đủ để thanh toán! Còn thiếu ' + formatPayVND(missing) + '.');
+                if (cashInput) cashInput.focus();
+                return;
+            }
+            cashChange = cashGiven - currentPayingTotal;
+        } else if (currentPayModalMethod === 'Chuyển khoản (VietQR)') {
+            const chk = document.getElementById('payChkQrReceived');
+            if (!chk || !chk.checked) {
+                alert('Vui lòng kiểm tra tài khoản ngân hàng và tích xác nhận "Đã nhận đủ tiền chuyển khoản"!');
+                if (chk) chk.focus();
+                return;
+            }
+        } else if (currentPayModalMethod === 'Thẻ ngân hàng') {
+            const chk = document.getElementById('payChkCardReceived');
+            if (!chk || !chk.checked) {
+                alert('Vui lòng quẹt thẻ khách trên máy POS và tích xác nhận giao dịch thành công!');
+                if (chk) chk.focus();
+                return;
             }
         }
+
+        let confirmMsg = 'XÁC NHẬN THU TIỀN HÓA ĐƠN #HD' + currentPayingId + ':\n'
+            + '• Tổng tiền cần thu: ' + formatPayVND(currentPayingTotal) + '\n'
+            + '• Hình thức: ' + currentPayModalMethod;
+        if (currentPayModalMethod === 'Tiền mặt') {
+            confirmMsg += '\n• Tiền khách đưa: ' + formatPayVND(cashGiven)
+                + '\n• Tiền trả lại khách: ' + formatPayVND(cashChange);
+        }
+        confirmMsg += '\n\nBạn có chắc chắn muốn hoàn tất hóa đơn này?';
+        if (!confirm(confirmMsg)) {
+            return;
+        }
+
+        const payingId = currentPayingId;
+        const payingMethod = currentPayModalMethod;
 
         const btn = document.getElementById('btnConfirmPay');
         btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...';
 
-        fetch('${pageContext.request.contextPath}/hoa-don?action=payNow&id=' + currentPayingId + '&phuongThuc=' + encodeURIComponent(selectedMethod))
+        fetch('${pageContext.request.contextPath}/hoa-don?action=payNow&id=' + payingId + '&phuongThuc=' + encodeURIComponent(payingMethod))
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
                     window.needsReloadAfterPrint = true;
+                    window.lastPaidCashInfo = {
+                        maDatVe: data.maDatVe,
+                        method: payingMethod,
+                        cashGiven: cashGiven,
+                        cashChange: cashChange
+                    };
                     closePayModal();
                     alert(data.message || 'Đã thu tiền và hoàn tất hóa đơn thành công!');
                     // Mở modal in vé ngay lập tức
@@ -893,6 +1280,11 @@
             closeReceiptModal();
         }
     });
+    document.getElementById('payModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closePayModal();
+        }
+    });
 
     function toggleSubmenu(button) {
         const parent = button.parentElement;
@@ -912,180 +1304,7 @@
         document.getElementById('invoiceFilterForm').submit();
     }
 
-    // ==================== ĐỔI SUẤT CHIẾU (PHƯƠNG ÁN B) ====================
-    let EXCHANGE_STATE = { maDatVe: null, requiredSeats: 0, requiredTypeCounts: {}, selectedSeats: [] };
-
-    function openExchangeModal(maDatVe) {
-        EXCHANGE_STATE = { maDatVe: maDatVe, requiredSeats: 0, requiredTypeCounts: {}, selectedSeats: [] };
-        document.getElementById('exHdTitle').textContent = '#HD' + maDatVe;
-        document.getElementById('exMovieTitle').textContent = 'Đang tải...';
-        document.getElementById('exTicketCount').textContent = '0';
-        document.getElementById('exShowtimeSelect').innerHTML = '<option value="">-- Đang tải suất chiếu --</option>';
-        document.getElementById('exSeatContainer').innerHTML = '<div style="color:#64748b; font-size:12.5px;">Vui lòng chọn suất chiếu mới ở trên.</div>';
-        document.getElementById('exchangeModal').classList.add('active');
-
-        fetch('${pageContext.request.contextPath}/hoa-don?action=exchangeInfo&id=' + maDatVe)
-            .then(r => r.json())
-            .then(data => {
-                if (!data.success || data.ticketCount <= 0) {
-                    alert(data.message || 'Hóa đơn này không hợp lệ để đổi suất!');
-                    closeExchangeModal();
-                    return;
-                }
-                EXCHANGE_STATE.requiredSeats = data.ticketCount;
-                const counts = {};
-                const labels = [];
-                if (data.oldSeats && data.oldSeats.length > 0) {
-                    data.oldSeats.forEach(os => {
-                        const tid = String(os.maLoaiGhe || 1);
-                        counts[tid] = (counts[tid] || 0) + 1;
-                        labels.push(os.tenGhe + ' (' + (os.tenLoaiGhe || 'Thường') + ')');
-                    });
-                }
-                EXCHANGE_STATE.requiredTypeCounts = counts;
-                document.getElementById('exMovieTitle').textContent = (data.tenPhim || 'Phim') + (data.dinhDang ? (' [' + data.dinhDang + ']') : '');
-                document.getElementById('exTicketCount').textContent = data.ticketCount + (labels.length ? (' — ' + labels.join(', ')) : '');
-                const sel = document.getElementById('exShowtimeSelect');
-                if (!data.showtimes || data.showtimes.length === 0) {
-                    sel.innerHTML = '<option value="">-- Không còn suất chiếu thay thế cùng phim & cùng định dạng --</option>';
-                } else {
-                    sel.innerHTML = '<option value="">-- Chọn suất chiếu thay thế --</option>';
-                    data.showtimes.forEach(s => {
-                        const opt = document.createElement('option');
-                        opt.value = s.maSuat;
-                        opt.textContent = s.ngayChieu + ' ' + s.gioBatDau + ' • ' + s.tenPhong + ' (' + s.dinhDang + ')';
-                        sel.appendChild(opt);
-                    });
-                }
-            })
-            .catch(() => {
-                alert('Lỗi tải thông tin đổi suất!');
-                closeExchangeModal();
-            });
-    }
-
-    function onExchangeShowtimeChange(maSuat) {
-        EXCHANGE_STATE.selectedSeats = [];
-        const container = document.getElementById('exSeatContainer');
-        if (!maSuat) {
-            container.innerHTML = '<div style="color:#64748b; font-size:12.5px;">Vui lòng chọn suất chiếu mới ở trên.</div>';
-            return;
-        }
-        container.innerHTML = '<div style="color:#64748b; font-size:12.5px;">Đang tải ghế trống...</div>';
-        fetch('${pageContext.request.contextPath}/hoa-don?action=exchangeSeats&maSuat=' + encodeURIComponent(maSuat))
-            .then(r => r.json())
-            .then(data => {
-                const seats = data.seats || [];
-                if (seats.length < EXCHANGE_STATE.requiredSeats) {
-                    container.innerHTML = '<div style="color:#dc2626; font-size:12.5px; font-weight:600;">Suất này chỉ còn ' + seats.length + ' ghế trống, không đủ ' + EXCHANGE_STATE.requiredSeats + ' ghế để đổi!</div>';
-                    return;
-                }
-                let html = '<div style="display:flex; flex-wrap:wrap; gap:6px; max-height:190px; overflow-y:auto; padding:4px;">';
-                seats.forEach(s => {
-                    const tid = String(s.maLoaiGhe || 1);
-                    const allowed = (EXCHANGE_STATE.requiredTypeCounts[tid] || 0) > 0;
-                    const loai = s.loaiGhe || 'Thường';
-                    const title = allowed ? (s.tenGhe + ' - ' + loai) : (s.tenGhe + ' (' + loai + ') - Không cùng hạng ghế đã mua');
-                    html += '<button type="button" class="ex-seat-btn" data-id="' + s.maGhe + '" data-type="' + tid + '" ' +
-                        (allowed ? ('onclick="toggleExchangeSeat(this, ' + s.maGhe + ', \'' + tid + '\')" ') : 'disabled ') +
-                        'title="' + title + '" ' +
-                        'style="padding:5px 10px; border-radius:6px; border:1px solid #cbd5e1; background:' + (allowed ? '#fff' : '#f1f5f9') + '; color:' + (allowed ? '#0f172a' : '#94a3b8') + '; font-size:12px; font-weight:700; cursor:' + (allowed ? 'pointer' : 'not-allowed') + '; opacity:' + (allowed ? '1' : '0.55') + ';">' +
-                        s.tenGhe + ' <span style="font-weight:500; font-size:10px;">(' + loai + ')</span></button>';
-                });
-                html += '</div>';
-                container.innerHTML = html;
-            });
-    }
-
-    function toggleExchangeSeat(btn, maGhe, typeId) {
-        const idx = EXCHANGE_STATE.selectedSeats.findIndex(x => x.maGhe === maGhe);
-        if (idx >= 0) {
-            EXCHANGE_STATE.selectedSeats.splice(idx, 1);
-            btn.style.background = '#fff';
-            btn.style.color = '#0f172a';
-            btn.style.borderColor = '#cbd5e1';
-        } else {
-            if (EXCHANGE_STATE.selectedSeats.length >= EXCHANGE_STATE.requiredSeats) {
-                alert('Chỉ được chọn đúng ' + EXCHANGE_STATE.requiredSeats + ' ghế tương ứng với số vé đã mua!');
-                return;
-            }
-            const reqCount = EXCHANGE_STATE.requiredTypeCounts[typeId] || 0;
-            const curTypeCount = EXCHANGE_STATE.selectedSeats.filter(x => x.typeId === typeId).length;
-            if (curTypeCount >= reqCount) {
-                alert('Bạn chỉ được chọn tối đa ' + reqCount + ' ghế thuộc hạng này để đảm bảo ngang giá vé!');
-                return;
-            }
-            EXCHANGE_STATE.selectedSeats.push({ maGhe: maGhe, typeId: typeId });
-            btn.style.background = '#e11d48';
-            btn.style.color = '#fff';
-            btn.style.borderColor = '#e11d48';
-        }
-    }
-
-    function confirmExchangeShowtime() {
-        const maSuat = document.getElementById('exShowtimeSelect').value;
-        if (!maSuat) {
-            alert('Vui lòng chọn suất chiếu mới!');
-            return;
-        }
-        if (EXCHANGE_STATE.selectedSeats.length !== EXCHANGE_STATE.requiredSeats) {
-            alert('Vui lòng chọn đủ ' + EXCHANGE_STATE.requiredSeats + ' ghế mới đúng hạng!');
-            return;
-        }
-        const seatIds = EXCHANGE_STATE.selectedSeats.map(x => x.maGhe);
-        const targetId = EXCHANGE_STATE.maDatVe;
-        const url = '${pageContext.request.contextPath}/hoa-don?action=confirmExchange'
-            + '&id=' + targetId
-            + '&maSuat=' + encodeURIComponent(maSuat)
-            + '&seatIds=' + encodeURIComponent(seatIds.join(','));
-        fetch(url)
-            .then(r => r.json())
-            .then(data => {
-                if (data.success) {
-                    window.needsReloadAfterPrint = true;
-                    closeExchangeModal();
-                    alert(data.message + '\nHệ thống sẽ mở phiếu vé K80 mới để bạn in lại cho khách.');
-                    viewInvoiceDetail(targetId);
-                } else {
-                    alert(data.message || 'Đổi suất thất bại!');
-                }
-            })
-            .catch(() => alert('Lỗi kết nối khi đổi suất chiếu!'));
-    }
-
-    function closeExchangeModal() {
-        document.getElementById('exchangeModal').classList.remove('active');
-    }
 </script>
-
-<!-- MODAL ĐỔI SUẤT CHIẾU (PHƯƠNG ÁN B) -->
-<div class="modal-overlay" id="exchangeModal">
-    <div style="background:#fff; width:520px; max-width:95vw; border-radius:14px; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.2);">
-        <div style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
-            <strong style="font-size:15px; color:#0f172a;">🔄 Đổi Suất Chiếu &amp; Bảo Lưu Vé (<span id="exHdTitle"></span>)</strong>
-            <button type="button" onclick="closeExchangeModal()" style="border:none; background:none; font-size:20px; cursor:pointer; color:#64748b;">&times;</button>
-        </div>
-        <div style="padding:18px 20px;">
-            <div style="background:#f8fafc; padding:10px 12px; border-radius:8px; margin-bottom:14px; font-size:13px;">
-                <div>Phim: <strong id="exMovieTitle" style="color:#e11d48;"></strong></div>
-                <div>Số lượng vé cần đổi: <strong id="exTicketCount">0</strong> vé (Giữ nguyên tiền &amp; điểm tích lũy)</div>
-            </div>
-            <div style="margin-bottom:14px;">
-                <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;">CHỌN SUẤT CHIẾU THAY THẾ *</label>
-                <select id="exShowtimeSelect" onchange="onExchangeShowtimeChange(this.value)"
-                        style="width:100%; height:38px; padding:0 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;"></select>
-            </div>
-            <div>
-                <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;">CHỌN GHẾ TRỐNG TẠI SUẤT MỚI *</label>
-                <div id="exSeatContainer" style="border:1px solid #e2e8f0; border-radius:8px; padding:10px; background:#f8fafc;"></div>
-            </div>
-        </div>
-        <div style="padding:12px 20px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:8px;">
-            <button type="button" class="btn btn-outline" onclick="closeExchangeModal()">Hủy</button>
-            <button type="button" class="btn btn-pink" onclick="confirmExchangeShowtime()">Xác nhận đổi suất</button>
-        </div>
-    </div>
-</div>
 <script>
     window.addEventListener('DOMContentLoaded', function() {
         if (typeof jQuery !== 'undefined' && jQuery.fn.select2) {

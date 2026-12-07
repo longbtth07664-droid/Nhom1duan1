@@ -243,18 +243,27 @@ public class BanVeServlet extends HttpServlet {
             }
         }
 
-        // 5. Tải danh sách Combo bắp nước đang kinh doanh (không fallback sang getAll để tránh hiện Combo đã ngừng bán)
-        List<Combo> listCombo = comboRepo.search(null, "Đang bán");
-        if (listCombo == null) {
-            listCombo = Collections.emptyList();
+        // 5. Tải danh sách Combo bắp nước đang kinh doanh và còn tồn kho (sản phẩm/combo hết hàng không hiện ở POS)
+        List<Combo> rawCombo = comboRepo.search(null, "Đang bán");
+        List<Combo> listCombo = new ArrayList<>();
+        if (rawCombo != null) {
+            for (Combo c : rawCombo) {
+                if (c != null && c.getSoLuongTon() > 0) {
+                    listCombo.add(c);
+                }
+            }
         }
 
-        // Tải danh sách Sản phẩm lẻ đang kinh doanh
-        List<SanPham> listSanPham = Collections.emptyList();
+        // Tải danh sách Sản phẩm lẻ đang kinh doanh và còn tồn kho
+        List<SanPham> listSanPham = new ArrayList<>();
         try {
             List<SanPham> activeSp = sanPhamRepo.getAllDangKinhDoanh();
             if (activeSp != null) {
-                listSanPham = activeSp;
+                for (SanPham sp : activeSp) {
+                    if (sp != null && sp.getSoLuongTon() > 0) {
+                        listSanPham.add(sp);
+                    }
+                }
             }
         } catch (Exception ex) {
             System.err.println("Không tải được danh sách sản phẩm lẻ: " + ex.getMessage());

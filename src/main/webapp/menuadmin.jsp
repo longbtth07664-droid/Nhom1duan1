@@ -113,7 +113,7 @@
 </aside>
 
 <!-- Tự động kích hoạt highlight chính xác menu theo trang đang mở -->
-<script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=17"></script>
+<script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=18"></script>
 <script>
     if (typeof initSidebarHighlight === 'function') {
         initSidebarHighlight();

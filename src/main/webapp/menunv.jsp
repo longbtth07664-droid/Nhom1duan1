@@ -43,7 +43,7 @@
     </div>
 </aside>
 
-<script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=16"></script>
+<script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=18"></script>
 <script>
     if (typeof initSidebarHighlight === 'function') {
         initSidebarHighlight();

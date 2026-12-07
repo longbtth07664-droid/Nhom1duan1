@@ -110,9 +110,39 @@ function initGlobalUI() {
 
     const links = document.querySelectorAll('.sidebar-menu a.nav-item, .sidebar-menu a.nav-subitem');
     links.forEach((link) => {
-        link.addEventListener('click', () => {
+        link.addEventListener('click', (e) => {
             links.forEach((l) => l.classList.remove('active'));
             link.classList.add('active');
+
+            const href = link.getAttribute('href') || '';
+            // Nếu đang dở đơn POS (/ban-ve hoặc /thanh-toan) và bấm lại menu Bán vé -> quay đúng trang đang thao tác
+            if (/\/ban-ve(\?.*)?$/.test(href) && !href.includes('?')) {
+                try {
+                    const isPaid = sessionStorage.getItem('pos_is_paid') === 'true';
+                    const savedPosUrl = sessionStorage.getItem('pos_active_url');
+                    const currentUrl = window.location.pathname + window.location.search;
+                    if (!isPaid && savedPosUrl && (savedPosUrl.includes('/ban-ve') || savedPosUrl.includes('/thanh-toan'))) {
+                        if (savedPosUrl !== currentUrl) {
+                            e.preventDefault();
+                            window.location.href = savedPosUrl;
+                            return;
+                        }
+                    }
+                } catch (err) {}
+            }
+
+            // Khi đăng xuất thì xóa nháp POS của phiên làm việc
+            if (href.includes('/logout')) {
+                try {
+                    sessionStorage.removeItem('pos_active_url');
+                    sessionStorage.removeItem('pos_ma_suat');
+                    sessionStorage.removeItem('pos_selected_seats');
+                    sessionStorage.removeItem('pos_selected_combos');
+                    sessionStorage.removeItem('pos_fnb_search');
+                    sessionStorage.removeItem('pos_checkout_draft');
+                    sessionStorage.removeItem('pos_is_paid');
+                } catch (err) {}
+            }
         });
     });
 

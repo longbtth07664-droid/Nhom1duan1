@@ -7,6 +7,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quầy Bán Vé (POS) - Rạp Chiếu Phim CINEMAX</title>
+    <script>
+        (function () {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('reset') === '1' || params.get('newOrder') === '1') {
+                    sessionStorage.removeItem('pos_active_url');
+                    sessionStorage.removeItem('pos_ma_suat');
+                    sessionStorage.removeItem('pos_selected_seats');
+                    sessionStorage.removeItem('pos_selected_combos');
+                    sessionStorage.removeItem('pos_fnb_search');
+                    sessionStorage.removeItem('pos_checkout_draft');
+                    sessionStorage.removeItem('pos_is_paid');
+                    return;
+                }
+                if (!window.location.search && sessionStorage.getItem('pos_is_paid') !== 'true') {
+                    const savedUrl = sessionStorage.getItem('pos_active_url');
+                    const currentUrl = window.location.pathname + window.location.search;
+                    if (savedUrl && savedUrl !== currentUrl && (savedUrl.includes('/ban-ve') || savedUrl.includes('/thanh-toan'))) {
+                        window.location.replace(savedUrl);
+                    }
+                }
+            } catch (e) {}
+        })();
+    </script>
     <!-- CSS giao diện hệ thống chung -->
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/cinema-theme.css?v=13">
     <!-- CSS riêng cho module Bán vé POS -->
@@ -102,7 +126,7 @@
 </div>
 
 <!-- Scripts xử lý JavaScript -->
-<script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=13"></script>
-<script src="${pageContext.request.contextPath}/assets/js/ban-ve.js?v=8"></script>
+<script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=18"></script>
+<script src="${pageContext.request.contextPath}/assets/js/ban-ve.js?v=9"></script>
 </body>
 </html>
