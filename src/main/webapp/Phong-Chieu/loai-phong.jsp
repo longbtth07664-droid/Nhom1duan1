@@ -1,4 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="cinema" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!DOCTYPE html>
 <html lang="vi">
@@ -52,12 +53,7 @@
 <div class="app-shell">
     <!-- MENU BÊN TRÁI -->
     <aside class="sidebar" id="sidebar">
-        <div class="sidebar-brand">
-            <div class="brand-text">
-                <h1>Rạp Chiếu Phim CINEMAX</h1>
-                <span>Quản lý</span>
-            </div>
-        </div>
+        <cinema:logo size="44" roleLabel="Quản lý"/>
 
         <nav class="sidebar-menu">
             <div class="menu-group-label">Menu chức năng</div>

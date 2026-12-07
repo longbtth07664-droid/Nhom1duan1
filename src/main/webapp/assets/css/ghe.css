@@ -320,6 +320,39 @@
     border: 1px solid var(--border-subtle, #e2e8f0);
 }
 
+/* Danh sách phòng có ô tìm kiếm và cuộn khi có nhiều phòng. */
+.seat-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seat-toolbar > span { font-weight: 700; }
+.seat-toolbar button:disabled { opacity: .55; cursor: not-allowed; }
+.room-picker { position: relative; width: min(290px, 65vw); }
+.room-picker summary { cursor: pointer; font-weight: 600; }
+.room-picker summary span { overflow-wrap: anywhere; }
+.room-picker[open] summary, .room-picker summary:focus-visible { border-color: var(--pink); }
+.room-picker-menu {
+    position: absolute;
+    z-index: 5;
+    inset: calc(100% + 6px) 0 auto;
+    padding: 8px;
+    background: #fff;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .14);
+}
+.room-options { margin-top: 6px; max-height: 220px; overflow-y: auto; }
+.room-option { display: block; padding: 9px 10px; border-radius: 6px; color: var(--text-primary); }
+.room-option small { display: block; color: var(--text-secondary); font-weight: 400; }
+.room-option[hidden] { display: none; }
+.room-option:hover, .room-option:focus-visible { background: #f1f5f9; }
+.room-option[aria-current="true"] { background: #fff1f4; font-weight: 700; }
+.room-search-empty { margin: 6px 4px; font-size: 13px; color: var(--text-secondary); }
+
+/* Bố trí form thêm nhiều ghế và thông báo sau khi lưu. */
+.bulk-seat-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.seat-form-hint { margin-bottom: 16px; font-size: 13px; color: var(--text-secondary); }
+.seat-notice { padding: 12px 16px; border: 1px solid; border-radius: 8px; margin-bottom: 16px; }
+.seat-notice-error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.seat-notice-success { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+
 /* Dải hiển thị nhanh các thẻ số liệu thống kê */
 .seat-stats-strip {
     /* Chọn cách sắp xếp hoặc hiển thị phần tử. */

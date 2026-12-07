@@ -11,7 +11,7 @@
     <!-- Nhúng file CSS giao diện chung của rạp phim CINEMAX -->
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/cinema-theme.css?v=8">
     <!-- Nhúng file CSS định dạng riêng cho sơ đồ ghế -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/ghe.css?v=20261123_2">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/ghe.css?v=20261207">
 </head>
 <body>
 <div class="app-shell">
@@ -69,7 +69,7 @@
             <%-- Kiểm tra điều kiện về mã thông báo. --%>
             <c:if test="${msg == 'full_capacity'}">
                 <div style="background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-weight:600;">
-                    ✕ Không thể thêm ghế! Phòng chiếu đã đạt giới hạn sức chứa tối đa (${selectedPhong.sucChua} chỗ). Vui lòng không thêm vượt quá quy định!
+                    Số ghế yêu cầu vượt quá số chỗ còn lại của phòng (${selectedPhong.sucChua - totalChoNgoi < 0 ? 0 : selectedPhong.sucChua - totalChoNgoi} chỗ).
                 </div>
             </c:if>
             <%-- Kiểm tra điều kiện về mã thông báo. --%>
@@ -79,43 +79,66 @@
                 </div>
             </c:if>
 
-            <!-- Thanh chọn phòng chiếu và nút quản lý loại ghế, thêm ghế lẻ -->
+
+            <c:choose>
+                <c:when test="${msg == 'bulk_ok'}">
+                    <p class="seat-notice seat-notice-success" role="status">Đã thêm nhiều ghế thành công.</p>
+                </c:when>
+                <c:when test="${msg == 'invalid_row'}">
+                    <p class="seat-notice seat-notice-error" role="alert">Hàng ghế phải là một chữ cái in hoa từ A đến Z.</p>
+                </c:when>
+                <c:when test="${msg == 'invalid_seat'}">
+                    <p class="seat-notice seat-notice-error" role="alert">Số ghế phải là số nguyên từ 1 đến 50.</p>
+                </c:when>
+                <c:when test="${msg == 'invalid_quantity'}">
+                    <p class="seat-notice seat-notice-error" role="alert">Số lượng ghế phải là số nguyên từ 1 đến 50.</p>
+                </c:when>
+                <c:when test="${msg == 'row_full'}">
+                    <p class="seat-notice seat-notice-error" role="alert">Không đủ số ghế nối tiếp trong hàng. Số ghế tối đa là 50.</p>
+                </c:when>
+                <c:when test="${msg == 'not_found' || msg == 'error'}">
+                    <p class="seat-notice seat-notice-error" role="alert">Không thể lưu thông tin ghế. Vui lòng kiểm tra phòng và loại ghế đã chọn.</p>
+                </c:when>
+            </c:choose>
+
+            <c:if test="${empty selectedPhong}">
+                <p class="seat-notice seat-notice-error" role="status"><c:out value="${errorMessage}"/></p>
+            </c:if>
+
+            <!-- Chọn và tìm phòng ngay trong danh sách thả xuống. -->
+            <c:if test="${not empty selectedPhong}">
             <div class="room-picker-bar">
-                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                    <label for="roomSelect" style="font-weight:700; font-size:14px; color:var(--text-primary);">Chọn phòng chiếu:</label>
-                    <select id="roomSelect" class="form-control" style="width:260px; font-weight:600;"
-                            data-context="${pageContext.request.contextPath}"
-                            onchange="changeRoomFilter(this)">
-                        <%-- Lặp qua dữ liệu để dựng mỗi mục tương ứng. --%>
-                        <c:forEach items="${listPhong}" var="p">
-                            <option value="${p.maPhong}" ${p.maPhong == selectedPhong.maPhong ? 'selected' : ''}>
-                                <%-- Xuất nội dung dưới dạng văn bản HTML đã được thoát ký tự. --%>
-                                <c:out value="${p.tenPhong}"/> (${p.loaiPhong} - ${p.sucChua} chỗ)
-                            </option>
-                        </c:forEach>
-                    </select>
+                <div class="seat-toolbar">
+                    <span id="roomPickerLabel">Chọn phòng chiếu</span>
+                    <details id="roomPicker" class="room-picker">
+                        <summary class="form-control" aria-labelledby="roomPickerLabel selectedRoomName">
+                            <span id="selectedRoomName"><c:out value="${selectedPhong.tenPhong}"/> · ${selectedPhong.sucChua} chỗ</span>
+                        </summary>
+                        <div class="room-picker-menu">
+                            <input class="form-control" id="roomSearch" type="search"
+                                   aria-label="Tìm theo tên hoặc mã phòng" placeholder="Tìm tên hoặc mã phòng" autocomplete="off">
+                            <div class="room-options">
+                                <c:forEach items="${listPhong}" var="p">
+                                    <c:url var="roomUrl" value="/ghe"><c:param name="maPhong" value="${p.maPhong}"/></c:url>
+                                    <a class="room-option" href="${roomUrl}" data-room-code="${p.maPhong}"
+                                       aria-current="${p.maPhong == selectedPhong.maPhong ? 'true' : 'false'}">
+                                        <c:out value="${p.tenPhong}"/>
+                                        <small><c:out value="${tenLoaiPhongTheoMa[p.maLoaiPhongHienThi]}" default="${p.maLoaiPhongHienThi}"/> · ${p.sucChua} chỗ</small>
+                                    </a>
+                                </c:forEach>
+                            </div>
+                            <p id="roomSearchEmpty" class="room-search-empty" role="status" hidden>Không tìm thấy phòng phù hợp.</p>
+                        </div>
+                    </details>
                 </div>
 
-                <!-- Các nút hành động: Quản lý loại ghế và Thêm ghế lẻ (chặn khi phòng đã đủ sức chứa) -->
-                <div style="display:flex; align-items:center; gap:10px;">
-                    <button type="button" class="btn btn-outline btn-sm" onclick="openLoaiGheModal()">Quản lý loại ghế</button>
-                    <%-- Chọn một nhánh giao diện dựa trên dữ liệu. --%>
-                    <c:choose>
-                        <%-- Chỉ hiển thị khi có phòng hoặc sơ đồ đã chọn. --%>
-                        <c:when test="${totalChoNgoi >= selectedPhong.sucChua}">
-                            <button type="button" class="btn btn-sm"
-                                    style="background:#f1f5f9; color:#94a3b8; border:1px solid #cbd5e1; cursor:not-allowed;"
-                                    title="Phòng chiếu đã đủ sức chứa (${totalChoNgoi}/${selectedPhong.sucChua} chỗ)"
-                                    onclick="alert('Phòng chiếu này đã đạt giới hạn sức chứa tối đa (${totalChoNgoi}/${selectedPhong.sucChua} chỗ)! Không thể thêm ghế mới.')">
-                                + Đã đủ sức chứa (${totalChoNgoi}/${selectedPhong.sucChua})
-                            </button>
-                        </c:when>
-                        <%-- Hiển thị nhánh mặc định khi các điều kiện trên không khớp. --%>
-                        <c:otherwise>
-                            <%-- Mở biểu mẫu thêm bản ghi mới. --%>
-                            <button type="button" class="btn btn-pink btn-sm" onclick="openAddSeatModal()">+ Thêm ghế lẻ</button>
-                        </c:otherwise>
-                    </c:choose>
+                <!-- Khóa hai nút thêm khi phòng hết chỗ. -->
+                <div class="seat-toolbar">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openModal('loaiGheModal')">Quản lý loại ghế</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openModal('addSeatModal')"
+                            ${totalChoNgoi >= selectedPhong.sucChua ? 'disabled' : ''}>+ Thêm ghế lẻ</button>
+                    <button type="button" class="btn btn-pink btn-sm" onclick="openModal('bulkSeatModal')"
+                            ${totalChoNgoi >= selectedPhong.sucChua ? 'disabled' : ''}>+ Thêm nhiều ghế</button>
                 </div>
             </div>
 
@@ -166,7 +189,7 @@
                         <div style="text-align:center; padding:50px 20px; color:var(--text-secondary);">
                             <p style="font-size:16px; margin-bottom:12px;">Phòng chiếu này chưa có ghế nào được thiết lập!</p>
                             <%-- Mở biểu mẫu thêm bản ghi mới. --%>
-                            <button type="button" class="btn btn-pink" onclick="openAddSeatModal()">+ Bấm vào đây để thêm ghế vào phòng</button>
+                            <button type="button" class="btn btn-pink" onclick="openModal('addSeatModal')" ${totalChoNgoi >= selectedPhong.sucChua ? 'disabled' : ''}>+ Bấm vào đây để thêm ghế vào phòng</button>
                         </div>
                     </c:when>
                     <%-- Hiển thị nhánh mặc định khi các điều kiện trên không khớp. --%>
@@ -246,10 +269,12 @@
                 </div>
             </div>
 
+            </c:if>
         </main>
     </div>
 </div>
 
+<c:if test="${not empty selectedPhong}">
 <!-- ==================== POPUP 1: CHI TIẾT & CHỈNH SỬA GHẾ ==================== -->
 <div class="modal-backdrop" id="seatDetailModal">
     <div class="modal-box">
@@ -257,7 +282,7 @@
         <div class="modal-header">
             <h3>Chi tiết & Sửa Ghế [<span id="editTenGheTitle" style="color:var(--pink);"></span>]</h3>
             <%-- Mở thông tin chi tiết của bản ghi. --%>
-            <button type="button" class="modal-close" onclick="closeModalDialog('seatDetailModal')">×</button>
+            <button type="button" class="modal-close" onclick="closeModal('seatDetailModal')">×</button>
         </div>
         <%-- Gửi dữ liệu để cập nhật bản ghi đã chọn. --%>
         <form action="${pageContext.request.contextPath}/ghe/update" method="post">
@@ -271,9 +296,9 @@
 
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                     <div>
-                        <label class="form-label" style="font-weight:600; font-size:13px;">Hàng ghế (*):</label>
+                        <label for="editHangGhe" class="form-label" style="font-weight:600; font-size:13px;">Hàng ghế (*):</label>
                         <%-- Tạo ô nhập hàng ghế trong biểu mẫu. --%>
-                        <input type="text" name="hangGhe" id="editHangGhe" class="form-control" maxlength="2" required style="text-transform:uppercase;">
+                        <input type="text" name="hangGhe" id="editHangGhe" class="form-control" maxlength="1" pattern="[A-Z]" title="Một chữ cái từ A đến Z" required>
                     </div>
                     <div>
                         <label class="form-label" style="font-weight:600; font-size:13px;">Số ghế (*):</label>
@@ -309,7 +334,7 @@
             <%-- Nhóm các nút xác nhận, lưu hoặc hủy. --%>
             <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
                 <%-- Mở thông tin chi tiết của bản ghi. --%>
-                <button type="button" class="btn btn-ghost" onclick="closeModalDialog('seatDetailModal')">Đóng</button>
+                <button type="button" class="btn btn-ghost" onclick="closeModal('seatDetailModal')">Đóng</button>
                 <%-- Gửi dữ liệu từ biểu mẫu này. --%>
                 <button type="submit" class="btn btn-pink">Lưu thay đổi</button>
             </div>
@@ -324,7 +349,7 @@
         <div class="modal-header">
             <h3>Thêm Ghế Mới [<c:out value="${selectedPhong.tenPhong}"/>]</h3>
             <%-- Đóng hộp thoại hoặc hủy thao tác đang làm. --%>
-            <button type="button" class="modal-close" onclick="closeModalDialog('addSeatModal')">×</button>
+            <button type="button" class="modal-close" onclick="closeModal('addSeatModal')">×</button>
         </div>
         <%-- Gửi dữ liệu để thêm một bản ghi mới. --%>
         <form action="${pageContext.request.contextPath}/ghe/add" method="post">
@@ -334,9 +359,9 @@
 
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                     <div>
-                        <label class="form-label" style="font-weight:600; font-size:13px;">Hàng ghế (*):</label>
+                        <label for="addHangGhe" class="form-label" style="font-weight:600; font-size:13px;">Hàng ghế (*):</label>
                         <%-- Tạo ô nhập hàng ghế trong biểu mẫu. --%>
-                        <input type="text" name="hangGhe" class="form-control" placeholder="A, B, C..." maxlength="2" required style="text-transform:uppercase;">
+                        <input type="text" name="hangGhe" id="addHangGhe" class="form-control" placeholder="A" maxlength="1" pattern="[A-Z]" title="Một chữ cái từ A đến Z" required>
                     </div>
                     <div>
                         <label class="form-label" style="font-weight:600; font-size:13px;">Số ghế (*):</label>
@@ -371,8 +396,48 @@
             <%-- Nhóm các nút xác nhận, lưu hoặc hủy. --%>
             <div class="modal-footer">
                 <%-- Đóng hộp thoại hoặc hủy thao tác đang làm. --%>
-                <button type="button" class="btn btn-ghost" onclick="closeModalDialog('addSeatModal')">Hủy</button>
+                <button type="button" class="btn btn-ghost" onclick="closeModal('addSeatModal')">Hủy</button>
                 <%-- Mở biểu mẫu thêm bản ghi mới. --%>
+                <button type="submit" class="btn btn-pink">Thêm ghế</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Thêm một nhóm ghế cùng hàng và cùng loại. -->
+<div class="modal-backdrop" id="bulkSeatModal" role="dialog" aria-modal="true" aria-labelledby="bulkSeatTitle">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 id="bulkSeatTitle">Thêm nhiều ghế</h3>
+            <button type="button" class="modal-close" aria-label="Đóng" onclick="closeModal('bulkSeatModal')">×</button>
+        </div>
+        <form action="${pageContext.request.contextPath}/ghe/add-bulk" method="post">
+            <input type="hidden" name="maPhong" value="${selectedPhong.maPhong}">
+            <div class="modal-body">
+                <p class="seat-form-hint">Các ghế được đánh số tiếp theo ghế cuối hàng và đặt ở trạng thái Hoạt động.</p>
+                <div class="bulk-seat-fields">
+                    <div class="form-group">
+                        <label class="form-label" for="bulkHangGhe">Hàng ghế *</label>
+                        <input type="text" id="bulkHangGhe" name="hangGhe" class="form-control" placeholder="A"
+                               maxlength="1" pattern="[A-Z]" title="Một chữ cái từ A đến Z" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="bulkSoLuong">Số lượng ghế *</label>
+                        <input type="number" id="bulkSoLuong" name="soLuong" class="form-control" min="1" max="50" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="bulkMaLoaiGhe">Loại ghế *</label>
+                    <select id="bulkMaLoaiGhe" name="maLoaiGhe" class="form-control" required>
+                        <option value="">Chọn loại ghế</option>
+                        <c:forEach items="${listLoaiGhe}" var="lg">
+                            <option value="${lg.maLoaiGhe}"><c:out value="${lg.tenLoaiGhe}"/></option>
+                        </c:forEach>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('bulkSeatModal')">Hủy</button>
                 <button type="submit" class="btn btn-pink">Thêm ghế</button>
             </div>
         </form>
@@ -386,7 +451,7 @@
         <div class="modal-header">
             <h3>Quản lý loại ghế & phụ thu rạp</h3>
             <%-- Đóng hộp thoại hoặc hủy thao tác đang làm. --%>
-            <button type="button" class="modal-close" onclick="closeModalDialog('loaiGheModal')">×</button>
+            <button type="button" class="modal-close" onclick="closeModal('loaiGheModal')">×</button>
         </div>
 
         <!-- Thông báo kết quả thao tác loại ghế -->
@@ -521,194 +586,17 @@
         <%-- Nhóm các nút xác nhận, lưu hoặc hủy. --%>
         <div class="modal-footer" style="margin-top: 16px;">
             <%-- Đóng hộp thoại hoặc hủy thao tác đang làm. --%>
-            <button type="button" class="btn btn-pink" onclick="closeModalDialog('loaiGheModal')">Đóng</button>
+            <button type="button" class="btn btn-pink" onclick="closeModal('loaiGheModal')">Đóng</button>
         </div>
     </div>
 </div>
 
+</c:if>
+
 <!-- Nhúng file JavaScript tương tác dùng chung của hệ thống -->
 <script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=8"></script>
 <!-- Nhúng file JavaScript xử lý riêng cho sơ đồ ghế và loại ghế -->
-<script src="${pageContext.request.contextPath}/assets/js/ghe.js?v=20261123_2"></script>
+<script src="${pageContext.request.contextPath}/assets/js/ghe.js?v=20261207"></script>
 
-<%-- Khai báo các thao tác trên biểu mẫu và hộp thoại. --%>
-<script>
-    // Hàm mở popup chi tiết & sửa ghế từ phần tử DOM (hạn chế lỗi tham số chuỗi)
-    function openSeatDetailModalFromEl(el) {
-        <%-- Kiểm tra điều kiện về phần tử giao diện. --%>
-        if (!el) return;
-        <%-- Lấy mã ghế từ dữ liệu của nút được bấm. --%>
-        const maGhe = el.getAttribute('data-maghe') || '';
-        <%-- Lấy tên ghế từ dữ liệu của nút được bấm. --%>
-        const tenGhe = el.getAttribute('data-tenghe') || '';
-        <%-- Lấy mã loại từ dữ liệu của nút được bấm. --%>
-        const maLoai = el.getAttribute('data-maloai') || '';
-        <%-- Lấy hạng từ dữ liệu của nút được bấm. --%>
-        const hang = el.getAttribute('data-hang') || '';
-        <%-- Lấy số ghế từ dữ liệu của nút được bấm. --%>
-        const so = el.getAttribute('data-so') || '';
-        <%-- Lấy trạng thái từ dữ liệu của nút được bấm. --%>
-        const trangThai = el.getAttribute('data-trangthai') || 'Hoạt động';
-        <%-- Gọi hàm để đổi trạng thái của hộp thoại. --%>
-        openSeatDetailModal(maGhe, tenGhe, maLoai, hang, so, trangThai);
-    }
-
-    // Mở popup chi tiết và sửa ghế với kiểm tra an toàn từng phần tử
-    function openSeatDetailModal(maGhe, tenGhe, maLoai, hang, so, trangThai) {
-        try {
-            <%-- Tạo hàm điền giá trị vào phần tử nếu phần tử tồn tại. --%>
-            const setVal = function(id, val) {
-                <%-- Tìm phần tử hiển thị phần tử giao diện. --%>
-                const el = document.getElementById(id);
-                <%-- Kiểm tra dữ liệu có tồn tại trước khi tiếp tục. --%>
-                if (el) el.value = (val !== undefined && val !== null) ? val : '';
-            };
-            <%-- Tạo hàm điền giá trị vào phần tử nếu phần tử tồn tại. --%>
-            const setText = function(id, txt) {
-                <%-- Tìm phần tử hiển thị phần tử giao diện. --%>
-                const el = document.getElementById(id);
-                <%-- Kiểm tra dữ liệu có tồn tại trước khi tiếp tục. --%>
-                if (el) el.innerText = (txt !== undefined && txt !== null) ? txt : '';
-            };
-
-            setVal('editMaGhe', maGhe);
-            setText('editTenGheTitle', tenGhe);
-            setVal('editHangGhe', hang);
-            setVal('editSoGhe', so);
-            setVal('editMaLoaiGhe', maLoai);
-            setVal('editTrangThai', trangThai);
-            setVal('deleteMaGhe', maGhe);
-
-            <%-- Gọi hàm để đổi trạng thái của hộp thoại. --%>
-            openModalDialog('seatDetailModal');
-        } catch (err) {
-            console.error('Lỗi khi mở modal chi tiết ghế:', err);
-        }
-    }
-
-    // Mở modal dialog bảo đảm luôn hiển thị
-    function openModalDialog(modalId) {
-        <%-- Tìm phần tử hiển thị hộp thoại. --%>
-        const modal = document.getElementById(modalId);
-        <%-- Kiểm tra điều kiện về hộp thoại. --%>
-        if (modal) {
-            <%-- Ẩn hoặc hiện phần tử theo trạng thái hiện tại. --%>
-            modal.style.display = 'flex';
-            <%-- Hiển thị hộp thoại bằng lớp trạng thái mở. --%>
-            modal.classList.add('open');
-        }
-    }
-
-    // Đóng modal dialog bảo đảm luôn ẩn
-    function closeModalDialog(modalId) {
-        <%-- Tìm phần tử hiển thị hộp thoại. --%>
-        const modal = document.getElementById(modalId);
-        <%-- Kiểm tra điều kiện về hộp thoại. --%>
-        if (modal) {
-            <%-- Ẩn hoặc hiện phần tử theo trạng thái hiện tại. --%>
-            modal.style.display = 'none';
-            <%-- Ẩn hộp thoại bằng cách bỏ lớp trạng thái mở. --%>
-            modal.classList.remove('open');
-        }
-    }
-
-    // Đồng bộ hàm closeModal của cinema-mock.js
-    window.closeModal = function(id) {
-        <%-- Gọi hàm để đổi trạng thái của hộp thoại. --%>
-        closeModalDialog(id);
-    };
-
-    // Mở modal thêm ghế mới
-    function openAddSeatModal() {
-        <%-- Gọi hàm để đổi trạng thái của hộp thoại. --%>
-        openModalDialog('addSeatModal');
-    }
-
-    // Mở modal quản lý loại ghế
-    function openLoaiGheModal() {
-        <%-- Gọi hàm để đổi trạng thái của hộp thoại. --%>
-        openModalDialog('loaiGheModal');
-    }
-
-    // Chuyển phòng chiếu
-    function changeRoomFilter(selectEl) {
-        <%-- Lưu mã phòng để dùng trong thao tác hiện tại. --%>
-        const maPhong = selectEl.value;
-        <%-- Kiểm tra điều kiện về mã phòng. --%>
-        if (maPhong) {
-            <%-- Chuyển trang và giữ tham số phòng đã chọn. --%>
-            window.location.href = selectEl.getAttribute('data-context') + '/ghe?maPhong=' + encodeURIComponent(maPhong);
-        }
-    }
-
-    // Đổ dữ liệu sửa loại ghế
-    function startEditLoaiGhe(btn) {
-        <%-- Lấy mã từ dữ liệu của nút được bấm. --%>
-        const ma = btn.getAttribute('data-ma');
-        <%-- Lấy tên từ dữ liệu của nút được bấm. --%>
-        const ten = btn.getAttribute('data-ten');
-        <%-- Lấy phụ thu từ dữ liệu của nút được bấm. --%>
-        const phuthu = btn.getAttribute('data-phuthu');
-
-        <%-- Điền mã loại ghế trong hộp thoại. --%>
-        document.getElementById('lgMaLoaiGhe').value = ma;
-        <%-- Điền tên loại ghế trong hộp thoại. --%>
-        document.getElementById('lgTenLoaiGhe').value = ten;
-        <%-- Điền phụ thu loại ghế trong hộp thoại. --%>
-        document.getElementById('lgPhuThu').value = phuthu;
-
-        <%-- Điền nội dung cho phần tử giao diện. --%>
-        document.getElementById('lgFormTitle').innerText = '✎ Cập nhật loại ghế [#' + ma + ' - ' + ten + ']';
-        document.getElementById('lgBtnSubmit').innerText = 'Cập nhật';
-        <%-- Ẩn hoặc hiện phần tử theo trạng thái hiện tại. --%>
-        document.getElementById('lgBtnCancel').style.display = 'inline-block';
-
-        <%-- Tìm phần tử hiển thị biểu mẫu. --%>
-        const form = document.getElementById('loaiGheForm');
-        <%-- Lấy đường dẫn gốc ứng dụng từ dữ liệu của nút được bấm. --%>
-        const ctx = form.getAttribute('data-context');
-        <%-- Đổi đường dẫn nhận dữ liệu khi biểu mẫu được gửi. --%>
-        form.action = ctx + '/ghe/loai-ghe-update';
-    }
-
-    // Hủy sửa loại ghế
-    function cancelEditLoaiGhe() {
-        <%-- Xóa mã loại ghế trong hộp thoại. --%>
-        document.getElementById('lgMaLoaiGhe').value = '';
-        <%-- Xóa tên loại ghế trong hộp thoại. --%>
-        document.getElementById('lgTenLoaiGhe').value = '';
-        <%-- Điền phụ thu loại ghế trong hộp thoại. --%>
-        document.getElementById('lgPhuThu').value = '0';
-
-        <%-- Điền nội dung cho phần tử giao diện. --%>
-        document.getElementById('lgFormTitle').innerText = '+ Thêm loại ghế mới';
-        document.getElementById('lgBtnSubmit').innerText = 'Thêm';
-        <%-- Ẩn hoặc hiện phần tử theo trạng thái hiện tại. --%>
-        document.getElementById('lgBtnCancel').style.display = 'none';
-
-        <%-- Tìm phần tử hiển thị biểu mẫu. --%>
-        const form = document.getElementById('loaiGheForm');
-        <%-- Lấy đường dẫn gốc ứng dụng từ dữ liệu của nút được bấm. --%>
-        const ctx = form.getAttribute('data-context');
-        <%-- Đổi đường dẫn nhận dữ liệu khi biểu mẫu được gửi. --%>
-        form.action = ctx + '/ghe/loai-ghe-add';
-    }
-
-    // Đóng khi click ra ngoài backdrop (dùng capture để chạy trước các script khác)
-    document.addEventListener('click', function(e) {
-        if (e.target && e.target.classList && e.target.classList.contains('modal-backdrop')) {
-            closeModalDialog(e.target.id);
-        }
-    }, true);
-
-    // Đóng khi ấn Esc
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' || e.keyCode === 27) {
-            document.querySelectorAll('.modal-backdrop').forEach(function(m) {
-                closeModalDialog(m.id);
-            });
-        }
-    }, true);
-</script>
 </body>
 </html>

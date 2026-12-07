@@ -2,9 +2,11 @@
 package repository;
 
 import entity.Ghe;
+import entity.LoaiGhe;
+import entity.PhongChieu;
+import jakarta.persistence.LockModeType;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
-import org.hibernate.query.Query;
 import util.HibernateConfig;
 
 import java.util.Collections;
@@ -37,14 +39,7 @@ public class GheRepository {
         if (id == null) return Collections.emptyList();
         // Mở phiên Hibernate và đóng tự động sau khi xử lý.
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            // Khai báo truy vấn lấy dữ liệu từ cơ sở dữ liệu.
-            String hql = "SELECT g FROM Ghe g JOIN FETCH g.loaiGhe JOIN FETCH g.phongChieu " +
-                         "WHERE g.phongChieu.maPhong = :maPhong " +
-                         "ORDER BY g.hangGhe ASC, g.soGhe ASC";
-            // Tạo truy vấn để đọc hoặc ghi dữ liệu.
-            return session.createQuery(hql, Ghe.class)
-                    .setParameter("maPhong", id)
-                    .getResultList();
+            return getAllByPhong(session, id);
         // Bắt lỗi để trả kết quả phù hợp hoặc hoàn tác thao tác ghi.
         } catch (Exception e) {
             // Ghi chi tiết lỗi để hỗ trợ chẩn đoán.
@@ -52,6 +47,14 @@ public class GheRepository {
             // Trả danh sách rỗng khi không có dữ liệu phù hợp.
             return Collections.emptyList();
         }
+    }
+
+    // Tái sử dụng truy vấn khi đọc sơ đồ và khi thay đổi ghế trong giao dịch.
+    private List<Ghe> getAllByPhong(Session session, int maPhong) {
+        return session.createQuery("SELECT g FROM Ghe g JOIN FETCH g.loaiGhe JOIN FETCH g.phongChieu "
+                        + "WHERE g.phongChieu.maPhong = :maPhong ORDER BY g.hangGhe, g.soGhe", Ghe.class)
+                .setParameter("maPhong", maPhong)
+                .getResultList();
     }
 
     // Overload nhận String maPhong, ủy quyền sang getAllByPhong(Object).
@@ -78,50 +81,6 @@ public class GheRepository {
             // Trả null để báo không có kết quả hợp lệ.
             return null;
         }
-    }
-
-    // Kiểm tra vị trí (hàng + số) đã tồn tại trong phòng chưa; excludeMaGhe để bỏ qua ghế đang sửa.
-    public boolean existsSeat(Object maPhong, String hangGhe, Integer soGhe, Integer excludeMaGhe) {
-        // Tính hoặc chuyển đổi mã bản ghi từ dữ liệu đầu vào.
-        Integer id = parseId(maPhong);
-        // Kiểm tra dữ liệu có tồn tại trước khi tiếp tục.
-        if (id == null || hangGhe == null || soGhe == null) return false;
-        // Mở phiên Hibernate và đóng tự động sau khi xử lý.
-        try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            // Khai báo truy vấn đếm các bản ghi khớp điều kiện.
-            String hql = "SELECT COUNT(g.maGhe) FROM Ghe g " +
-                         "WHERE g.phongChieu.maPhong = :maPhong " +
-                         "AND UPPER(g.hangGhe) = UPPER(:hang) " +
-                         "AND g.soGhe = :so";
-            // Kiểm tra dữ liệu có tồn tại trước khi tiếp tục.
-            if (excludeMaGhe != null) hql += " AND g.maGhe <> :exId";
-
-            // Tạo truy vấn để đọc hoặc ghi dữ liệu.
-            Query<Long> query = session.createQuery(hql, Long.class);
-            // Gắn mã bản ghi vào tham số truy vấn.
-            query.setParameter("maPhong", id);
-            // Gắn hạng vào tham số truy vấn.
-            query.setParameter("hang", hangGhe.trim().toUpperCase());
-            // Gắn số ghế vào tham số truy vấn.
-            query.setParameter("so", soGhe);
-            // Kiểm tra dữ liệu có tồn tại trước khi tiếp tục.
-            if (excludeMaGhe != null) query.setParameter("exId", excludeMaGhe);
-
-            // Lấy kết quả từ truy vấn vừa thực hiện.
-            Long count = query.uniqueResult();
-            return count != null && count > 0;
-        // Bắt lỗi để trả kết quả phù hợp hoặc hoàn tác thao tác ghi.
-        } catch (Exception e) {
-            // Ghi chi tiết lỗi để hỗ trợ chẩn đoán.
-            e.printStackTrace();
-            // Báo thao tác không thành công.
-            return false;
-        }
-    }
-
-    // Overload nhận String maPhong, ủy quyền sang existsSeat(Object,...).
-    public boolean existsSeat(String maPhong, String hangGhe, Integer soGhe, Integer excludeMaGhe) {
-        return existsSeat((Object) maPhong, hangGhe, soGhe, excludeMaGhe);
     }
 
     // Đếm tổng số chỗ ngồi thực tế hiện có trong phòng (ghế đôi tính là 2 chỗ)
@@ -158,54 +117,81 @@ public class GheRepository {
         }
     }
 
-    // Lưu một ghế mới vào CSDL trong transaction, rollback nếu có lỗi.
-    public boolean add(Ghe ghe) {
-        // Lưu giao dịch để dùng ở các bước sau.
-        Transaction tx = null;
-        // Mở phiên Hibernate và đóng tự động sau khi xử lý.
+    public enum SaveResult {
+        ADD_OK, BULK_OK, UPDATE_OK, DUPLICATE_SEAT, FULL_CAPACITY, EXCEED_CAPACITY, ROW_FULL, NOT_FOUND, ERROR
+    }
+
+    // Lưu ghế lẻ, ghế sửa hoặc cả nhóm ghế trong cùng một giao dịch.
+    public SaveResult saveSeats(int maPhong, int maLoaiGhe, String hangGhe, Integer soGhe,
+                                int soLuong, Integer maGheSua, String trangThai) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            // Bắt đầu giao dịch ghi dữ liệu.
-            tx = session.beginTransaction();
-            // Đánh dấu bản ghi mới để thêm vào cơ sở dữ liệu.
-            session.persist(ghe);
-            // Xác nhận thay đổi của giao dịch.
-            tx.commit();
-            // Báo xử lý thành công.
-            return true;
-        // Bắt lỗi để trả kết quả phù hợp hoặc hoàn tác thao tác ghi.
-        } catch (Exception e) {
-            // Chỉ hoàn tác khi giao dịch vẫn đang mở.
-            if (tx != null && tx.isActive()) tx.rollback();
-            // Ghi chi tiết lỗi để hỗ trợ chẩn đoán.
-            e.printStackTrace();
-            // Báo thao tác không thành công.
-            return false;
+            Transaction tx = session.beginTransaction();
+            try {
+                SaveResult result = saveSeats(session, maPhong, maLoaiGhe, hangGhe, soGhe, soLuong, maGheSua, trangThai);
+                tx.commit();
+                return result;
+            } catch (RuntimeException e) {
+                if (tx.isActive()) tx.rollback();
+                e.printStackTrace();
+                return SaveResult.ERROR;
+            }
         }
     }
 
-    // Cập nhật thông tin ghế (loại ghế, trạng thái) vào CSDL, rollback nếu có lỗi.
-    public boolean update(Ghe ghe) {
-        // Lưu giao dịch để dùng ở các bước sau.
-        Transaction tx = null;
-        // Mở phiên Hibernate và đóng tự động sau khi xử lý.
-        try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            // Bắt đầu giao dịch ghi dữ liệu.
-            tx = session.beginTransaction();
-            // Đưa thay đổi của đối tượng vào phiên Hibernate.
-            session.merge(ghe);
-            // Xác nhận thay đổi của giao dịch.
-            tx.commit();
-            // Báo xử lý thành công.
-            return true;
-        // Bắt lỗi để trả kết quả phù hợp hoặc hoàn tác thao tác ghi.
-        } catch (Exception e) {
-            // Chỉ hoàn tác khi giao dịch vẫn đang mở.
-            if (tx != null && tx.isActive()) tx.rollback();
-            // Ghi chi tiết lỗi để hỗ trợ chẩn đoán.
-            e.printStackTrace();
-            // Báo thao tác không thành công.
-            return false;
+    // Khóa phòng trước khi kiểm tra vị trí và sức chứa để hai lượt lưu cùng phòng chạy lần lượt.
+    private SaveResult saveSeats(Session session, int maPhong, int maLoaiGhe, String hangGhe,
+                                 Integer soGhe, int soLuong, Integer maGheSua, String trangThai) {
+        PhongChieu phong = session.find(PhongChieu.class, maPhong, LockModeType.PESSIMISTIC_WRITE);
+        LoaiGhe loai = session.get(LoaiGhe.class, maLoaiGhe);
+        if (phong == null || loai == null) return SaveResult.NOT_FOUND;
+
+        List<Ghe> danhSach = getAllByPhong(session, maPhong);
+        Ghe gheSua = null;
+        int soCuoiHang = 0;
+        int tongCho = 0;
+        for (Ghe ghe : danhSach) {
+            tongCho += ghe.isGheDoi() ? 2 : 1;
+            if (ghe.getMaGhe().equals(maGheSua)) {
+                gheSua = ghe;
+            } else if (hangGhe.equalsIgnoreCase(ghe.getHangGhe())) {
+                soCuoiHang = Math.max(soCuoiHang, ghe.getSoGhe());
+                if (ghe.getSoGhe().equals(soGhe)) return SaveResult.DUPLICATE_SEAT;
+            }
         }
+        if (maGheSua != null && gheSua == null) return SaveResult.NOT_FOUND;
+
+        // Ghế đôi chiếm hai chỗ theo đúng quy tắc của sơ đồ ghế hiện tại.
+        Ghe gheMoi = new Ghe();
+        gheMoi.setLoaiGhe(loai);
+        int choMoi = gheMoi.isGheDoi() ? 2 : 1;
+        int choCu = gheSua == null ? 0 : (gheSua.isGheDoi() ? 2 : 1);
+        int sucChua = phong.getSucChua() == null ? 0 : phong.getSucChua();
+        int choThem = soLuong * choMoi - choCu;
+        if (choThem > 0 && tongCho + choThem > sucChua) {
+            return gheSua == null ? SaveResult.FULL_CAPACITY : SaveResult.EXCEED_CAPACITY;
+        }
+
+        if (gheSua != null) {
+            gheSua.setLoaiGhe(loai);
+            gheSua.setHangGhe(hangGhe);
+            gheSua.setSoGhe(soGhe);
+            gheSua.setTrangThai(trangThai);
+            return SaveResult.UPDATE_OK;
+        }
+
+        // Với thêm nhiều ghế, đánh số nối tiếp sau ghế cuối cùng trong hàng.
+        if (soGhe == null && soCuoiHang > 50 - soLuong) return SaveResult.ROW_FULL;
+        int soBatDau = soGhe == null ? soCuoiHang + 1 : soGhe;
+        for (int offset = 0; offset < soLuong; offset++) {
+            Ghe ghe = new Ghe();
+            ghe.setPhongChieu(phong);
+            ghe.setLoaiGhe(loai);
+            ghe.setHangGhe(hangGhe);
+            ghe.setSoGhe(soBatDau + offset);
+            ghe.setTrangThai(trangThai);
+            session.persist(ghe);
+        }
+        return soGhe == null ? SaveResult.BULK_OK : SaveResult.ADD_OK;
     }
 
     // Xóa ghế theo mã khỏi CSDL, rollback nếu có lỗi.

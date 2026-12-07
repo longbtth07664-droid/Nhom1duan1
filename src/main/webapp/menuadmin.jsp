@@ -1,4 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="cinema" tagdir="/WEB-INF/tags" %>
 <%
     // [Ghi chú - Nhóm 1]: Nếu truy cập menuadmin.jsp trực tiếp qua URL, tự động chuyển về Tổng quan (/thong-ke)
     if (request.getAttribute("jakarta.servlet.include.request_uri") == null) {
@@ -8,12 +9,7 @@
 %>
 <!-- MENU ĐIỀU HƯỚNG BÊN TRÁI DÀNH CHO QUẢN LÝ (FRAGMENT INCLUDE) -->
 <aside class="sidebar" id="sidebar">
-    <div class="sidebar-brand">
-        <div class="brand-text">
-            <h1>Rạp Chiếu Phim CINEMAX</h1>
-            <span>Quản lý</span>
-        </div>
-    </div>
+    <cinema:logo size="44" roleLabel="Quản lý"/>
 
     <nav class="sidebar-menu">
         <div class="menu-group-label">Menu chức năng</div>

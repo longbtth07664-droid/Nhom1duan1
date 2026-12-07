@@ -1,4 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="cinema" tagdir="/WEB-INF/tags" %>
 <%@ page import="org.hibernate.Session" %>
 <%@ page import="org.hibernate.Transaction" %>
 <%@ page import="org.hibernate.query.Query" %>
@@ -409,6 +410,8 @@
             position: relative;
         }
 
+        .login-logo { text-align: center; margin-bottom: 10px; }
+        .login-logo a { display: inline-block; border-radius: 50%; line-height: 0; }
         .brand-title {
             font-size: 38px;
             font-weight: 900;
@@ -728,6 +731,7 @@
 <body>
 
 <div class="login-card">
+    <div class="login-logo"><cinema:logo size="86"/></div>
     <h1 class="brand-title">CINEMAX</h1>
 
     <% if (errorMsg != null && !errorMsg.isEmpty()) { %>

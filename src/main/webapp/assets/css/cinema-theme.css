@@ -140,6 +140,28 @@ button {
     border-bottom: 1px solid var(--border-subtle);
 }
 
+/* Cả phần nhận diện trong menu là liên kết về trang chủ. */
+.sidebar-brand.cinema-logo-link {
+    flex-shrink: 0;
+}
+
+.sidebar-brand.cinema-logo-link img {
+    flex-shrink: 0;
+}
+
+.sidebar-brand.cinema-logo-link:hover {
+    background: var(--bg-main);
+}
+
+.sidebar-brand.cinema-logo-link:focus-visible {
+    outline: 2px solid var(--pink);
+    outline-offset: -2px;
+}
+
+.sidebar-brand.cinema-logo-link .brand-text h1 {
+    font-size: 14px;
+}
+
 .brand-mark {
     width: 10px;
     height: 28px;

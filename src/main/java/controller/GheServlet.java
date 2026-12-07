@@ -3,6 +3,7 @@ package controller;
 
 import entity.Ghe;
 import entity.LoaiGhe;
+import entity.LoaiPhong;
 import entity.PhongChieu;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -11,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import repository.GheRepository;
 import repository.LoaiGheRepository;
+import repository.LoaiPhongRepository;
 import repository.PhongChieuRepository;
 
 import java.io.IOException;
@@ -18,6 +20,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 // Đăng ký các đường dẫn dẫn đến servlet ghế.
@@ -25,6 +28,7 @@ import java.util.Map;
         "/ghe",
         "/ghe/view",
         "/ghe/add",
+        "/ghe/add-bulk",
         "/ghe/update",
         "/ghe/loai-ghe-add",
         "/ghe/loai-ghe-update",
@@ -36,6 +40,7 @@ public class GheServlet extends HttpServlet {
     private final GheRepository gheRepo = new GheRepository();
     private final PhongChieuRepository phongChieuRepo = new PhongChieuRepository();
     private final LoaiGheRepository loaiGheRepo = new LoaiGheRepository();
+    private final LoaiPhongRepository loaiPhongRepo = new LoaiPhongRepository();
 
     // Hiển thị sơ đồ ghế của phòng chiếu được chọn, kèm thống kê theo loại ghế.
     @Override
@@ -110,6 +115,14 @@ public class GheServlet extends HttpServlet {
 
         // Truyền giá trị listPhong cho JSP.
         req.setAttribute("listPhong", listPhong);
+        // Hiện tên loại phòng theo mã chuẩn kèm tên phòng trong danh sách chọn.
+        Map<String, String> tenLoaiPhongTheoMa = new LinkedHashMap<>();
+        for (LoaiPhong loai : loaiPhongRepo.getAll()) {
+            tenLoaiPhongTheoMa.put(loai.getMaLoaiPhong(), loai.getTenLoaiPhong());
+        }
+        tenLoaiPhongTheoMa.putIfAbsent("2D", tenLoaiPhongTheoMa.get("STANDARD"));
+        tenLoaiPhongTheoMa.putIfAbsent("3D", tenLoaiPhongTheoMa.get("3D_ROOM"));
+        req.setAttribute("tenLoaiPhongTheoMa", tenLoaiPhongTheoMa);
         // Đưa phòng đang chọn vào dữ liệu hiển thị.
         req.setAttribute("selectedPhong", selectedPhong);
         // Đưa sơ đồ ghế theo hàng vào dữ liệu hiển thị.
@@ -152,10 +165,8 @@ public class GheServlet extends HttpServlet {
         // Lưu đường dẫn yêu cầu để dùng ở các bước sau.
         String path = req.getServletPath();
         // Điều hướng theo đường dẫn yêu cầu.
-        if (path.equals("/ghe/add")) {
-            handleAdd(req, resp);
-        } else if (path.equals("/ghe/update")) {
-            handleUpdate(req, resp);
+        if (path.equals("/ghe/add") || path.equals("/ghe/add-bulk") || path.equals("/ghe/update")) {
+            handleSaveSeat(req, resp, path);
         // Điều hướng theo đường dẫn yêu cầu.
         } else if (path.equals("/ghe/loai-ghe-add")) {
             handleAddLoaiGhe(req, resp);
@@ -169,189 +180,45 @@ public class GheServlet extends HttpServlet {
 
     // ==================== QUẢN LÝ GHẾ ====================
 
-    // Validate đầu vào, kiểm tra trùng vị trí và sức chứa, rồi thêm ghế mới vào phòng.
-    private void handleAdd(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        // Đọc mã phòng từ yêu cầu.
+    // Kiểm tra biểu mẫu và gửi thay đổi ghế hợp lệ vào một giao dịch.
+    private void handleSaveSeat(HttpServletRequest req, HttpServletResponse resp, String path) throws IOException {
         String maPhong = trimParam(req, "maPhong");
-        // Đọc hàng ghế từ yêu cầu.
-        String hangGhe = trimParam(req, "hangGhe").toUpperCase();
-        String soGheStr = trimParam(req, "soGhe");
-        String maLoaiStr = trimParam(req, "maLoaiGhe");
-        // Đọc trạng thái từ yêu cầu.
-        String trangThai = trimParam(req, "trangThai");
+        String hangGhe = req.getParameter("hangGhe");
+        boolean suaGhe = path.equals("/ghe/update");
+        boolean themNhieu = path.equals("/ghe/add-bulk");
+        String msg;
 
-        // Xử lý trường hợp dữ liệu thiếu hoặc danh sách rỗng.
-        if (maPhong.isEmpty() || hangGhe.isEmpty() || soGheStr.isEmpty() || maLoaiStr.isEmpty()) {
-            // Chuyển trình duyệt về trang phù hợp sau khi xử lý.
-            resp.sendRedirect(req.getContextPath() + "/ghe?maPhong=" + maPhong + "&msg=empty");
-            return;
-        }
-
-        try {
-            // Tính hoặc chuyển đổi số ghế từ dữ liệu đầu vào.
-            int soGhe = Integer.parseInt(soGheStr);
-            // Tính hoặc chuyển đổi mã loại từ dữ liệu đầu vào.
-            int maLoai = Integer.parseInt(maLoaiStr);
-            // Kiểm tra điều kiện về số ghế.
-            if (soGhe <= 0) {
-                // Chuyển trình duyệt về trang phù hợp sau khi xử lý.
-                resp.sendRedirect(req.getContextPath() + "/ghe?maPhong=" + maPhong + "&msg=invalid_seat");
-                return;
-            }
-
-            // Chặn trùng vị trí hàng + số ghế trong cùng phòng.
-            if (gheRepo.existsSeat(maPhong, hangGhe, soGhe, null)) {
-                // Chuyển trình duyệt về trang phù hợp sau khi xử lý.
-                resp.sendRedirect(req.getContextPath() + "/ghe?maPhong=" + maPhong + "&msg=duplicate_seat");
-                return;
-            }
-
-            // Tra cứu phòng chiếu từ cơ sở dữ liệu.
-            PhongChieu pc = phongChieuRepo.getById(maPhong);
-            // Tra cứu loại ghế từ cơ sở dữ liệu.
-            LoaiGhe lg = loaiGheRepo.getOne(maLoai);
-            // Kiểm tra dữ liệu có tồn tại trước khi tiếp tục.
-            if (pc == null || lg == null) {
-                // Chuyển trình duyệt về trang phù hợp sau khi xử lý.
-                resp.sendRedirect(req.getContextPath() + "/ghe?maPhong=" + maPhong + "&msg=error");
-                return;
-            }
-
-            // Tính tổng chỗ ngồi hiện tại (ghế đôi = 2 chỗ) rồi kiểm tra không vượt sức chứa.
-            List<Ghe> currentSeats = gheRepo.getAllByPhong(maPhong);
-            int currentCapacity = 0;
-            // Duyệt các mục để xây dựng kết quả.
-            for (Ghe s : currentSeats) {
-                currentCapacity += s.isGheDoi() ? 2 : 1;
-            }
-
-            boolean isDoi = (lg.getMaLoaiGhe() != null && lg.getMaLoaiGhe() == 3)
-                    || (lg.getTenLoaiGhe() != null && (lg.getTenLoaiGhe().toLowerCase().contains("đôi") || lg.getTenLoaiGhe().toLowerCase().contains("sweetbox")));
-            int newCho = isDoi ? 2 : 1;
-
-            int sucChuaToiDa = pc.getSucChua() != null ? pc.getSucChua() : 0;
-            // Đối chiếu sức chứa với số chỗ hiện có.
-            if (currentCapacity + newCho > sucChuaToiDa) {
-                // Chuyển trình duyệt về trang phù hợp sau khi xử lý.
-                resp.sendRedirect(req.getContextPath() + "/ghe?maPhong=" + maPhong + "&msg=full_capacity");
-                return;
-            }
-
-
-            // Khởi tạo ghế để xử lý dữ liệu.
-            Ghe ghe = new Ghe();
-            ghe.setPhongChieu(pc);
-            // Gán loại ghế cho bản ghi đang xử lý.
-            ghe.setLoaiGhe(lg);
-            // Gán hàng ghế cho bản ghi đang xử lý.
-            ghe.setHangGhe(hangGhe);
-            // Gán số ghế cho bản ghi đang xử lý.
-            ghe.setSoGhe(soGhe);
-            // Gán trạng thái cho bản ghi đang xử lý.
-            ghe.setTrangThai(trangThai.isEmpty() ? "Hoạt động" : trangThai);
-
-            // Bổ sung mục vào tập kết quả đang xây dựng.
-            boolean ok = gheRepo.add(ghe);
-            // Chuyển trình duyệt về trang phù hợp sau khi xử lý.
-            resp.sendRedirect(req.getContextPath() + "/ghe?maPhong=" + maPhong + "&msg=" + (ok ? "add_ok" : "error"));
-        // Bắt lỗi để trả kết quả phù hợp hoặc hoàn tác thao tác ghi.
-        } catch (Exception e) {
-            // Ghi chi tiết lỗi để hỗ trợ chẩn đoán.
-            e.printStackTrace();
-            // Chuyển trình duyệt về trang phù hợp sau khi xử lý.
-            resp.sendRedirect(req.getContextPath() + "/ghe?maPhong=" + maPhong + "&msg=error");
-        }
-    }
-
-    // Validate đầu vào, kiểm tra sức chứa khi đổi sang ghế đôi, rồi lưu thay đổi ghế.
-    private void handleUpdate(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        String maGheStr = trimParam(req, "maGhe");
-        // Đọc mã phòng từ yêu cầu.
-        String maPhong = trimParam(req, "maPhong");
-        // Đọc hàng ghế từ yêu cầu.
-        String hangGhe = trimParam(req, "hangGhe").toUpperCase();
-        String soGheStr = trimParam(req, "soGhe");
-        String maLoaiStr = trimParam(req, "maLoaiGhe");
-        // Đọc trạng thái từ yêu cầu.
-        String trangThai = trimParam(req, "trangThai");
-
-        try {
-            // Tính hoặc chuyển đổi mã ghế từ dữ liệu đầu vào.
-            int maGhe = Integer.parseInt(maGheStr);
-            // Tính hoặc chuyển đổi số ghế từ dữ liệu đầu vào.
-            int soGhe = Integer.parseInt(soGheStr);
-            // Tính hoặc chuyển đổi mã loại từ dữ liệu đầu vào.
-            int maLoai = Integer.parseInt(maLoaiStr);
-
-            // Tra cứu ghế từ cơ sở dữ liệu.
-            Ghe ghe = gheRepo.getOne(maGhe);
-            // Kiểm tra dữ liệu có tồn tại trước khi tiếp tục.
-            if (ghe == null) {
-                // Chuyển trình duyệt về trang phù hợp sau khi xử lý.
-                resp.sendRedirect(req.getContextPath() + "/ghe?maPhong=" + maPhong + "&msg=not_found");
-                return;
-            }
-
-            // Chặn trùng vị trí với ghế khác (loại trừ chính ghế đang sửa).
-            if (gheRepo.existsSeat(maPhong, hangGhe, soGhe, maGhe)) {
-                // Chuyển trình duyệt về trang phù hợp sau khi xử lý.
-                resp.sendRedirect(req.getContextPath() + "/ghe?maPhong=" + maPhong + "&msg=duplicate_seat");
-                return;
-            }
-
-            // Tra cứu loại ghế từ cơ sở dữ liệu.
-            LoaiGhe lg = loaiGheRepo.getOne(maLoai);
-            // Kiểm tra dữ liệu có tồn tại trước khi tiếp tục.
-            if (lg == null) {
-                // Chuyển trình duyệt về trang phù hợp sau khi xử lý.
-                resp.sendRedirect(req.getContextPath() + "/ghe?maPhong=" + maPhong + "&msg=error");
-                return;
-            }
-
-            // Kiểm tra sức chứa khi nâng cấp từ ghế đơn lên ghế đôi.
-            PhongChieu pc = ghe.getPhongChieu();
-            int sucChuaToiDa = (pc != null && pc.getSucChua() != null) ? pc.getSucChua() : 0;
-            boolean oldIsDoi = ghe.isGheDoi();
-            boolean newIsDoi = (lg.getMaLoaiGhe() != null && lg.getMaLoaiGhe() == 3)
-                    || (lg.getTenLoaiGhe() != null && (lg.getTenLoaiGhe().toLowerCase().contains("đôi") || lg.getTenLoaiGhe().toLowerCase().contains("sweetbox")));
-            int oldCho = oldIsDoi ? 2 : 1;
-            int newCho = newIsDoi ? 2 : 1;
-
-            if (newCho > oldCho) {
-                List<Ghe> currentSeats = gheRepo.getAllByPhong(maPhong);
-                int currentCapacity = 0;
-                // Duyệt các mục để xây dựng kết quả.
-                for (Ghe s : currentSeats) {
-                    currentCapacity += s.isGheDoi() ? 2 : 1;
+        // Kiểm tra đúng một chữ hoa ASCII, kể cả khi yêu cầu được gửi ngoài biểu mẫu.
+        if (hangGhe == null || !hangGhe.matches("[A-Z]")) {
+            msg = "invalid_row";
+        } else {
+            try {
+                int phong = Integer.parseInt(maPhong);
+                int loai = Integer.parseInt(trimParam(req, "maLoaiGhe"));
+                Integer maGhe = suaGhe ? Integer.valueOf(trimParam(req, "maGhe")) : null;
+                Integer soGhe = themNhieu ? null : Integer.valueOf(trimParam(req, "soGhe"));
+                int soLuong = themNhieu ? Integer.parseInt(trimParam(req, "soLuong")) : 1;
+                String trangThai = suaGhe ? trimParam(req, "trangThai") : "Hoạt động";
+                if (suaGhe && !"Bảo trì".equals(trangThai) && !"Hỏng".equals(trangThai)) {
+                    trangThai = "Hoạt động";
                 }
-                // Đối chiếu sức chứa với số chỗ hiện có.
-                if (currentCapacity - oldCho + newCho > sucChuaToiDa) {
-                    // Chuyển trình duyệt về trang phù hợp sau khi xử lý.
-                    resp.sendRedirect(req.getContextPath() + "/ghe?maPhong=" + maPhong + "&msg=exceed_capacity");
-                    return;
+                // Dùng cùng giới hạn số ghế cho cả ba biểu mẫu.
+                if (soGhe != null && (soGhe < 1 || soGhe > 50)) {
+                    msg = "invalid_seat";
+                } else if (soLuong < 1 || soLuong > 50) {
+                    msg = "invalid_quantity";
+                } else {
+                    msg = gheRepo.saveSeats(phong, loai, hangGhe, soGhe, soLuong, maGhe, trangThai)
+                            .name().toLowerCase(Locale.ROOT);
                 }
+            } catch (NumberFormatException e) {
+                msg = themNhieu ? "invalid_quantity" : "invalid_seat";
             }
-
-            // Gán loại ghế cho bản ghi đang xử lý.
-            ghe.setLoaiGhe(lg);
-            // Gán hàng ghế cho bản ghi đang xử lý.
-            ghe.setHangGhe(hangGhe);
-            // Gán số ghế cho bản ghi đang xử lý.
-            ghe.setSoGhe(soGhe);
-            // Gán trạng thái cho bản ghi đang xử lý.
-            ghe.setTrangThai(trangThai.isEmpty() ? "Hoạt động" : trangThai);
-
-            // Tra cứu kết quả thao tác từ cơ sở dữ liệu.
-            boolean ok = gheRepo.update(ghe);
-            // Chuyển trình duyệt về trang phù hợp sau khi xử lý.
-            resp.sendRedirect(req.getContextPath() + "/ghe?maPhong=" + maPhong + "&msg=" + (ok ? "update_ok" : "error"));
-        // Bắt lỗi để trả kết quả phù hợp hoặc hoàn tác thao tác ghi.
-        } catch (Exception e) {
-            // Ghi chi tiết lỗi để hỗ trợ chẩn đoán.
-            e.printStackTrace();
-            // Chuyển trình duyệt về trang phù hợp sau khi xử lý.
-            resp.sendRedirect(req.getContextPath() + "/ghe?maPhong=" + maPhong + "&msg=error");
         }
+
+        // Chỉ đưa mã phòng dạng số vào URL sau khi xử lý.
+        String phongParam = maPhong.matches("[0-9]+") ? "maPhong=" + maPhong + "&" : "";
+        resp.sendRedirect(req.getContextPath() + "/ghe?" + phongParam + "msg=" + msg);
     }
 
     // ==================== QUẢN LÝ LOẠI GHẾ ====================
