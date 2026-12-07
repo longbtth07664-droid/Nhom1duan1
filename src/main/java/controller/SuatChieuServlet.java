@@ -121,8 +121,14 @@ public class SuatChieuServlet extends HttpServlet {
                     int id = Integer.parseInt(idStr.trim());
                     SuatChieu sc = suatChieuRepo.getOne(id);
                     if (sc != null) {
-                        req.setAttribute("scUpdate", sc);
-                        req.setAttribute("openModal", "update");
+                        int bookedCount = suatChieuRepo.getBookedSeatIds(id).size();
+                        if (bookedCount > 0) {
+                            req.setAttribute("errorMessage", "Suất chiếu " + sc.getMaSuatFormatted()
+                                    + " đã có " + bookedCount + " vé được đặt/bán, không thể chỉnh sửa lịch chiếu!");
+                        } else {
+                            req.setAttribute("scUpdate", sc);
+                            req.setAttribute("openModal", "update");
+                        }
                     }
                 } catch (NumberFormatException ignored) {}
             }
@@ -313,6 +319,7 @@ public class SuatChieuServlet extends HttpServlet {
         req.setAttribute("filterTuNgay", tuNgayStr);
         req.setAttribute("filterDenNgay", denNgayStr);
         req.setAttribute("filterKeyword", keyword);
+        req.setAttribute("bookedCountMap", suatChieuRepo.getBookedCountsMap());
 
         req.getRequestDispatcher("/suat-chieu/view.jsp").forward(req, resp);
     }
@@ -356,6 +363,13 @@ public class SuatChieuServlet extends HttpServlet {
                 maSuat = Integer.parseInt(idStr);
             } catch (NumberFormatException e) {
                 error = "Mã suất chiếu không hợp lệ!";
+            }
+        }
+
+        if (error == null && isUpdate && maSuat != null) {
+            int bookedCount = suatChieuRepo.getBookedSeatIds(maSuat).size();
+            if (bookedCount > 0) {
+                error = "Suất chiếu đã có " + bookedCount + " vé được đặt/bán, không được phép chỉnh sửa thông tin lịch chiếu!";
             }
         }
 
@@ -459,6 +473,14 @@ public class SuatChieuServlet extends HttpServlet {
                         req.setAttribute("errorMessage", "Suất chiếu không tồn tại hoặc đã bị xóa ở tab khác!");
                         renderView(req, resp);
                         return;
+                    }
+                    if (isUpdate && maSuat != null) {
+                        int latestBooked = suatChieuRepo.getBookedSeatIds(maSuat).size();
+                        if (latestBooked > 0) {
+                            req.setAttribute("errorMessage", "Suất chiếu vừa có " + latestBooked + " vé được đặt/bán nên không thể lưu chỉnh sửa!");
+                            renderView(req, resp);
+                            return;
+                        }
                     }
                     if (sc == null) sc = new SuatChieu();
 

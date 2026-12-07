@@ -536,35 +536,45 @@
         }
 
         @media print {
-            body * {
-                visibility: hidden;
+            @page {
+                size: 80mm auto;
+                margin: 2mm;
             }
-            #printableReceipt, #printableReceipt * {
-                visibility: visible;
+            body {
+                background: #fff !important;
+                margin: 0 !important;
+                padding: 0 !important;
             }
-            #printableReceipt {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 80mm;
-                padding: 4mm;
-                margin: 0;
-                box-shadow: none;
+            .app-shell, .checkout-layout, .topbar, .toast-container, .modal-actions, .btn-close-modal {
+                display: none !important;
             }
-            .modal-overlay {
+            #completedReceiptModal.modal-overlay {
+                display: block !important;
                 position: static !important;
                 background: none !important;
                 backdrop-filter: none !important;
                 padding: 0 !important;
+                margin: 0 !important;
+                width: auto !important;
+                height: auto !important;
             }
             .modal-receipt {
-                max-width: 100% !important;
+                display: block !important;
+                max-width: 80mm !important;
+                width: 80mm !important;
                 max-height: none !important;
+                overflow: visible !important;
                 box-shadow: none !important;
                 border-radius: 0 !important;
+                margin: 0 auto !important;
+                padding: 0 !important;
             }
-            .modal-actions, .app-shell, .checkout-layout, .topbar, .btn-close-modal {
-                display: none !important;
+            #printableReceipt {
+                position: static !important;
+                width: 100% !important;
+                padding: 2mm !important;
+                margin: 0 !important;
+                box-shadow: none !important;
             }
         }
     </style>
@@ -1067,23 +1077,26 @@
 
             <div class="receipt-divider"></div>
 
-            <!-- DANH SÁCH VÉ -->
+            <!-- DANH SÁCH VÉ TRONG HÓA ĐƠN -->
             <div style="font-weight:700; margin-bottom:6px; font-size:12px; text-transform:uppercase;">
-                🎬 VÉ XEM PHIM
+                🎬 CHI TIẾT VÉ XEM PHIM
             </div>
             <div id="k80TicketsContainer">
-                <c:forEach items="${hoaDon.danhSachVe}" var="v">
-                    <div style="margin-bottom:8px; padding-bottom:6px; border-bottom:1px dotted #e2e8f0;">
-                        <div style="font-weight:700;">${v.tenPhim}</div>
-                        <div style="font-size:11px; color:#475569;">
-                            Suất: <strong>${v.gioChieu}</strong> • ${v.ngayChieu} | Phòng: ${v.tenPhong}
+                <c:if test="${not empty hoaDon.danhSachVe}">
+                    <c:set var="firstK80Ve" value="${hoaDon.danhSachVe[0]}"/>
+                    <div style="margin-bottom:6px;">
+                        <div style="font-weight:700; font-size:12px;">${firstK80Ve.tenPhim}</div>
+                        <div style="font-size:11px; color:#475569; margin-bottom:4px;">
+                            Suất: <strong>${firstK80Ve.gioChieu}</strong> • ${firstK80Ve.ngayChieu} | Phòng: ${firstK80Ve.tenPhong}
                         </div>
-                        <div class="receipt-row" style="margin-top:2px;">
-                            <span>Ghế: <strong style="font-size:13px; color:#e11d48;">${v.tenGhe}</strong></span>
-                            <span>${v.giaVeFormatted}</span>
-                        </div>
+                        <c:forEach items="${hoaDon.danhSachVe}" var="v">
+                            <div class="receipt-row">
+                                <span>Vé <strong style="font-family:monospace;">#VE${v.maVe}</strong> • Ghế <strong>${v.tenGhe}</strong></span>
+                                <span>${v.giaVeFormatted}</span>
+                            </div>
+                        </c:forEach>
                     </div>
-                </c:forEach>
+                </c:if>
             </div>
 
             <!-- DANH SÁCH COMBO -->
@@ -1119,19 +1132,61 @@
             <div class="receipt-barcode">
                 <div style="text-align:center; margin:6px 0;">
                     <!-- Mã vạch Code 128 vẽ bằng SVG vector, máy quét và camera quét phát ăn ngay -->
-                    <svg id="k80BarcodeSvg" style="max-width:100%; height:46px; margin:2px auto; display:block;"></svg>
+                    <svg id="k80BarcodeSvg" style="max-width:100%; height:42px; margin:2px auto; display:block;"></svg>
                 </div>
                 <div style="font-size:11px; margin-top:2px; font-weight:700; color:#334155; font-family:monospace;" id="k80BarcodeText">CINEMAX-HD${hoaDon != null ? hoaDon.maDatVe : '00'}</div>
-                <div style="font-size:11px; color:#64748b; margin-top:8px;">
-                    Vui lòng xuất trình mã QR/Barcode tại cổng soát vé trước giờ chiếu 10 phút.
+                <div style="font-size:10.5px; font-weight:700; color:#475569; margin-top:2px;">MÃ HÓA ĐƠN (Tra cứu &amp; nhận bắp nước tại quầy)</div>
+                <div style="font-size:11.5px; font-weight:700; margin-top:6px;">
+                    Cảm ơn quý khách &amp; Hẹn gặp lại!
                 </div>
-                <div style="font-size:12px; font-weight:700; margin-top:6px;">
-                    Cảm ơn quý khách & Hẹn gặp lại!
+            </div>
+
+            <!-- PHẦN MÔ PHỎNG CUỐNG VÉ RỜI CHO TỪNG KHÁCH -->
+            <div id="k80TicketStubsSection" style="margin-top:14px;" <c:if test="${empty hoaDon.danhSachVe}">style="display:none;"</c:if>>
+                <div style="text-align:center; font-size:10.5px; color:#64748b; border-top:1.5px dashed #64748b; padding-top:8px; margin-bottom:10px; font-weight:700; letter-spacing:0.5px;">
+                    ✂ -------- PHẦN VÉ VÀO RẠP (TÁCH RỜI TỪNG VÉ) --------
+                </div>
+                <div id="k80TicketStubsContainer">
+                    <c:set var="totalK80Tickets" value="${not empty hoaDon.danhSachVe ? hoaDon.danhSachVe.size() : 0}"/>
+                    <c:forEach items="${hoaDon.danhSachVe}" var="v" varStatus="st">
+                        <div style="border:1.5px dashed #64748b; border-radius:8px; padding:10px 12px; margin-bottom:10px; background:#ffffff; page-break-inside:avoid; break-inside:avoid;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dotted #cbd5e1; padding-bottom:4px; margin-bottom:6px;">
+                                <span style="font-size:11px; font-weight:800; color:#0f172a;">CINEMAX • ${totalK80Tickets > 1 ? 'VÉ XEM PHIM ('.concat(st.count).concat('/').concat(totalK80Tickets).concat(')') : 'VÉ XEM PHIM'}</span>
+                                <span style="font-size:11px; font-weight:800; color:#e11d48; font-family:monospace;">#VE${v.maVe}</span>
+                            </div>
+                            <div style="font-size:13px; font-weight:800; color:#0f172a; margin-bottom:4px;">${v.tenPhim}</div>
+                            <div class="receipt-row">
+                                <span>Ngày: <strong>${v.ngayChieu}</strong></span>
+                                <span>Giờ: <strong style="font-size:13px;">${v.gioChieu}</strong></span>
+                            </div>
+                            <div class="receipt-row">
+                                <span>Phòng: <strong>${v.tenPhong}</strong></span>
+                                <span>Số HĐ: <strong>#HD${hoaDon.maDatVe}</strong></span>
+                            </div>
+                            <div class="receipt-row" style="align-items:center; margin-top:4px; padding-top:4px; border-top:1px dotted #e2e8f0;">
+                                <span>Ghế: <strong style="font-size:16px; color:#e11d48;">${v.tenGhe}</strong></span>
+                                <span>Giá: <strong>${v.giaVeFormatted}</strong></span>
+                            </div>
+                            <div style="text-align:center; margin-top:6px; padding-top:6px; border-top:1px dotted #cbd5e1;">
+                                <svg class="k80-ticket-barcode" data-code="VE${v.maVe}" style="max-width:100%; height:34px; margin:0 auto; display:block;"></svg>
+                                <div style="font-size:10.5px; font-family:monospace; font-weight:700; color:#334155;">VE${v.maVe}</div>
+                            </div>
+                            <c:if test="${not empty hoaDon.danhSachChiTiet}">
+                                <div style="font-size:10px; color:#b45309; text-align:center; margin-top:4px; font-weight:700;">* Nhận bắp nước theo Hóa đơn #HD${hoaDon.maDatVe}</div>
+                            </c:if>
+                            <div style="font-size:9.5px; color:#64748b; text-align:center; margin-top:3px;">
+                                Có mặt trước giờ chiếu 15-30p • Chỉ có giá trị cho 01 khách
+                            </div>
+                        </div>
+                    </c:forEach>
                 </div>
             </div>
         </div>
 
         <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" onclick="closeReceiptModal()" title="Đóng cửa sổ mô phỏng">
+                <i class="fa-solid fa-xmark" style="margin-right:5px;"></i> Đóng
+            </button>
             <a href="${pageContext.request.contextPath}/ban-ve" class="btn btn-ghost" onclick="clearCartSession()" title="Tạo đơn vé mới">
                 <i class="fa-solid fa-plus" style="margin-right:5px;"></i> Bán đơn mới
             </a>
@@ -1195,17 +1250,13 @@
             });
         }
 
-        <c:if test="${isCompleted}">
-        setTimeout(function() {
-            window.print();
-        }, 500);
-        </c:if>
-
-        // Phím tắt F9 để thanh toán
+        // Phím tắt F9 để thanh toán, Escape để đóng modal mô phỏng K80
         document.addEventListener('keydown', function (e) {
             if (e.key === 'F9') {
                 e.preventDefault();
                 executeCheckout();
+            } else if (e.key === 'Escape') {
+                closeReceiptModal();
             }
         });
     });
@@ -2233,7 +2284,6 @@
 
         const modal = document.getElementById('completedReceiptModal');
         if (modal) modal.classList.add('active');
-        setTimeout(function() { window.print(); }, 400);
     }
 
     function openCompletedReceipt(maDatVe) {
@@ -2246,9 +2296,6 @@
                     if (modal) {
                         modal.classList.add('active');
                     }
-                    setTimeout(function() {
-                        window.print();
-                    }, 400);
                 } else {
                     populateReceiptModalFallback(maDatVe);
                 }
@@ -2299,28 +2346,81 @@
         }
 
         const ticketsCont = document.getElementById('k80TicketsContainer');
+        const stubsSection = document.getElementById('k80TicketStubsSection');
+        const stubsCont = document.getElementById('k80TicketStubsContainer');
+        const veList = data.veList || [];
+        const hasCombo = data.comboList && data.comboList.length > 0;
+
         if (ticketsCont) {
             ticketsCont.innerHTML = '';
-            if (data.veList && data.veList.length > 0) {
-                data.veList.forEach(v => {
-                    const div = document.createElement('div');
-                    div.style.marginBottom = '8px';
-                    div.style.paddingBottom = '6px';
-                    div.style.borderBottom = '1px dotted #e2e8f0';
-                    div.innerHTML = `
-                        <div style="font-weight:700;">\${v.tenPhim || 'Phim chiếu rạp'}</div>
-                        <div style="font-size:11px; color:#475569;">
-                            Suất: <strong>\${v.gioChieu || ''}</strong> • \${v.ngayChieu || ''} | Phòng: \${v.tenPhong || ''}
-                        </div>
-                        <div class="receipt-row" style="margin-top:2px;">
-                            <span>Ghế: <strong style="font-size:13px; color:#e11d48;">\${v.tenGhe}</strong></span>
-                            <span>\${v.giaVeFormatted}</span>
-                        </div>
+            if (stubsCont) stubsCont.innerHTML = '';
+
+            if (veList.length > 0) {
+                const firstV = veList[0];
+                const summaryDiv = document.createElement('div');
+                summaryDiv.style.marginBottom = '6px';
+                summaryDiv.innerHTML = `
+                    <div style="font-weight:700; font-size:12px;">\${firstV.tenPhim || 'Phim chiếu rạp'}</div>
+                    <div style="font-size:11px; color:#475569; margin-bottom:4px;">
+                        Suất: <strong>\${firstV.gioChieu || ''}</strong> • \${firstV.ngayChieu || ''} | Phòng: \${firstV.tenPhong || ''}
+                    </div>
+                `;
+                veList.forEach(v => {
+                    const row = document.createElement('div');
+                    row.className = 'receipt-row';
+                    row.innerHTML = `
+                        <span>Vé <strong style="font-family:monospace;">#VE\${v.maVe}</strong> • Ghế <strong>\${v.tenGhe}</strong></span>
+                        <span>\${v.giaVeFormatted}</span>
                     `;
-                    ticketsCont.appendChild(div);
+                    summaryDiv.appendChild(row);
                 });
+                ticketsCont.appendChild(summaryDiv);
+
+                if (stubsSection && stubsCont) {
+                    stubsSection.style.display = 'block';
+                    const totalTickets = veList.length;
+                    const hdCodeStr = data.maHienThi || ('HD' + data.maDatVe);
+                    veList.forEach((v, idx) => {
+                        const ticketBarcode = 'VE' + v.maVe;
+                        const headerLabel = totalTickets > 1
+                            ? ('VÉ XEM PHIM (' + (idx + 1) + '/' + totalTickets + ')')
+                            : 'VÉ XEM PHIM';
+                        const stub = document.createElement('div');
+                        stub.style.cssText = 'border:1.5px dashed #64748b; border-radius:8px; padding:10px 12px; margin-bottom:10px; background:#ffffff; page-break-inside:avoid; break-inside:avoid;';
+                        stub.innerHTML = `
+                            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dotted #cbd5e1; padding-bottom:4px; margin-bottom:6px;">
+                                <span style="font-size:11px; font-weight:800; color:#0f172a;">CINEMAX • \${headerLabel}</span>
+                                <span style="font-size:11px; font-weight:800; color:#e11d48; font-family:monospace;">#\${ticketBarcode}</span>
+                            </div>
+                            <div style="font-size:13px; font-weight:800; color:#0f172a; margin-bottom:4px;">\${v.tenPhim || 'Phim chiếu rạp'}</div>
+                            <div class="receipt-row">
+                                <span>Ngày: <strong>\${v.ngayChieu || ''}</strong></span>
+                                <span>Giờ: <strong style="font-size:13px;">\${v.gioChieu || ''}</strong></span>
+                            </div>
+                            <div class="receipt-row">
+                                <span>Phòng: <strong>\${v.tenPhong || ''}</strong></span>
+                                <span>Số HĐ: <strong>#\${hdCodeStr}</strong></span>
+                            </div>
+                            <div class="receipt-row" style="align-items:center; margin-top:4px; padding-top:4px; border-top:1px dotted #e2e8f0;">
+                                <span>Ghế: <strong style="font-size:16px; color:#e11d48;">\${v.tenGhe}</strong></span>
+                                <span>Giá: <strong>\${v.giaVeFormatted}</strong></span>
+                            </div>
+                            <div style="text-align:center; margin-top:6px; padding-top:6px; border-top:1px dotted #cbd5e1;">
+                                <svg class="k80-ticket-barcode" data-code="\${ticketBarcode}" style="max-width:100%; height:34px; margin:0 auto; display:block;"></svg>
+                                <div style="font-size:10.5px; font-family:monospace; font-weight:700; color:#334155;">\${ticketBarcode}</div>
+                            </div>
+                            \${hasCombo ? '<div style="font-size:10px; color:#b45309; text-align:center; margin-top:4px; font-weight:700;">* Nhận bắp nước theo Hóa đơn #' + hdCodeStr + '</div>' : ''}
+                            <div style="font-size:9.5px; color:#64748b; text-align:center; margin-top:3px;">
+                                Có mặt trước giờ chiếu 15-30p • Chỉ có giá trị cho 01 khách
+                            </div>
+                        `;
+                        stubsCont.appendChild(stub);
+                    });
+                    renderK80PerTicketBarcodes();
+                }
             } else {
                 ticketsCont.innerHTML = '<div style="font-style:italic; font-size:11px; color:#94a3b8;">Không có thông tin vé</div>';
+                if (stubsSection) stubsSection.style.display = 'none';
             }
         }
 
@@ -2368,6 +2468,23 @@
         return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num);
     }
 
+    function renderK80PerTicketBarcodes() {
+        if (!window.JsBarcode) return;
+        document.querySelectorAll('#k80TicketStubsContainer .k80-ticket-barcode').forEach(svg => {
+            const code = svg.getAttribute('data-code');
+            if (!code) return;
+            try {
+                JsBarcode(svg, code, {
+                    format: "CODE128",
+                    width: 1.5,
+                    height: 34,
+                    displayValue: false,
+                    margin: 2
+                });
+            } catch (e) {}
+        });
+    }
+
     // Tự động vẽ mã vạch nếu hóa đơn vừa hoàn tất thanh toán
     document.addEventListener('DOMContentLoaded', function() {
         const modal = document.getElementById('completedReceiptModal');
@@ -2384,6 +2501,7 @@
                     });
                 } catch(e) {}
             }
+            renderK80PerTicketBarcodes();
         }
     });
 </script>

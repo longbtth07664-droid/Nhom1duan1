@@ -35,9 +35,29 @@ public class CheckInServlet extends HttpServlet {
         req.setCharacterEncoding("UTF-8");
         resp.setCharacterEncoding("UTF-8");
 
-        // Lấy danh sách 15 vé vừa soát vé gần nhất để hiển thị bảng lịch sử ca trực
-        List<Ve> lichSuCheckIn = hoaDonRepo.getLichSuCheckIn();
+        // Đọc bộ lọc kiểm soát ca trực
+        String maSuatStr = req.getParameter("maSuat");
+        Integer maSuatFilter = null;
+        if (maSuatStr != null && !maSuatStr.trim().isEmpty()) {
+            try {
+                maSuatFilter = Integer.parseInt(maSuatStr.trim());
+            } catch (NumberFormatException ignored) {}
+        }
+        String trangThaiFilter = req.getParameter("trangThai");
+        if (trangThaiFilter == null || trangThaiFilter.trim().isEmpty()) {
+            trangThaiFilter = "Đã check-in";
+        } else {
+            trangThaiFilter = trangThaiFilter.trim();
+        }
+        String keywordFilter = req.getParameter("keyword");
+
+        // Lấy danh sách vé kiểm soát & suất chiếu hôm nay
+        List<Ve> lichSuCheckIn = hoaDonRepo.getLichSuCheckIn(maSuatFilter, trangThaiFilter, keywordFilter);
         req.setAttribute("lichSuCheckIn", lichSuCheckIn);
+        req.setAttribute("suatChieuHomNay", hoaDonRepo.getSuatChieuCheckInHomNay());
+        req.setAttribute("filterMaSuat", maSuatFilter);
+        req.setAttribute("filterTrangThai", trangThaiFilter);
+        req.setAttribute("filterKeyword", keywordFilter != null ? keywordFilter.trim() : "");
 
         // Lấy thống kê soát vé trong ngày hôm nay
         Map<String, Object> thongKeCheckIn = hoaDonRepo.getThongKeCheckInHomNay();
@@ -56,7 +76,6 @@ public class CheckInServlet extends HttpServlet {
         // Đọc mã QR / mã vé gửi lên (Hỗ trợ cả form POST lẫn JSON body)
         String code = req.getParameter("code");
         String forceStr = req.getParameter("forceCheckIn");
-        String selectedVeIdsParam = req.getParameter("selectedVeIds");
 
         String contentType = req.getContentType();
         if (contentType != null && contentType.contains("application/json")) {
@@ -72,29 +91,16 @@ public class CheckInServlet extends HttpServlet {
             if (forceStr == null) {
                 forceStr = extractJsonField(jsonBody, "forceCheckIn");
             }
-            if (selectedVeIdsParam == null) {
-                selectedVeIdsParam = extractJsonField(jsonBody, "selectedVeIds");
-            }
         }
 
         boolean forceCheckIn = "true".equalsIgnoreCase(forceStr) || "1".equals(forceStr);
         Map<String, Object> result;
 
-        if (selectedVeIdsParam != null && !selectedVeIdsParam.trim().isEmpty()) {
-            java.util.List<Integer> maVeIds = new java.util.ArrayList<>();
-            for (String p : selectedVeIdsParam.split(",")) {
-                try {
-                    if (!p.trim().isEmpty()) maVeIds.add(Integer.parseInt(p.trim()));
-                } catch (NumberFormatException ignored) {}
-            }
-            result = hoaDonRepo.xacNhanCheckInDanhSachVe(maVeIds, forceCheckIn);
-        } else {
-            if (code == null || code.trim().isEmpty()) {
-                resp.getWriter().write("{\"success\":false,\"statusCode\":\"INVALID_INPUT\",\"message\":\"Vui lòng nhập hoặc quét mã vé / mã hóa đơn / SĐT!\"}");
-                return;
-            }
-            result = hoaDonRepo.kiemTraVaCheckInVe(code.trim(), forceCheckIn);
+        if (code == null || code.trim().isEmpty()) {
+            resp.getWriter().write("{\"success\":false,\"statusCode\":\"INVALID_INPUT\",\"message\":\"Vui lòng nhập hoặc quét mã vé (#VE... / MaQR)!\"}");
+            return;
         }
+        result = hoaDonRepo.kiemTraVaCheckInVe(code.trim(), forceCheckIn);
 
         boolean success = Boolean.TRUE.equals(result.get("success"));
         boolean canForce = Boolean.TRUE.equals(result.get("canForce"));
@@ -103,6 +109,9 @@ public class CheckInServlet extends HttpServlet {
         Ve ve = (Ve) result.get("ve");
         String tenKhachHang = (String) result.get("tenKhachHang");
         String sdtKhachHang = (String) result.get("sdtKhachHang");
+        Integer tongVeDon = (Integer) result.get("tongVeDon");
+        Integer daCheckInDon = (Integer) result.get("daCheckInDon");
+        String comboSummary = (String) result.get("comboSummary");
         @SuppressWarnings("unchecked")
         List<Ve> orderTickets = (List<Ve>) result.get("orderTickets");
         @SuppressWarnings("unchecked")
@@ -119,6 +128,9 @@ public class CheckInServlet extends HttpServlet {
         json.append("\"message\":\"").append(escapeJson(message)).append("\",");
         json.append("\"tenKhachHang\":\"").append(escapeJson(tenKhachHang != null ? tenKhachHang : "")).append("\",");
         json.append("\"sdtKhachHang\":\"").append(escapeJson(sdtKhachHang != null ? sdtKhachHang : "")).append("\",");
+        json.append("\"tongVeDon\":").append(tongVeDon != null ? tongVeDon : 0).append(",");
+        json.append("\"daCheckInDon\":").append(daCheckInDon != null ? daCheckInDon : 0).append(",");
+        json.append("\"comboSummary\":\"").append(escapeJson(comboSummary != null ? comboSummary : "")).append("\",");
         json.append("\"thoiGianCheckIn\":\"").append(escapeJson(nowStr)).append("\"");
 
         if (ve != null) {

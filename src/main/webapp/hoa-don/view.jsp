@@ -297,23 +297,43 @@
         }
 
         @media print {
-            body * {
-                visibility: hidden;
+            @page {
+                size: 80mm auto;
+                margin: 2mm;
             }
-            #printableReceipt, #printableReceipt * {
-                visibility: visible;
-            }
-            #printableReceipt {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 80mm;
-                padding: 5mm;
-                margin: 0;
-                box-shadow: none;
+            body {
+                background: #fff !important;
+                margin: 0 !important;
+                padding: 0 !important;
             }
             .modal-actions, .app-shell, .filter-panel, .stats-grid, .table-panel {
                 display: none !important;
+            }
+            #receiptModal.modal-overlay {
+                display: block !important;
+                position: static !important;
+                background: none !important;
+                backdrop-filter: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .modal-receipt {
+                display: block !important;
+                max-width: 80mm !important;
+                width: 80mm !important;
+                max-height: none !important;
+                overflow: visible !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                margin: 0 auto !important;
+                padding: 0 !important;
+            }
+            #printableReceipt {
+                position: static !important;
+                width: 100% !important;
+                padding: 2mm !important;
+                margin: 0 !important;
+                box-shadow: none !important;
             }
         }
 
@@ -699,9 +719,9 @@
 
             <div class="receipt-divider"></div>
 
-            <!-- PHẦN VÉ XEM PHIM -->
+            <!-- PHẦN TÓM TẮT VÉ TRONG HÓA ĐƠN -->
             <div style="font-weight:700; margin-bottom:6px; font-size:12px; text-transform:uppercase;">
-                🎬 VÉ XEM PHIM
+                🎬 CHI TIẾT VÉ XEM PHIM
             </div>
             <div id="rcTicketsContainer">
                 <!-- Sẽ được fill bằng JavaScript -->
@@ -743,15 +763,21 @@
             <div class="receipt-barcode">
                 <div style="text-align:center; margin:6px 0;">
                     <!-- Mã vạch Code 128 vẽ bằng SVG vector, máy quét và camera quét phát ăn ngay -->
-                    <svg id="rcBarcodeSvg" style="max-width:100%; height:46px; margin:2px auto; display:block;"></svg>
+                    <svg id="rcBarcodeSvg" style="max-width:100%; height:42px; margin:2px auto; display:block;"></svg>
                 </div>
                 <div style="font-size:11px; margin-top:2px; font-weight:700; color:#334155; font-family:monospace;" id="rcBarcodeText">CINEMAX-HD00</div>
-                <div style="font-size:11px; color:#64748b; margin-top:8px;">
-                    Vui lòng xuất trình mã QR/Barcode tại cổng soát vé trước giờ chiếu 10 phút.
+                <div style="font-size:10.5px; font-weight:700; color:#475569; margin-top:2px;">MÃ HÓA ĐƠN (Tra cứu &amp; nhận bắp nước tại quầy)</div>
+                <div style="font-size:11.5px; font-weight:700; margin-top:6px;">
+                    Cảm ơn quý khách &amp; Hẹn gặp lại!
                 </div>
-                <div style="font-size:12px; font-weight:700; margin-top:6px;">
-                    Cảm ơn quý khách & Hẹn gặp lại!
+            </div>
+
+            <!-- PHẦN MÔ PHỎNG CUỐNG VÉ RỜI CHO TỪNG KHÁCH -->
+            <div id="rcTicketStubsSection" style="margin-top:14px;">
+                <div style="text-align:center; font-size:10.5px; color:#64748b; border-top:1.5px dashed #64748b; padding-top:8px; margin-bottom:10px; font-weight:700; letter-spacing:0.5px;">
+                    ✂ -------- PHẦN VÉ VÀO RẠP (TÁCH RỜI TỪNG VÉ) --------
                 </div>
+                <div id="rcTicketStubsContainer"></div>
             </div>
         </div>
 
@@ -952,29 +978,96 @@
                     }
                 }
 
-                // Render vé
+                // 1. Tóm tắt vé trong phần Hóa đơn
                 const ticketsContainer = document.getElementById('rcTicketsContainer');
+                const stubsSection = document.getElementById('rcTicketStubsSection');
+                const stubsContainer = document.getElementById('rcTicketStubsContainer');
                 ticketsContainer.innerHTML = '';
-                if (data.veList && data.veList.length > 0) {
-                    data.veList.forEach(v => {
-                        const div = document.createElement('div');
-                        div.style.marginBottom = '8px';
-                        div.style.paddingBottom = '6px';
-                        div.style.borderBottom = '1px dotted #e2e8f0';
-                        div.innerHTML = `
-                            <div style="font-weight:700;">\${v.tenPhim || 'Phim chiếu rạp'}</div>
-                            <div style="font-size:11px; color:#475569;">
-                                Suất: <strong>\${v.gioChieu || ''}</strong> • \${v.ngayChieu || ''} | Phòng: \${v.tenPhong || ''}
-                            </div>
-                            <div class="receipt-row" style="margin-top:2px;">
-                                <span>Ghế: <strong style="font-size:13px; color:#e11d48;">\${v.tenGhe}</strong></span>
-                                <span>\${v.giaVeFormatted}</span>
-                            </div>
+                if (stubsContainer) stubsContainer.innerHTML = '';
+
+                const veList = data.veList || [];
+                const hasCombo = data.comboList && data.comboList.length > 0;
+
+                if (veList.length > 0) {
+                    const firstV = veList[0];
+                    const summaryDiv = document.createElement('div');
+                    summaryDiv.style.marginBottom = '6px';
+                    summaryDiv.innerHTML = `
+                        <div style="font-weight:700; font-size:12px;">\${firstV.tenPhim || 'Phim chiếu rạp'}</div>
+                        <div style="font-size:11px; color:#475569; margin-bottom:4px;">
+                            Suất: <strong>\${firstV.gioChieu || ''}</strong> • \${firstV.ngayChieu || ''} | Phòng: \${firstV.tenPhong || ''}
+                        </div>
+                    `;
+                    veList.forEach(v => {
+                        const row = document.createElement('div');
+                        row.className = 'receipt-row';
+                        row.innerHTML = `
+                            <span>Vé <strong style="font-family:monospace;">#VE\${v.maVe}</strong> • Ghế <strong>\${v.tenGhe}</strong></span>
+                            <span>\${v.giaVeFormatted}</span>
                         `;
-                        ticketsContainer.appendChild(div);
+                        summaryDiv.appendChild(row);
                     });
+                    ticketsContainer.appendChild(summaryDiv);
+
+                    // 2. Render từng cuống vé rời thông minh (1 vé gọn / nhóm nhiều vé tách Vé 1/N...)
+                    if (stubsSection && stubsContainer) {
+                        stubsSection.style.display = 'block';
+                        const totalTickets = veList.length;
+                        veList.forEach((v, idx) => {
+                            const ticketBarcode = 'VE' + v.maVe;
+                            const headerLabel = totalTickets > 1
+                                ? ('VÉ XEM PHIM (' + (idx + 1) + '/' + totalTickets + ')')
+                                : 'VÉ XEM PHIM';
+                            const stub = document.createElement('div');
+                            stub.style.cssText = 'border:1.5px dashed #64748b; border-radius:8px; padding:10px 12px; margin-bottom:10px; background:#ffffff; page-break-inside:avoid; break-inside:avoid;';
+                            stub.innerHTML = `
+                                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dotted #cbd5e1; padding-bottom:4px; margin-bottom:6px;">
+                                    <span style="font-size:11px; font-weight:800; color:#0f172a;">CINEMAX • \${headerLabel}</span>
+                                    <span style="font-size:11px; font-weight:800; color:#e11d48; font-family:monospace;">#\${ticketBarcode}</span>
+                                </div>
+                                <div style="font-size:13px; font-weight:800; color:#0f172a; margin-bottom:4px;">\${v.tenPhim || 'Phim chiếu rạp'}</div>
+                                <div class="receipt-row">
+                                    <span>Ngày: <strong>\${v.ngayChieu || ''}</strong></span>
+                                    <span>Giờ: <strong style="font-size:13px;">\${v.gioChieu || ''}</strong></span>
+                                </div>
+                                <div class="receipt-row">
+                                    <span>Phòng: <strong>\${v.tenPhong || ''}</strong></span>
+                                    <span>Số HĐ: <strong>#\${data.maHienThi || ('HD' + data.maDatVe)}</strong></span>
+                                </div>
+                                <div class="receipt-row" style="align-items:center; margin-top:4px; padding-top:4px; border-top:1px dotted #e2e8f0;">
+                                    <span>Ghế: <strong style="font-size:16px; color:#e11d48;">\${v.tenGhe}</strong></span>
+                                    <span>Giá: <strong>\${v.giaVeFormatted}</strong></span>
+                                </div>
+                                <div style="text-align:center; margin-top:6px; padding-top:6px; border-top:1px dotted #cbd5e1;">
+                                    <svg class="rc-ticket-barcode" data-code="\${ticketBarcode}" style="max-width:100%; height:34px; margin:0 auto; display:block;"></svg>
+                                    <div style="font-size:10.5px; font-family:monospace; font-weight:700; color:#334155;">\${ticketBarcode}</div>
+                                </div>
+                                \${hasCombo ? '<div style="font-size:10px; color:#b45309; text-align:center; margin-top:4px; font-weight:700;">* Nhận bắp nước theo Hóa đơn #' + (data.maHienThi || ('HD' + data.maDatVe)) + '</div>' : ''}
+                                <div style="font-size:9.5px; color:#64748b; text-align:center; margin-top:3px;">
+                                    Có mặt trước giờ chiếu 15-30p • Chỉ có giá trị cho 01 khách
+                                </div>
+                            `;
+                            stubsContainer.appendChild(stub);
+                        });
+                        if (window.JsBarcode) {
+                            stubsContainer.querySelectorAll('.rc-ticket-barcode').forEach(svg => {
+                                const code = svg.getAttribute('data-code');
+                                if (!code) return;
+                                try {
+                                    JsBarcode(svg, code, {
+                                        format: "CODE128",
+                                        width: 1.5,
+                                        height: 34,
+                                        displayValue: false,
+                                        margin: 2
+                                    });
+                                } catch (e) {}
+                            });
+                        }
+                    }
                 } else {
                     ticketsContainer.innerHTML = '<div style="font-style:italic; font-size:11px; color:#94a3b8;">Không có thông tin vé</div>';
+                    if (stubsSection) stubsSection.style.display = 'none';
                 }
 
                 // Render combo

@@ -16,6 +16,8 @@ public class Ve {
     private BigDecimal giaVe = BigDecimal.ZERO;
     private String maQR;
     private String trangThai = "Đã in";
+    private String tenKhachHang;
+    private String sdtKhachHang;
 
     public Ve() {}
 
@@ -71,4 +73,10 @@ public class Ve {
 
     public String getTrangThai() { return trangThai; }
     public void setTrangThai(String trangThai) { this.trangThai = trangThai; }
+
+    public String getTenKhachHang() { return tenKhachHang; }
+    public void setTenKhachHang(String tenKhachHang) { this.tenKhachHang = tenKhachHang; }
+
+    public String getSdtKhachHang() { return sdtKhachHang; }
+    public void setSdtKhachHang(String sdtKhachHang) { this.sdtKhachHang = sdtKhachHang; }
 }

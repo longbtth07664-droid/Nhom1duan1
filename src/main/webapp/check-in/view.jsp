@@ -395,7 +395,7 @@
 
                     <div class="scan-input-group">
                         <input type="text" id="txtTicketCode" class="scan-input" autofocus
-                               placeholder="Quét mã QR/Barcode hoặc nhập Mã vé, Mã HĐ (HD12), SĐT khách..."
+                               placeholder="Quét mã vạch từng vé (VE15, #VE15, QR) hoặc nhập Mã HĐ (HD12) / SĐT..."
                                onkeydown="if(event.key === 'Enter') submitCheckIn();">
                         <button type="button" class="scan-btn" onclick="submitCheckIn()">
                             <i class="fa-solid fa-check"></i> Kiểm tra (Enter)
@@ -421,23 +421,10 @@
                         </div>
                     </div>
 
-                    <!-- HƯỚNG DẪN THAO TÁC NGHIỆP VỤ -->
-                    <div style="margin-top:16px; padding:14px 16px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; font-size:12.5px; color:#1e40af; line-height:1.6;">
-                        <strong style="color:#1e3a8a; display:flex; align-items:center; gap:6px; margin-bottom:6px; font-size:13px;">
-                            <i class="fa-solid fa-lightbulb" style="color:#3b82f6;"></i> MẸO DÀNH CHO NHÂN VIÊN SOÁT VÉ:
-                        </strong>
-                        <div style="color:#334155; margin-bottom:4px;">
-                            • <strong>Máy quét tia đỏ / Barcode:</strong> Đưa đầu quét vào mã vạch ở cuống vé hoặc màn hình điện thoại, máy sẽ tự động đọc và kiểm tra.
-                        </div>
-                        <div style="color:#334155; margin-bottom:4px;">
-                            • <strong>Nhập tay / Tra cứu nhanh:</strong> Có thể gõ <strong>Mã vé</strong> (<code>15</code>, <code>VE15</code>), <strong>Mã hóa đơn</strong> (<code>HD12</code>) hoặc <strong>SĐT khách hàng</strong> (<code>0912...</code>) nếu người đi sau không cầm phiếu.
-                        </div>
-                        <div style="color:#334155; margin-bottom:4px;">
-                            • <strong>Quy định khung giờ soát vé:</strong> Mở cửa check-in <strong>trước giờ chiếu 30 phút</strong> và nhận khách vào trễ tối đa <strong>15 phút</strong> sau giờ chiếu. Quá 15 phút cần <strong>Quản lý duyệt đặc cách</strong>; hết phim hoặc sai ngày sẽ bị chặn.
-                        </div>
-                        <div style="color:#64748b; font-size:11.5px; margin-top:6px; border-top:1px dashed #cbd5e1; padding-top:6px;">
-                            <i class="fa-solid fa-shield-check" style="color:#16a34a;"></i> Tự động kiểm tra suất chiếu, phòng chiếu và ngăn chặn quét trùng 2 lần.
-                        </div>
+                    <!-- HƯỚNG DẪN NGẮN GỌN -->
+                    <div style="margin-top:12px; padding:10px 14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; font-size:12px; color:#475569; line-height:1.5;">
+                        <strong>Hướng dẫn:</strong> Quét mã vạch từng vé (<code>VE...</code>) để check-in từng khách • Gõ <code>HD...</code> hoặc SĐT để xem đơn.<br>
+                        <span style="color:#64748b;">Mở cửa trước 30 phút, nhận khách trễ tối đa 15 phút (quá 15p cần Quản lý duyệt).</span>
                     </div>
                 </div>
 
@@ -484,20 +471,23 @@
                                     <strong style="font-size:16px; color:#e11d48; font-family:monospace;" id="hlTicketId">#00</strong>
                                 </div>
                             </div>
+                            <div id="hlOrderMeta" style="margin-top:10px; padding-top:8px; border-top:1px dashed #e2e8f0; font-size:12px; color:#475569; display:flex; flex-direction:column; gap:4px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                                    <span>Hóa đơn: <a href="javascript:void(0)" id="hlOrderLink" onclick="inspectCurrentOrder()" style="font-weight:800; color:#0284c7; text-decoration:none; background:#e0f2fe; padding:2px 8px; border-radius:6px;">#HD0</a></span>
+                                    <span id="hlCustomer" style="font-weight:600; color:#0f172a;">Khách vãng lai</span>
+                                </div>
+                                <div id="hlOrderProgress" style="font-size:11.5px; font-weight:700; color:#15803d;"></div>
+                                <div id="hlComboNote" style="display:none; font-size:11.5px; color:#b45309; background:#fffbeb; padding:3px 8px; border-radius:6px; border:1px solid #fde68a;"></div>
+                            </div>
                         </div>
 
-                        <!-- DANH SÁCH VÉ TRONG ĐƠN NHIỀU GHẾ (CHỌN CHECK-IN 1 LẦN HOẶC TÁCH LẺ) -->
+                        <!-- DANH SÁCH TRA CỨU VÉ TRONG HÓA ĐƠN (CHỈ XEM - KHÔNG CHECKBOX) -->
                         <div id="orderTicketsWrap" style="display:none; width:100%; margin-top:12px; text-align:left; background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px; box-sizing:border-box;">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px dashed #e2e8f0; padding-bottom:8px;">
-                                <strong style="font-size:13px; color:#0f172a;" id="orderTicketsHeader">Danh sách ghế trong hóa đơn</strong>
+                                <strong style="font-size:13px; color:#0f172a;" id="orderTicketsHeader">Danh sách vé trong hóa đơn</strong>
                                 <span style="font-size:11.5px; color:#64748b;" id="orderCustomerInfo"></span>
                             </div>
                             <div id="orderTicketsList" style="display:flex; flex-direction:column; gap:6px; max-height:200px; overflow-y:auto;"></div>
-                            <button type="button" id="btnConfirmSelectedTickets" class="scan-btn"
-                                    style="width:100%; justify-content:center; margin-top:12px; background:#16a34a;"
-                                    onclick="confirmSelectedTickets()">
-                                <i class="fa-solid fa-check-double"></i> Xác nhận Check-in các ghế đã chọn
-                            </button>
                         </div>
 
                         <!-- NÚT DUYỆT ĐẶC CÁCH KHI ĐẾN MUỘN NHƯNG PHIM VẪN ĐANG CHIẾU -->
@@ -513,27 +503,53 @@
                 </div>
             </div>
 
-            <!-- 3. BẢNG LỊCH SỬ SOÁT VÉ GẦN ĐÂY -->
+            <!-- 3. BẢNG KIỂM SOÁT VÉ THEO CA / SUẤT CHIẾU -->
             <div class="log-table-panel">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
                     <h3 style="font-size:14px; font-weight:700; color:var(--text-primary); margin:0; text-transform:uppercase;">
-                        <i class="fa-solid fa-list-check" style="color:#e11d48; margin-right:6px;"></i> Danh sách vé vừa check-in gần nhất
+                        <i class="fa-solid fa-list-check" style="color:#e11d48; margin-right:6px;"></i> Bảng kiểm soát vé ca trực
                     </h3>
-                    <span style="font-size:12px; color:#64748b;">Hiển thị 15 vé gần nhất trong ca trực</span>
+
+                    <form method="get" action="${pageContext.request.contextPath}/check-in" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                        <select name="maSuat" onchange="this.form.submit()" style="height:34px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px; font-size:12.5px; background:#fff; color:#0f172a;">
+                            <option value="">-- Tất cả suất chiếu --</option>
+                            <c:forEach items="${suatChieuHomNay}" var="sc">
+                                <option value="${sc.maSuat}" ${filterMaSuat != null && filterMaSuat == sc.maSuat ? 'selected' : ''}>
+                                    ${sc.gioBatDau} • ${sc.tenPhim} (${sc.tenPhong}) — Vào ${sc.daCheckIn}/${sc.tongVe}
+                                </option>
+                            </c:forEach>
+                        </select>
+
+                        <select name="trangThai" onchange="this.form.submit()" style="height:34px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px; font-size:12.5px; background:#fff; color:#0f172a;">
+                            <option value="Đã check-in" ${filterTrangThai == 'Đã check-in' ? 'selected' : ''}>Đã check-in</option>
+                            <option value="Đã bán" ${filterTrangThai == 'Đã bán' ? 'selected' : ''}>Chờ vào rạp (Chưa quét)</option>
+                            <option value="Tất cả" ${filterTrangThai == 'Tất cả' ? 'selected' : ''}>Tất cả vé hôm nay</option>
+                        </select>
+
+                        <input type="text" name="keyword" value="<c:out value='${filterKeyword}'/>" placeholder="Tìm #HD, #VE, ghế, SĐT..."
+                               style="height:34px; width:175px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px; font-size:12.5px;">
+
+                        <button type="submit" class="btn btn-pink btn-sm" style="height:34px; border-radius:8px; padding:0 12px;">
+                            <i class="fa-solid fa-filter"></i> Lọc
+                        </button>
+                        <a href="${pageContext.request.contextPath}/check-in" class="btn btn-ghost btn-sm" style="height:34px; display:inline-flex; align-items:center; border-radius:8px;">
+                            ↺
+                        </a>
+                    </form>
                 </div>
 
                 <!-- Bọc overflow-x để không bao giờ bị tràn layout ở màn hình nhỏ -->
                 <div style="overflow-x: auto; width: 100%;">
-                    <table class="custom-table" style="min-width: 680px;">
+                    <table class="custom-table" style="min-width: 760px;">
                         <thead>
                         <tr>
-                            <th style="width:85px;">Mã Vé</th>
-                            <th>Tên Phim</th>
-                            <th>Phòng Chiếu</th>
-                            <th>Suất Chiếu</th>
-                            <th>Ghế Ngồi</th>
-                            <th>Mã Tra Cứu</th>
-                            <th>Trạng Thái</th>
+                            <th style="width:90px; white-space:nowrap;">Mã Vé</th>
+                            <th style="width:95px; white-space:nowrap;">Hóa Đơn</th>
+                            <th>Khách Hàng</th>
+                            <th>Phim &amp; Phòng</th>
+                            <th style="white-space:nowrap;">Suất Chiếu</th>
+                            <th style="width:75px; white-space:nowrap;">Ghế</th>
+                            <th style="width:145px; white-space:nowrap;">Trạng Thái</th>
                         </tr>
                         </thead>
                         <tbody id="logTableBody">
@@ -542,7 +558,7 @@
                                 <tr id="emptyLogRow">
                                     <td colspan="7" style="text-align:center; padding:28px; color:#94a3b8;">
                                         <i class="fa-solid fa-inbox" style="font-size:22px; margin-bottom:6px; display:block;"></i>
-                                        Chưa có lượt check-in nào trong ca trực hôm nay.
+                                        Không có vé nào khớp điều kiện lọc.
                                     </td>
                                 </tr>
                             </c:when>
@@ -550,23 +566,45 @@
                                 <c:forEach items="${lichSuCheckIn}" var="v">
                                     <tr>
                                         <td>
-                                            <span style="font-weight:700; color:#e11d48; background:#ffe4e6; padding:2px 8px; border-radius:6px;">
+                                            <span style="font-weight:700; color:#e11d48; background:#ffe4e6; padding:2px 8px; border-radius:6px; font-family:monospace;">
                                                 #VE${v.maVe}
                                             </span>
                                         </td>
-                                        <td><strong><c:out value="${v.tenPhim}"/></strong></td>
-                                        <td><c:out value="${v.tenPhong}"/></td>
+                                        <td>
+                                            <a href="javascript:void(0)" onclick="submitCheckIn('HD${v.maDatVe}')" title="Xem danh sách vé của hóa đơn #HD${v.maDatVe}"
+                                               style="font-weight:700; color:#0284c7; background:#e0f2fe; padding:2px 8px; border-radius:6px; text-decoration:none; font-family:monospace;">
+                                                #HD${v.maDatVe}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <div style="font-weight:600; color:#0f172a; font-size:12.5px;"><c:out value="${not empty v.tenKhachHang ? v.tenKhachHang : 'Khách vãng lai'}"/></div>
+                                            <c:if test="${not empty v.sdtKhachHang}">
+                                                <div style="font-size:11px; color:#64748b;"><c:out value="${v.sdtKhachHang}"/></div>
+                                            </c:if>
+                                        </td>
+                                        <td>
+                                            <strong><c:out value="${v.tenPhim}"/></strong>
+                                            <div style="font-size:11.5px; color:#64748b;"><c:out value="${v.tenPhong}"/></div>
+                                        </td>
                                         <td><strong>${v.gioChieu}</strong> • ${v.ngayChieu}</td>
                                         <td>
                                             <span style="display:inline-block; font-weight:800; color:#e11d48; background:#fff1f2; padding:2px 8px; border-radius:6px; border:1px solid #fecdd3;">
                                                 ${v.tenGhe}
                                             </span>
                                         </td>
-                                        <td style="font-family:monospace; font-size:11px; color:#64748b;">${v.maQR}</td>
                                         <td>
-                                            <span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; font-size:11px; padding:3px 8px; border-radius:12px; font-weight:700;">
-                                                ● Đã check-in
-                                            </span>
+                                            <c:choose>
+                                                <c:when test="${v.trangThai == 'Đã check-in'}">
+                                                    <span style="display:inline-flex; align-items:center; gap:4px; white-space:nowrap; background:#dcfce7; color:#15803d; border:1px solid #86efac; font-size:11px; padding:3px 9px; border-radius:12px; font-weight:700;">
+                                                        ● Đã check-in
+                                                    </span>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <span style="display:inline-flex; align-items:center; gap:4px; white-space:nowrap; background:#fef3c7; color:#b45309; border:1px solid #fde68a; font-size:11px; padding:3px 9px; border-radius:12px; font-weight:700;">
+                                                        ⏳ Chờ vào rạp
+                                                    </span>
+                                                </c:otherwise>
+                                            </c:choose>
                                         </td>
                                     </tr>
                                 </c:forEach>
@@ -671,21 +709,21 @@
         .then(data => {
             document.getElementById('txtCheckInTime').textContent = data.thoiGianCheckIn || '';
 
-            if (data.success && data.statusCode === 'SELECT_TICKETS') {
-                // 0. ĐƠN NHIỀU VÉ: Hiện danh sách tất cả ghế để check-in 1 lần hoặc chọn từng ghế
+            if (data.statusCode === 'INVOICE_ONLY') {
+                // 0. QUÉT MÃ HÓA ĐƠN / SĐT -> CHỈ HIỆN DANH SÁCH TRA CỨU TRẠNG THÁI (KHÔNG CHECK-IN GỘP BẰNG CHECKBOX)
                 resultBox.className = 'result-box state-amber';
-                resultIcon.innerHTML = '<i class="fa-solid fa-users" style="color:#e11d48;"></i>';
+                resultIcon.innerHTML = '<i class="fa-solid fa-file-invoice" style="color:#d97706;"></i>';
                 resultBadge.className = 'badge-status-lg badge-warning-lg';
-                resultBadge.innerHTML = '<i class="fa-solid fa-ticket"></i> CHỌN GHẾ CHECK-IN';
+                resultBadge.innerHTML = '<i class="fa-solid fa-circle-info"></i> MÃ HÓA ĐƠN (CHỈ TRA CỨU)';
                 resultBadge.style.display = 'inline-flex';
-                resultMessage.textContent = data.message || 'Chọn các ghế muốn vào phòng:';
-                resultSub.textContent = 'Mặc định tích sẵn các ghế chưa vào. Bỏ tích nếu có người vào sau.';
+                resultMessage.textContent = 'Không dùng Mã Hóa Đơn để check-in!';
+                resultSub.textContent = data.message || 'Vui lòng quét mã vạch riêng dưới từng vé (#VE...) để vào phòng chiếu.';
 
                 if (data.ve) {
-                    fillTicketCard(data.ve, data.orderTickets);
+                    fillTicketCard(data.ve, data.orderTickets, data);
                 }
                 renderOrderTicketsList(data);
-                playSuccessSound();
+                playErrorSound();
 
             } else if (data.success && data.statusCode === 'SUCCESS') {
                 // 1. THÀNH CÔNG: Vé hợp lệ, cho vào phòng chiếu
@@ -697,15 +735,9 @@
                 resultMessage.textContent = isForce ? 'Đã duyệt đặc cách cho khách vào phòng chiếu!' : 'Xác thực thành công! Mời quý khách vào xem phim.';
                 resultSub.textContent = data.message || '';
 
-                if (data.checkedTickets && data.checkedTickets.length > 0) {
-                    fillTicketCard(data.checkedTickets[0], data.checkedTickets);
-                    data.checkedTickets.forEach(t => {
-                        prependLogRow(t);
-                        updateLiveStats();
-                    });
-                } else if (data.ve) {
-                    fillTicketCard(data.ve);
-                    prependLogRow(data.ve);
+                if (data.ve) {
+                    fillTicketCard(data.ve, null, data);
+                    prependLogRow(data.ve, data);
                     updateLiveStats();
                 }
 
@@ -721,7 +753,7 @@
                 resultMessage.textContent = 'CẢNH BÁO: Vé này ĐÃ ĐƯỢC SOÁT VÉ trước đó!';
                 resultSub.textContent = (data.message || '') + ' - Không được phép vào cửa lại!';
 
-                if (data.ve) fillTicketCard(data.ve);
+                if (data.ve) fillTicketCard(data.ve, null, data);
                 playErrorSound();
 
             } else if (data.statusCode === 'NOT_PAID') {
@@ -734,7 +766,7 @@
                 resultMessage.textContent = 'Hóa đơn của vé này chưa hoàn tất thanh toán!';
                 resultSub.textContent = 'Khách cần hoàn tất thanh toán tại quầy thu ngân trước khi vào rạp.';
 
-                if (data.ve) fillTicketCard(data.ve);
+                if (data.ve) fillTicketCard(data.ve, null, data);
                 playErrorSound();
 
             } else if (data.canForce) {
@@ -747,7 +779,7 @@
                 resultMessage.textContent = data.message || 'Chưa đúng giờ chiếu!';
                 resultSub.textContent = 'Vui lòng kiểm tra lại thời gian của suất chiếu hoặc duyệt đặc cách bên dưới.';
 
-                if (data.ve) fillTicketCard(data.ve);
+                if (data.ve) fillTicketCard(data.ve, null, data);
                 if (forceWrap) forceWrap.style.display = 'block';
 
                 playErrorSound();
@@ -782,7 +814,7 @@
         });
     }
 
-    // Render danh sách tất cả vé trong 1 hóa đơn để tích chọn check-in
+    // Render danh sách vé trong hóa đơn (chỉ xem để đối chiếu, không dùng checkbox check-in hàng loạt)
     function renderOrderTicketsList(data) {
         const wrap = document.getElementById('orderTicketsWrap');
         const listEl = document.getElementById('orderTicketsList');
@@ -791,7 +823,7 @@
         if (!wrap || !listEl || !data.orderTickets) return;
 
         if (headerEl && data.ve) {
-            headerEl.textContent = 'Hóa đơn #HD' + data.ve.maDatVe + ' (' + data.orderTickets.length + ' vé)';
+            headerEl.textContent = 'Danh sách vé thuộc Hóa đơn #HD' + data.ve.maDatVe + ' (' + data.orderTickets.length + ' vé)';
         }
         if (custEl) {
             custEl.textContent = (data.tenKhachHang || 'Khách vãng lai') + (data.sdtKhachHang ? (' • ' + data.sdtKhachHang) : '');
@@ -801,78 +833,19 @@
         data.orderTickets.forEach(t => {
             const isCheckedIn = t.trangThai === 'Đã check-in';
             html += `
-                <label style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border-radius:8px; border:1px solid \${isCheckedIn ? '#e2e8f0' : '#fecdd3'}; background:\${isCheckedIn ? '#f8fafc' : '#fff1f2'}; cursor:\${isCheckedIn ? 'not-allowed' : 'pointer'}; opacity:\${isCheckedIn ? '0.65' : '1'};">
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border-radius:8px; border:1px solid \${isCheckedIn ? '#bbf7d0' : '#fde68a'}; background:\${isCheckedIn ? '#f0fdf4' : '#fffbeb'};">
                     <span style="display:flex; align-items:center; gap:10px;">
-                        <input type="checkbox" class="chk-order-ve" value="\${t.maVe}" \${isCheckedIn ? 'disabled' : 'checked'}
-                               style="width:17px; height:17px; accent-color:#e11d48;" onchange="updateSelectedTicketBtn()">
                         <strong style="font-size:14px; color:#e11d48;">Ghế \${t.tenGhe}</strong>
-                        <span style="font-size:11.5px; color:#64748b; font-family:monospace;">#VE\${t.maVe}</span>
+                        <span style="font-size:12px; font-weight:700; color:#0f172a; font-family:monospace;">#VE\${t.maVe}</span>
                     </span>
-                    <span style="font-size:11.5px; font-weight:700; color:\${isCheckedIn ? '#16a34a' : '#d97706'};">
-                        \${isCheckedIn ? '✔ Đã check-in' : '● Chờ vào'}
+                    <span style="font-size:11.5px; font-weight:700; color:\${isCheckedIn ? '#16a34a' : '#b45309'};">
+                        \${isCheckedIn ? '✔ Đã check-in' : '● Chờ quét vé'}
                     </span>
-                </label>
+                </div>
             `;
         });
         listEl.innerHTML = html;
         wrap.style.display = 'block';
-        updateSelectedTicketBtn();
-    }
-
-    function updateSelectedTicketBtn() {
-        const checked = document.querySelectorAll('.chk-order-ve:checked').length;
-        const btn = document.getElementById('btnConfirmSelectedTickets');
-        if (btn) {
-            btn.disabled = checked === 0;
-            btn.style.opacity = checked === 0 ? '0.5' : '1';
-            btn.innerHTML = '<i class="fa-solid fa-check-double"></i> Xác nhận Check-in (' + checked + ' ghế đã chọn)';
-        }
-    }
-
-    function confirmSelectedTickets() {
-        const ids = Array.from(document.querySelectorAll('.chk-order-ve:checked')).map(cb => cb.value);
-        if (ids.length === 0) {
-            alert('Vui lòng tích chọn ít nhất 1 ghế!');
-            return;
-        }
-        const resultBox = document.getElementById('resultBox');
-        const resultMessage = document.getElementById('resultMessage');
-        const resultSub = document.getElementById('resultSub');
-        const resultBadge = document.getElementById('resultBadge');
-        const resultIcon = document.getElementById('resultIcon');
-        const orderWrap = document.getElementById('orderTicketsWrap');
-
-        fetch('${pageContext.request.contextPath}/check-in', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-            body: 'selectedVeIds=' + encodeURIComponent(ids.join(','))
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success && data.statusCode === 'SUCCESS') {
-                resultBox.className = 'result-box state-success';
-                resultIcon.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#16a34a;"></i>';
-                resultBadge.className = 'badge-status-lg badge-success-lg';
-                resultBadge.innerHTML = '<i class="fa-solid fa-check"></i> CHECK-IN HỢP LỆ';
-                resultBadge.style.display = 'inline-flex';
-                resultMessage.textContent = data.message || 'Check-in thành công!';
-                resultSub.textContent = 'Những ghế chưa tích chọn vẫn giữ trạng thái Chờ vào (có thể quét lại sau).';
-                if (orderWrap) orderWrap.style.display = 'none';
-
-                if (data.checkedTickets && data.checkedTickets.length > 0) {
-                    fillTicketCard(data.checkedTickets[0], data.checkedTickets);
-                    data.checkedTickets.forEach(t => {
-                        prependLogRow(t);
-                        updateLiveStats();
-                    });
-                }
-                playSuccessSound();
-            } else {
-                alert(data.message || 'Check-in thất bại!');
-                playErrorSound();
-            }
-        })
-        .catch(() => alert('Lỗi kết nối khi xác nhận check-in!'));
     }
 
     // Duyệt đặc cách cho mã vé hiện tại
@@ -883,7 +856,14 @@
         }
     }
 
-    function fillTicketCard(ve, ticketList) {
+    let currentOrderCodeForInspect = '';
+    function inspectCurrentOrder() {
+        if (currentOrderCodeForInspect) {
+            submitCheckIn(currentOrderCodeForInspect);
+        }
+    }
+
+    function fillTicketCard(ve, ticketList, data) {
         const ticketCard = document.getElementById('ticketCard');
         document.getElementById('hlMovie').textContent = ve.tenPhim || 'Phim chiếu rạp';
         document.getElementById('hlTime').textContent = ve.gioChieu || '--:--';
@@ -897,36 +877,90 @@
             document.getElementById('hlSeat').textContent = ve.tenGhe || '--';
             document.getElementById('hlTicketId').textContent = '#VE' + ve.maVe;
         }
+
+        currentOrderCodeForInspect = 'HD' + ve.maDatVe;
+        const orderLink = document.getElementById('hlOrderLink');
+        if (orderLink) orderLink.textContent = '#HD' + ve.maDatVe;
+
+        const custEl = document.getElementById('hlCustomer');
+        if (custEl && data) {
+            custEl.textContent = (data.tenKhachHang || 'Khách vãng lai') + (data.sdtKhachHang ? (' (' + data.sdtKhachHang + ')') : '');
+        }
+
+        const progEl = document.getElementById('hlOrderProgress');
+        if (progEl && data && data.tongVeDon > 0) {
+            const da = data.daCheckInDon || 0;
+            const tong = data.tongVeDon || 0;
+            if (da >= tong) {
+                progEl.style.color = '#15803d';
+                progEl.textContent = 'Tiến độ đơn #HD' + ve.maDatVe + ': Đã vào đủ ' + da + '/' + tong + ' vé';
+            } else {
+                const remainSeats = (data.orderTickets || [])
+                    .filter(t => t.trangThai !== 'Đã check-in')
+                    .map(t => t.tenGhe + ' (#VE' + t.maVe + ')')
+                    .join(', ');
+                progEl.style.color = '#b45309';
+                progEl.textContent = 'Tiến độ đơn #HD' + ve.maDatVe + ': Đã vào ' + da + '/' + tong + ' vé'
+                    + (remainSeats ? (' — Còn: ' + remainSeats) : '');
+            }
+        } else if (progEl) {
+            progEl.textContent = '';
+        }
+
+        const cbEl = document.getElementById('hlComboNote');
+        if (cbEl) {
+            if (data && data.comboSummary) {
+                cbEl.style.display = 'block';
+                cbEl.textContent = '🍿 Bắp nước kèm hóa đơn: ' + data.comboSummary;
+            } else {
+                cbEl.style.display = 'none';
+            }
+        }
+
         ticketCard.style.display = 'block';
     }
 
-    // Thêm dòng mới vào đầu bảng log
-    function prependLogRow(ve) {
+    // Thêm dòng mới vào đầu bảng kiểm soát
+    function prependLogRow(ve, data) {
         const tbody = document.getElementById('logTableBody');
         if (!tbody) return;
 
         const emptyRow = document.getElementById('emptyLogRow');
         if (emptyRow) emptyRow.remove();
 
+        const custName = (data && data.tenKhachHang) ? data.tenKhachHang : 'Khách vãng lai';
+        const custPhone = (data && data.sdtKhachHang) ? data.sdtKhachHang : '';
+
         const tr = document.createElement('tr');
         tr.style.background = '#f0fdf4';
         tr.innerHTML = `
             <td>
-                <span style="font-weight:700; color:#e11d48; background:#ffe4e6; padding:2px 8px; border-radius:6px;">
+                <span style="font-weight:700; color:#e11d48; background:#ffe4e6; padding:2px 8px; border-radius:6px; font-family:monospace;">
                     #VE\${ve.maVe}
                 </span>
             </td>
-            <td><strong>\${ve.tenPhim || ''}</strong></td>
-            <td>\${ve.tenPhong || ''}</td>
+            <td>
+                <a href="javascript:void(0)" onclick="submitCheckIn('HD\${ve.maDatVe}')"
+                   style="font-weight:700; color:#0284c7; background:#e0f2fe; padding:2px 8px; border-radius:6px; text-decoration:none; font-family:monospace;">
+                    #HD\${ve.maDatVe}
+                </a>
+            </td>
+            <td>
+                <div style="font-weight:600; color:#0f172a; font-size:12.5px;">\${custName}</div>
+                \${custPhone ? '<div style="font-size:11px; color:#64748b;">' + custPhone + '</div>' : ''}
+            </td>
+            <td>
+                <strong>\${ve.tenPhim || ''}</strong>
+                <div style="font-size:11.5px; color:#64748b;">\${ve.tenPhong || ''}</div>
+            </td>
             <td><strong>\${ve.gioChieu || ''}</strong> • \${ve.ngayChieu || ''}</td>
             <td>
                 <span style="display:inline-block; font-weight:800; color:#e11d48; background:#fff1f2; padding:2px 8px; border-radius:6px; border:1px solid #fecdd3;">
                     \${ve.tenGhe || ''}
                 </span>
             </td>
-            <td style="font-family:monospace; font-size:11px; color:#64748b;">\${ve.maQR || ('VE' + ve.maVe)}</td>
             <td>
-                <span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; font-size:11px; padding:3px 8px; border-radius:12px; font-weight:700;">
+                <span style="display:inline-flex; align-items:center; gap:4px; white-space:nowrap; background:#dcfce7; color:#15803d; border:1px solid #86efac; font-size:11px; padding:3px 9px; border-radius:12px; font-weight:700;">
                     ● Đã check-in
                 </span>
             </td>

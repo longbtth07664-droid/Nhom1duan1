@@ -337,4 +337,24 @@ public class SuatChieuRepository {
             return new ArrayList<>();
         }
     }
+
+    // Lấy Map<MaSuat, SoVeDaBan> cho tất cả suất chiếu (loại trừ vé đã hủy)
+    public java.util.Map<Integer, Integer> getBookedCountsMap() {
+        java.util.Map<Integer, Integer> map = new java.util.HashMap<>();
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            String sql = "SELECT MaSuat, COUNT(*) FROM Ve WHERE TrangThai IS NULL OR TrangThai <> N'Đã hủy' GROUP BY MaSuat";
+            List<?> rows = session.createNativeQuery(sql).getResultList();
+            for (Object obj : rows) {
+                if (obj instanceof Object[]) {
+                    Object[] arr = (Object[]) obj;
+                    if (arr[0] != null && arr[1] != null) {
+                        map.put(((Number) arr[0]).intValue(), ((Number) arr[1]).intValue());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return map;
+    }
 }

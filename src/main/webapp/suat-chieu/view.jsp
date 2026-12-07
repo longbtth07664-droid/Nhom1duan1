@@ -958,22 +958,36 @@
                                                         <span style="color:#059669; font-weight:700;">
                                                             <fmt:formatNumber value="${sc.giaVeCoBan != null ? sc.giaVeCoBan : 50000}" type="currency" currencySymbol="đ" maxFractionDigits="0"/>
                                                         </span>
+                                                        <c:set var="bookedCnt" value="${bookedCountMap[sc.maSuat] != null ? bookedCountMap[sc.maSuat] : 0}"/>
+                                                        <c:if test="${bookedCnt > 0}">
+                                                            <span style="font-size:10px; background:#fef3c7; color:#b45309; padding:1px 5px; border-radius:4px; font-weight:700;" title="Suất đã bán ${bookedCnt} vé — Khóa chỉnh sửa">🔒 ${bookedCnt} vé</span>
+                                                        </c:if>
                                                     </div>
                                                     <span style="display:inline-flex; gap:3px;">
-                                                        <a href="${pageContext.request.contextPath}/suat-chieu/view-update?id=${sc.maSuat}"
-                                                           class="btn-action-icon btn-edit" style="width:22px; height:22px; font-size:10.5px;" title="Sửa suất"
-                                                           data-id="${sc.maSuat}"
-                                                           data-code="${sc.maSuatFormatted}"
-                                                           data-phim="${sc.phim.maPhim}"
-                                                           data-phong="${sc.phongChieu.maPhong}"
-                                                           data-dinhdang="${sc.dinhDang}"
-                                                           data-ngay="${sc.ngayChieu}"
-                                                           data-gio="${sc.gioBatDau}"
-                                                           data-gia="${sc.giaVeCoBan}"
-                                                           data-trangthai="${sc.trangThai}"
-                                                           onclick="event.preventDefault(); openEditSuatChieuFromBtn(this)">
-                                                            <i class="fa-solid fa-pen"></i>
-                                                        </a>
+                                                        <c:choose>
+                                                            <c:when test="${bookedCnt > 0}">
+                                                                <span class="btn-action-icon" style="width:22px; height:22px; font-size:10px; background:#f1f5f9; color:#94a3b8; border-color:#e2e8f0; cursor:not-allowed;"
+                                                                      title="Suất đã có ${bookedCnt} vé bán — Không thể chỉnh sửa lịch chiếu">
+                                                                    <i class="fa-solid fa-lock"></i>
+                                                                </span>
+                                                            </c:when>
+                                                            <c:otherwise>
+                                                                <a href="${pageContext.request.contextPath}/suat-chieu/view-update?id=${sc.maSuat}"
+                                                                   class="btn-action-icon btn-edit" style="width:22px; height:22px; font-size:10.5px;" title="Sửa suất"
+                                                                   data-id="${sc.maSuat}"
+                                                                   data-code="${sc.maSuatFormatted}"
+                                                                   data-phim="${sc.phim.maPhim}"
+                                                                   data-phong="${sc.phongChieu.maPhong}"
+                                                                   data-dinhdang="${sc.dinhDang}"
+                                                                   data-ngay="${sc.ngayChieu}"
+                                                                   data-gio="${sc.gioBatDau}"
+                                                                   data-gia="${sc.giaVeCoBan}"
+                                                                   data-trangthai="${sc.trangThai}"
+                                                                   onclick="event.preventDefault(); openEditSuatChieuFromBtn(this)">
+                                                                    <i class="fa-solid fa-pen"></i>
+                                                                </a>
+                                                            </c:otherwise>
+                                                        </c:choose>
                                                         <c:if test="${sc.trangThai != 'Đã hủy'}">
                                                             <button type="button" class="btn-action-icon btn-cancel" style="width:22px; height:22px; font-size:10.5px;" title="Hủy suất"
                                                                     data-id="${sc.maSuat}"
@@ -1215,19 +1229,29 @@
                                                                 onclick="openDetailSuatChieuFromBtn(this)">
                                                             <i class="fa-regular fa-eye"></i>
                                                         </button>
-                                                        <button type="button" class="action-btn action-edit" title="Chỉnh sửa"
-                                                                data-id="${sc.maSuat}"
-                                                                data-code="${sc.maSuatFormatted}"
-                                                                data-phim="${sc.phim.maPhim}"
-                                                                data-phong="${sc.phongChieu.maPhong}"
-                                                                data-dinhdang="${sc.dinhDang}"
-                                                                data-ngay="${sc.ngayChieu}"
-                                                                data-gio="${sc.gioBatDau}"
-                                                                data-gia="${sc.giaVeCoBan}"
-                                                                data-trangthai="${sc.trangThai}"
-                                                                onclick="openEditSuatChieuFromBtn(this)">
-                                                            <i class="fa-solid fa-pen"></i>
-                                                        </button>
+                                                        <c:set var="tlBookedCnt" value="${bookedCountMap[sc.maSuat] != null ? bookedCountMap[sc.maSuat] : 0}"/>
+                                                        <c:choose>
+                                                            <c:when test="${tlBookedCnt > 0}">
+                                                                <span class="action-btn" style="background:#f1f5f9; color:#94a3b8; border-color:#e2e8f0; cursor:not-allowed;" title="Suất đã có ${tlBookedCnt} vé bán — Không thể chỉnh sửa">
+                                                                    <i class="fa-solid fa-lock"></i>
+                                                                </span>
+                                                            </c:when>
+                                                            <c:otherwise>
+                                                                <button type="button" class="action-btn action-edit" title="Chỉnh sửa"
+                                                                        data-id="${sc.maSuat}"
+                                                                        data-code="${sc.maSuatFormatted}"
+                                                                        data-phim="${sc.phim.maPhim}"
+                                                                        data-phong="${sc.phongChieu.maPhong}"
+                                                                        data-dinhdang="${sc.dinhDang}"
+                                                                        data-ngay="${sc.ngayChieu}"
+                                                                        data-gio="${sc.gioBatDau}"
+                                                                        data-gia="${sc.giaVeCoBan}"
+                                                                        data-trangthai="${sc.trangThai}"
+                                                                        onclick="openEditSuatChieuFromBtn(this)">
+                                                                    <i class="fa-solid fa-pen"></i>
+                                                                </button>
+                                                            </c:otherwise>
+                                                        </c:choose>
                                                     </div>
                                                 </div>
                                             </div>
