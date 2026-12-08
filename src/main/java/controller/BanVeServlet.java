@@ -293,6 +293,10 @@ public class BanVeServlet extends HttpServlet {
         }
 
         // 7. Đẩy dữ liệu ra giao diện JSP
+        repository.CaBanHangRepository caRepo = new repository.CaBanHangRepository();
+        boolean caMigrationReady = caRepo.isMigrationReady();
+        req.setAttribute("caMigrationReady", caMigrationReady);
+        req.setAttribute("caDangMo", caMigrationReady ? caRepo.getCaDangMo() : null);
         req.setAttribute("isFnbOnly", isFnbOnly);
         req.setAttribute("dateTabs", dateTabs);
         req.setAttribute("selectedNgay", selectedNgay.toString());

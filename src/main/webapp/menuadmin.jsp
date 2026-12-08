@@ -24,14 +24,24 @@
             <span>Bán vé tại quầy (POS)</span>
         </a>
 
+        <%-- 2.1 Bán bắp nước & Combo lẻ (không cần vé) --%>
+        <a href="${pageContext.request.contextPath}/ban-ve?step=3&fnbOnly=1" class="nav-item">
+            <span>Bán bắp nước lẻ</span>
+        </a>
+
+        <%-- 2.5 Ca bán hàng & Thu chi két --%>
+        <a href="${pageContext.request.contextPath}/ca-ban-hang" class="nav-item">
+            <span>Ca bán hàng</span>
+        </a>
+
         <%-- 3. Soát vé vào phòng chiếu (Check-in) --%>
         <a href="${pageContext.request.contextPath}/check-in" class="nav-item">
             <span>Soát vé (Check-in)</span>
         </a>
 
-        <%-- 4. Quản lí hóa đơn & giao dịch --%>
+        <%-- 4. Quản lý hóa đơn & giao dịch --%>
         <a href="${pageContext.request.contextPath}/hoa-don" class="nav-item">
-            <span>Quản lí hóa đơn</span>
+            <span>Quản lý hóa đơn</span>
         </a>
 
         <%-- 5. Quản lí phim & Thể loại --%>

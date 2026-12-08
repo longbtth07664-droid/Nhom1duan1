@@ -1,0 +1,135 @@
+package entity;
+
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+
+public class CaBanHang {
+    private Integer maCa;
+    private LocalDate ngayKinhDoanh;
+    private String tenCa;
+    private boolean dangMo;
+    private LocalDateTime moLucUtc;
+    private LocalDateTime chotLucUtc;
+    private Integer maTKMo;
+    private String tenNguoiMo;
+    private Integer maTKChot;
+    private String tenNguoiChot;
+    private BigDecimal tienDauCa = BigDecimal.ZERO;
+    private long soHoaDonLap;
+    private long soHoaDonDaThu;
+    private BigDecimal tongHoaDonDaThu = BigDecimal.ZERO;
+    private BigDecimal tienCocDaDoiTru = BigDecimal.ZERO;
+    private BigDecimal tienMatHoaDon = BigDecimal.ZERO;
+    private BigDecimal thuKhongTienMat = BigDecimal.ZERO;
+    private BigDecimal tongPhieuThu = BigDecimal.ZERO;
+    private BigDecimal tongPhieuChi = BigDecimal.ZERO;
+    private BigDecimal tienKetDuKien = BigDecimal.ZERO;
+    private BigDecimal tienThucDem;
+    private BigDecimal chenhLech;
+    private String ghiChuChot;
+
+    private static String fmtMoney(BigDecimal val) {
+        if (val == null) return "0 đ";
+        DecimalFormat df = new DecimalFormat("#,##0");
+        return df.format(val) + " đ";
+    }
+
+    private static String fmtUtcToVn(LocalDateTime utcTime) {
+        if (utcTime == null) return "";
+        return utcTime.atZone(ZoneOffset.UTC)
+                .withZoneSameInstant(ZoneId.of("Asia/Ho_Chi_Minh"))
+                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+    }
+
+    public String getNgayKinhDoanhFormatted() {
+        return ngayKinhDoanh != null ? ngayKinhDoanh.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "";
+    }
+
+    public String getMoLucVnFormatted() { return fmtUtcToVn(moLucUtc); }
+    public String getChotLucVnFormatted() { return fmtUtcToVn(chotLucUtc); }
+
+    public String getTienDauCaFormatted() { return fmtMoney(tienDauCa); }
+    public String getTongHoaDonDaThuFormatted() { return fmtMoney(tongHoaDonDaThu); }
+    public String getTienCocDaDoiTruFormatted() { return fmtMoney(tienCocDaDoiTru); }
+    public String getTienMatHoaDonFormatted() { return fmtMoney(tienMatHoaDon); }
+    public String getThuKhongTienMatFormatted() { return fmtMoney(thuKhongTienMat); }
+    public String getTongPhieuThuFormatted() { return fmtMoney(tongPhieuThu); }
+    public String getTongPhieuChiFormatted() { return fmtMoney(tongPhieuChi); }
+    public String getTienKetDuKienFormatted() { return fmtMoney(tienKetDuKien); }
+    public String getTienThucDemFormatted() { return tienThucDem != null ? fmtMoney(tienThucDem) : "-"; }
+    public String getChenhLechFormatted() { return chenhLech != null ? fmtMoney(chenhLech) : "-"; }
+
+    public Integer getMaCa() { return maCa; }
+    public void setMaCa(Integer maCa) { this.maCa = maCa; }
+
+    public LocalDate getNgayKinhDoanh() { return ngayKinhDoanh; }
+    public void setNgayKinhDoanh(LocalDate ngayKinhDoanh) { this.ngayKinhDoanh = ngayKinhDoanh; }
+
+    public String getTenCa() { return (tenCa != null && !tenCa.trim().isEmpty()) ? tenCa : ("Ca #" + maCa); }
+    public void setTenCa(String tenCa) { this.tenCa = tenCa; }
+
+    public boolean isDangMo() { return dangMo; }
+    public void setDangMo(boolean dangMo) { this.dangMo = dangMo; }
+
+    public LocalDateTime getMoLucUtc() { return moLucUtc; }
+    public void setMoLucUtc(LocalDateTime moLucUtc) { this.moLucUtc = moLucUtc; }
+
+    public LocalDateTime getChotLucUtc() { return chotLucUtc; }
+    public void setChotLucUtc(LocalDateTime chotLucUtc) { this.chotLucUtc = chotLucUtc; }
+
+    public Integer getMaTKMo() { return maTKMo; }
+    public void setMaTKMo(Integer maTKMo) { this.maTKMo = maTKMo; }
+
+    public String getTenNguoiMo() { return tenNguoiMo; }
+    public void setTenNguoiMo(String tenNguoiMo) { this.tenNguoiMo = tenNguoiMo; }
+
+    public Integer getMaTKChot() { return maTKChot; }
+    public void setMaTKChot(Integer maTKChot) { this.maTKChot = maTKChot; }
+
+    public String getTenNguoiChot() { return tenNguoiChot; }
+    public void setTenNguoiChot(String tenNguoiChot) { this.tenNguoiChot = tenNguoiChot; }
+
+    public BigDecimal getTienDauCa() { return tienDauCa; }
+    public void setTienDauCa(BigDecimal tienDauCa) { this.tienDauCa = tienDauCa; }
+
+    public long getSoHoaDonLap() { return soHoaDonLap; }
+    public void setSoHoaDonLap(long soHoaDonLap) { this.soHoaDonLap = soHoaDonLap; }
+
+    public long getSoHoaDonDaThu() { return soHoaDonDaThu; }
+    public void setSoHoaDonDaThu(long soHoaDonDaThu) { this.soHoaDonDaThu = soHoaDonDaThu; }
+
+    public BigDecimal getTongHoaDonDaThu() { return tongHoaDonDaThu; }
+    public void setTongHoaDonDaThu(BigDecimal tongHoaDonDaThu) { this.tongHoaDonDaThu = tongHoaDonDaThu; }
+
+    public BigDecimal getTienCocDaDoiTru() { return tienCocDaDoiTru; }
+    public void setTienCocDaDoiTru(BigDecimal tienCocDaDoiTru) { this.tienCocDaDoiTru = tienCocDaDoiTru; }
+
+    public BigDecimal getTienMatHoaDon() { return tienMatHoaDon; }
+    public void setTienMatHoaDon(BigDecimal tienMatHoaDon) { this.tienMatHoaDon = tienMatHoaDon; }
+
+    public BigDecimal getThuKhongTienMat() { return thuKhongTienMat; }
+    public void setThuKhongTienMat(BigDecimal thuKhongTienMat) { this.thuKhongTienMat = thuKhongTienMat; }
+
+    public BigDecimal getTongPhieuThu() { return tongPhieuThu; }
+    public void setTongPhieuThu(BigDecimal tongPhieuThu) { this.tongPhieuThu = tongPhieuThu; }
+
+    public BigDecimal getTongPhieuChi() { return tongPhieuChi; }
+    public void setTongPhieuChi(BigDecimal tongPhieuChi) { this.tongPhieuChi = tongPhieuChi; }
+
+    public BigDecimal getTienKetDuKien() { return tienKetDuKien; }
+    public void setTienKetDuKien(BigDecimal tienKetDuKien) { this.tienKetDuKien = tienKetDuKien; }
+
+    public BigDecimal getTienThucDem() { return tienThucDem; }
+    public void setTienThucDem(BigDecimal tienThucDem) { this.tienThucDem = tienThucDem; }
+
+    public BigDecimal getChenhLech() { return chenhLech; }
+    public void setChenhLech(BigDecimal chenhLech) { this.chenhLech = chenhLech; }
+
+    public String getGhiChuChot() { return ghiChuChot; }
+    public void setGhiChuChot(String ghiChuChot) { this.ghiChuChot = ghiChuChot; }
+}

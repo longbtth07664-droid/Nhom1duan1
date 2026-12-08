@@ -20,14 +20,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Nếu quay về bước 1 hoặc đổi sang suất chiếu khác -> xóa ghế & nháp thanh toán cũ để không bị dính suất trước
     const urlParams = new URLSearchParams(window.location.search);
-    const currentMaSuat = urlParams.get('maSuat') || '';
+    const isFnbOnlyMode = urlParams.get('fnbOnly') === '1' || (urlParams.get('step') === '3' && !urlParams.get('maSuat'));
+    const currentMaSuat = isFnbOnlyMode ? '' : (urlParams.get('maSuat') || '');
     const savedMaSuat = sessionStorage.getItem('pos_ma_suat') || '';
-    if (!currentMaSuat || (savedMaSuat && savedMaSuat !== currentMaSuat)) {
+    if (!currentMaSuat || isFnbOnlyMode || (savedMaSuat && savedMaSuat !== currentMaSuat)) {
         sessionStorage.removeItem('pos_selected_seats');
         sessionStorage.removeItem('pos_checkout_draft');
         sessionStorage.removeItem('pos_fnb_search');
     }
-    if (currentMaSuat) {
+    if (currentMaSuat && !isFnbOnlyMode) {
         sessionStorage.setItem('pos_ma_suat', currentMaSuat);
     } else {
         sessionStorage.removeItem('pos_ma_suat');
@@ -49,10 +50,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // Bảo vệ bước 3: Nếu vào bước 3 có suất chiếu mà chưa chọn ghế -> quay lại bước 2.
-    // Nếu đang ở chế độ mua bắp nước lẻ (fnbOnly=1 hoặc không có maSuat) -> cho phép chọn F&B độc lập!
-    const isFnbOnlyMode = urlParams.get('fnbOnly') === '1' || (urlParams.get('step') === '3' && !currentMaSuat);
-    if (window.location.search.includes('step=3') && !isFnbOnlyMode) {
+    // Bảo vệ bước 3: Chỉ bắt buộc ghế khi đang mua vé theo suất chiếu (có maSuat & không phải fnbOnly)
+    if (urlParams.get('step') === '3' && currentMaSuat && !isFnbOnlyMode) {
         const storedSeats = sessionStorage.getItem('pos_selected_seats');
         if (!storedSeats || JSON.parse(storedSeats).length === 0) {
             alert('⚠️ Quý khách/Thu ngân chưa chọn ghế ngồi! Vui lòng chọn ghế trước khi chọn bắp nước.');

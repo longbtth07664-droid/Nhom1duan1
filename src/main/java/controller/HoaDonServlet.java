@@ -123,11 +123,21 @@ public class HoaDonServlet extends HttpServlet {
             }
             try {
                 int id = Integer.parseInt(idStr.trim());
-                boolean ok = hoaDonRepo.hoanTatThanhToan(id, phuongThuc);
+                int maTK = 1;
+                jakarta.servlet.http.HttpSession sess = req.getSession(false);
+                if (sess != null && sess.getAttribute("currentUser") instanceof entity.TaiKhoan) {
+                    Integer tkId = ((entity.TaiKhoan) sess.getAttribute("currentUser")).getMaTK();
+                    if (tkId != null) maTK = tkId;
+                }
+                boolean ok = hoaDonRepo.hoanTatThanhToan(id, maTK, phuongThuc, null);
                 if (ok) {
                     resp.getWriter().write("{\"success\":true,\"message\":\"Đã thu tiền và hoàn tất hóa đơn #" + id + " thành công!\",\"maDatVe\":" + id + "}");
                 } else {
-                    resp.getWriter().write("{\"success\":false,\"message\":\"Không thể cập nhật thanh toán cho hóa đơn #" + id + "\"}");
+                    String errDetail = hoaDonRepo.getLastError();
+                    String msg = (errDetail != null && !errDetail.trim().isEmpty())
+                            ? errDetail
+                            : ("Không thể cập nhật thanh toán cho hóa đơn #" + id);
+                    resp.getWriter().write("{\"success\":false,\"message\":\"" + escapeJson(msg) + "\"}");
                 }
             } catch (Exception e) {
                 e.printStackTrace();

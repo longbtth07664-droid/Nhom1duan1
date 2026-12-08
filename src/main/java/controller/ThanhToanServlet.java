@@ -336,6 +336,15 @@ public class ThanhToanServlet extends HttpServlet {
         req.setAttribute("ageVouchers", ageVouchers);
         req.setAttribute("generalVouchers", generalVouchers);
 
+        // Thông tin ca bán hàng đang mở & phiếu cọc khả dụng (nếu đã cài migration ca)
+        repository.CaBanHangRepository caRepo = new repository.CaBanHangRepository();
+        boolean caMigrationReady = caRepo.isMigrationReady();
+        req.setAttribute("caMigrationReady", caMigrationReady);
+        if (caMigrationReady) {
+            req.setAttribute("caDangMo", caRepo.getCaDangMo());
+            req.setAttribute("phieuCocKhaDung", caRepo.getPhieuCocKhaDung());
+        }
+
         req.getRequestDispatcher("/thanh-toan/view.jsp").forward(req, resp);
     }
 
@@ -519,10 +528,23 @@ public class ThanhToanServlet extends HttpServlet {
             }
         }
 
+        String maPhieuCocStr = req.getParameter("maPhieuCoc");
+        if (maPhieuCocStr == null && contentType != null && contentType.contains("application/json")) {
+            // Sẽ đọc bên dưới nếu cần, hoặc truyền từ param
+        }
+        Long maPhieuCoc = null;
+        if (maPhieuCocStr != null && !maPhieuCocStr.trim().isEmpty()) {
+            try {
+                long parsedCoc = Long.parseLong(maPhieuCocStr.trim());
+                if (parsedCoc > 0) maPhieuCoc = parsedCoc;
+            } catch (Exception ignored) {}
+        }
+
         // Gọi Repository tạo hóa đơn và thanh toán (có cờ isPending để lưu Chờ thanh toán)
-        int maDatVe = (tienGiamDiem != null)
-                ? hoaDonRepo.taoHoaDonThanhToan(maTK, maKH, maKM, tongTien, tienGiam, tienGiamDiem, phuongThuc, listVe, listCombo, isPending)
-                : hoaDonRepo.taoHoaDonThanhToan(maTK, maKH, maKM, tongTien, tienGiam, phuongThuc, listVe, listCombo, isPending);
+        int maDatVe = hoaDonRepo.taoHoaDonThanhToan(
+                maTK, maKH, maKM, tongTien, tienGiam,
+                tienGiamDiem != null ? tienGiamDiem : BigDecimal.ZERO,
+                phuongThuc, listVe, listCombo, isPending, maPhieuCoc);
 
         if (maDatVe > 0) {
             if (isPending) {
@@ -533,7 +555,11 @@ public class ThanhToanServlet extends HttpServlet {
                 resp.getWriter().write("{\"success\":true,\"isPending\":false,\"maDatVe\":" + maDatVe + ",\"message\":\"Thanh toán đơn vé #HD" + maDatVe + " thành công!\",\"redirectUrl\":\"" + redirectUrl + "\"}");
             }
         } else {
-            resp.getWriter().write("{\"success\":false,\"message\":\"Không thể lưu hóa đơn vào CSDL. Vui lòng thử lại!\"}");
+            String errDetail = hoaDonRepo.getLastError();
+            String errMsg = (errDetail != null && !errDetail.trim().isEmpty())
+                    ? errDetail
+                    : "Không thể lưu hóa đơn vào CSDL. Vui lòng thử lại!";
+            resp.getWriter().write("{\"success\":false,\"message\":\"" + escapeJson(errMsg) + "\"}");
         }
     }
 

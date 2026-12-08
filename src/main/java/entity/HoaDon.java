@@ -20,6 +20,8 @@ public class HoaDon {
     private BigDecimal tienGiam = BigDecimal.ZERO;
     private String trangThai = "Đã hoàn tất";
     private String phuongThuc = "Tiền mặt";
+    private int soVe;
+    private int soMonFnb;
 
     private List<Ve> danhSachVe = new ArrayList<>();
     private List<ChiTietHoaDon> danhSachChiTiet = new ArrayList<>();
@@ -85,6 +87,12 @@ public class HoaDon {
 
     public String getPhuongThuc() { return phuongThuc; }
     public void setPhuongThuc(String phuongThuc) { this.phuongThuc = phuongThuc; }
+
+    public int getSoVe() { return soVe; }
+    public void setSoVe(int soVe) { this.soVe = soVe; }
+
+    public int getSoMonFnb() { return soMonFnb; }
+    public void setSoMonFnb(int soMonFnb) { this.soMonFnb = soMonFnb; }
 
     public List<Ve> getDanhSachVe() { return danhSachVe; }
     public void setDanhSachVe(List<Ve> danhSachVe) { this.danhSachVe = danhSachVe; }

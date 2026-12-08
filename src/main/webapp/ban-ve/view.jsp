@@ -21,6 +21,12 @@
                     sessionStorage.removeItem('pos_is_paid');
                     return;
                 }
+                if (params.get('fnbOnly') === '1' || (params.get('step') === '3' && !params.get('maSuat'))) {
+                    sessionStorage.removeItem('pos_ma_suat');
+                    sessionStorage.removeItem('pos_selected_seats');
+                    sessionStorage.setItem('pos_active_url', window.location.pathname + window.location.search);
+                    return;
+                }
                 if (!window.location.search && sessionStorage.getItem('pos_is_paid') !== 'true') {
                     const savedUrl = sessionStorage.getItem('pos_active_url');
                     const currentUrl = window.location.pathname + window.location.search;
@@ -40,7 +46,7 @@
 <div class="app-shell">
     <!-- 1. MENU ĐIỀU HƯỚNG BÊN TRÁI (TỰ ĐỘNG THEO QUYỀN QUẢN LÝ / NHÂN VIÊN) -->
     <c:choose>
-        <c:when test="${sessionScope.userRole == 'NhanVien' || sessionScope.userRole == 'Nhân viên'}">
+        <c:when test="${sessionScope.userRole != 'QuanLy' && sessionScope.userRole != 'Quản lý'}">
             <jsp:include page="/menunv.jsp" />
         </c:when>
         <c:otherwise>
@@ -61,15 +67,28 @@
                 </span>
             </div>
 
-            <!-- Stepper 3 bước ở góc trên bên phải -->
+            <!-- Stepper 3 bước (Vé) hoặc Tiêu đề Bán Bắp nước lẻ -->
             <div class="pos-stepper-dark">
-                <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=1"
-                   class="step-pill-btn ${currentStep == 1 ? 'active' : ''}">
-                    1. Phim & Suất chiếu
-                </a>
-
                 <c:choose>
+                    <c:when test="${isFnbOnly}">
+                        <span class="step-pill-btn active">
+                            🍿 Bán Bắp nước / Combo riêng (Không cần vé)
+                        </span>
+                        <a href="javascript:void(0)"
+                           onclick="proceedToFnbCheckout('${pageContext.request.contextPath}/thanh-toan?fnbOnly=1')"
+                           class="step-pill-btn">
+                            Thanh toán luôn →
+                        </a>
+                        <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=1"
+                           class="step-pill-btn">
+                            ← Quay lại Bán vé (3 bước)
+                        </a>
+                    </c:when>
                     <c:when test="${not empty selectedSuat}">
+                        <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=1"
+                           class="step-pill-btn ${currentStep == 1 ? 'active' : ''}">
+                            1. Phim & Suất chiếu
+                        </a>
                         <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}&step=2"
                            class="step-pill-btn ${currentStep == 2 ? 'active' : ''}">
                             2. Chọn ghế
@@ -85,30 +104,35 @@
                             4. Thanh toán
                         </a>
                     </c:when>
-                    <c:when test="${isFnbOnly}">
-                        <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=3&fnbOnly=1"
-                           class="step-pill-btn ${currentStep == 3 ? 'active' : ''}">
-                            🍿 Bán bắp nước lẻ (F&B)
-                        </a>
-                        <a href="javascript:void(0)"
-                           onclick="proceedToFnbCheckout('${pageContext.request.contextPath}/thanh-toan?fnbOnly=1')"
-                           class="step-pill-btn ${currentStep == 4 ? 'active' : ''}">
-                            Thanh toán F&B
-                        </a>
-                    </c:when>
                     <c:otherwise>
-                        <span class="step-pill-btn disabled">2. Chọn ghế</span>
-                        <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=3&fnbOnly=1"
-                           class="step-pill-btn" title="Mua thêm bắp nước / combo không cần vé">
-                            🍿 Bán bắp nước lẻ
+                        <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=1"
+                           class="step-pill-btn ${currentStep == 1 ? 'active' : ''}">
+                            1. Phim & Suất chiếu
                         </a>
+                        <span class="step-pill-btn disabled">2. Chọn ghế</span>
+                        <span class="step-pill-btn disabled">3. Chọn Combo</span>
                         <span class="step-pill-btn disabled">4. Thanh toán</span>
+                        <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=3&fnbOnly=1"
+                           class="step-pill-btn" style="background:#e11d48; border-color:#e11d48; color:#fff;"
+                           title="Bán bắp nước / combo riêng không cần chọn ghế">
+                            🍿 Bán Bắp nước riêng
+                        </a>
                     </c:otherwise>
                 </c:choose>
             </div>
         </header>
 
         <main class="content-area" style="padding: 16px 20px;">
+            <c:if test="${caMigrationReady && caDangMo == null}">
+                <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
+                        ⚠️ <strong>Chưa có ca bán hàng nào đang mở!</strong> Vui lòng mở ca &amp; nhập tiền đầu ca trước khi lập hóa đơn / thu tiền.
+                    </div>
+                    <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
+                        Mở ca bán hàng ngay →
+                    </a>
+                </div>
+            </c:if>
             <!-- BỐ CỤC 2 CỘT: CỘT THAO TÁC BÊN TRÁI & CHI TIẾT HÓA ĐƠN BÊN PHẢI -->
             <div class="pos-container">
                 <!-- CỘT TRÁI: HIỂN THỊ TỪNG BƯỚC THEO JSP RIÊNG BIỆT (KHÔNG DÙNG STEP1/2) -->
@@ -141,6 +165,6 @@
 
 <!-- Scripts xử lý JavaScript -->
 <script src="${pageContext.request.contextPath}/assets/js/cinema-mock.js?v=18"></script>
-<script src="${pageContext.request.contextPath}/assets/js/ban-ve.js?v=10"></script>
+<script src="${pageContext.request.contextPath}/assets/js/ban-ve.js?v=11"></script>
 </body>
 </html>

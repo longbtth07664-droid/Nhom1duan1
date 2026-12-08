@@ -64,6 +64,10 @@
                                     <input type="text" class="form-control" value="Quản Lý" readonly style="background: #f1f3f5; color: #495057; cursor: not-allowed;">
                                     <input type="hidden" name="vaiTro" value="QuanLy">
                                 </c:when>
+                                <c:when test="${tk.vaiTro == 'ThuNgan' || tk.vaiTro == 'Thu ngân'}">
+                                    <input type="text" class="form-control" value="Thu Ngân" readonly style="background: #f1f3f5; color: #495057; cursor: not-allowed;">
+                                    <input type="hidden" name="vaiTro" value="ThuNgan">
+                                </c:when>
                                 <c:otherwise>
                                     <input type="text" class="form-control" value="Nhân Viên" readonly style="background: #f1f3f5; color: #495057; cursor: not-allowed;">
                                     <input type="hidden" name="vaiTro" value="NhanVien">

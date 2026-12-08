@@ -583,7 +583,7 @@
 <div class="app-shell">
     <!-- MENU BÊN TRÁI -->
     <c:choose>
-        <c:when test="${sessionScope.userRole == 'NhanVien' || sessionScope.userRole == 'Nhân viên'}">
+        <c:when test="${sessionScope.userRole != 'QuanLy' && sessionScope.userRole != 'Quản lý'}">
             <jsp:include page="/menunv.jsp" />
         </c:when>
         <c:otherwise>
@@ -594,6 +594,16 @@
     <!-- NỘI DUNG CHÍNH -->
     <main class="main-content">
         <!-- TOPBAR -->
+        <c:if test="${caMigrationReady && caDangMo == null}">
+            <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
+                    ⚠️ <strong>Chưa có ca bán hàng nào đang mở!</strong> Hệ thống sẽ chặn chốt hóa đơn cho đến khi bạn mở ca.
+                </div>
+                <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
+                    Mở ca bán hàng ngay →
+                </a>
+            </div>
+        </c:if>
         <header class="topbar" style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
             <div style="display:flex; align-items:center; gap:16px;">
                 <c:choose>

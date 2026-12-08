@@ -556,6 +556,19 @@
                                     <span style="font-weight:700; color:#e11d48; background:#ffe4e6; padding:3px 8px; border-radius:6px;">
                                         #HD${hd.maDatVe}
                                     </span>
+                                    <div style="margin-top:4px;">
+                                        <c:choose>
+                                            <c:when test="${hd.soVe > 0 && hd.soMonFnb > 0}">
+                                                <span style="font-size:10.5px; font-weight:700; color:#0369a1; background:#e0f2fe; padding:1px 6px; border-radius:4px;">🎟️ ${hd.soVe} vé + ${hd.soMonFnb} F&amp;B</span>
+                                            </c:when>
+                                            <c:when test="${hd.soVe > 0}">
+                                                <span style="font-size:10.5px; font-weight:700; color:#475569; background:#f1f5f9; padding:1px 6px; border-radius:4px;">🎟️ ${hd.soVe} vé</span>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <span style="font-size:10.5px; font-weight:700; color:#c2410c; background:#fff7ed; border:1px solid #fed7aa; padding:1px 6px; border-radius:4px;">🍿 Chỉ Bắp nước (${hd.soMonFnb})</span>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </div>
                                 </td>
                                 <td>${hd.ngayDatFormatted}</td>
                                 <td>
