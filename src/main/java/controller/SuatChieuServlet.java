@@ -102,15 +102,7 @@ public class SuatChieuServlet extends HttpServlet {
 
         String uri = req.getRequestURI();
         if (uri.contains("cancel")) {
-            String idStr = req.getParameter("id");
-            String lyDo = req.getParameter("lyDo");
-            if (idStr != null && !idStr.trim().isEmpty()) {
-                try {
-                    int id = Integer.parseInt(idStr.trim());
-                    suatChieuRepo.cancel(id, lyDo);
-                } catch (NumberFormatException ignored) {}
-            }
-            resp.sendRedirect(req.getContextPath() + "/suat-chieu/view");
+            handleCancel(req, resp);
             return;
         }
 
@@ -164,16 +156,29 @@ public class SuatChieuServlet extends HttpServlet {
         } else if (uri.contains("update")) {
             saveSuatChieu(req, resp, true);
         } else if (uri.contains("cancel")) {
-            String idStr = req.getParameter("id");
-            String lyDo = req.getParameter("lyDo");
-            if (idStr != null && !idStr.trim().isEmpty()) {
-                try {
-                    int id = Integer.parseInt(idStr.trim());
-                    suatChieuRepo.cancel(id, lyDo);
-                } catch (NumberFormatException ignored) {}
-            }
-            resp.sendRedirect(req.getContextPath() + "/suat-chieu/view");
+            handleCancel(req, resp);
         }
+    }
+
+    private void handleCancel(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        String idStr = req.getParameter("id");
+        String lyDo = req.getParameter("lyDo");
+        if (idStr != null && !idStr.trim().isEmpty()) {
+            try {
+                int id = Integer.parseInt(idStr.trim());
+                int bookedCount = suatChieuRepo.getBookedSeatIds(id).size();
+                if (bookedCount > 0) {
+                    SuatChieu sc = suatChieuRepo.getOne(id);
+                    String code = sc != null ? sc.getMaSuatFormatted() : ("SC" + id);
+                    req.getSession(true).setAttribute("flashWarning",
+                            "Suất chiếu " + code + " đã có " + bookedCount + " vé được đặt/bán, không thể hủy lịch chiếu!");
+                } else {
+                    suatChieuRepo.cancel(id, lyDo);
+                    req.getSession(true).setAttribute("flashSuccess", "Đã hủy suất chiếu thành công!");
+                }
+            } catch (NumberFormatException ignored) {}
+        }
+        resp.sendRedirect(req.getContextPath() + "/suat-chieu/view");
     }
 
     private void renderView(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {

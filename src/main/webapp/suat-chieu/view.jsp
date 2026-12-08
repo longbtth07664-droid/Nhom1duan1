@@ -992,13 +992,23 @@
                                                             </c:otherwise>
                                                         </c:choose>
                                                         <c:if test="${sc.trangThai != 'Đã hủy'}">
-                                                            <button type="button" class="btn-action-icon btn-cancel" style="width:22px; height:22px; font-size:10.5px;" title="Hủy suất"
-                                                                    data-id="${sc.maSuat}"
-                                                                    data-code="${sc.maSuatFormatted}"
-                                                                    data-tenphim="<c:out value='${sc.phim.tenPhim}'/>"
-                                                                    onclick="openCancelModalFromBtn(this)">
-                                                                <i class="fa-solid fa-ban"></i>
-                                                            </button>
+                                                            <c:choose>
+                                                                <c:when test="${bookedCnt > 0}">
+                                                                    <span class="btn-action-icon" style="width:22px; height:22px; font-size:10.5px; background:#f1f5f9; color:#94a3b8; border-color:#e2e8f0; cursor:not-allowed;"
+                                                                          title="Suất đã có ${bookedCnt} vé bán — Không thể hủy suất chiếu">
+                                                                        <i class="fa-solid fa-ban"></i>
+                                                                    </span>
+                                                                </c:when>
+                                                                <c:otherwise>
+                                                                    <button type="button" class="btn-action-icon btn-cancel" style="width:22px; height:22px; font-size:10.5px;" title="Hủy suất"
+                                                                            data-id="${sc.maSuat}"
+                                                                            data-code="${sc.maSuatFormatted}"
+                                                                            data-tenphim="<c:out value='${sc.phim.tenPhim}'/>"
+                                                                            onclick="openCancelModalFromBtn(this)">
+                                                                        <i class="fa-solid fa-ban"></i>
+                                                                    </button>
+                                                                </c:otherwise>
+                                                            </c:choose>
                                                         </c:if>
                                                         <a href="${pageContext.request.contextPath}/suat-chieu/detail?id=${sc.maSuat}"
                                                            class="btn-action-icon btn-view" style="width:22px; height:22px; font-size:10.5px;" title="Chi tiết"
