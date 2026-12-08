@@ -38,7 +38,7 @@
             </div>
         </c:when>
 
-        <c:when test="${isFnbOnly || empty selectedSuat}">
+        <c:when test="${isFnbOnly}">
             <div class="cart-movie-highlight" style="background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:12px;">
                 <h2 class="cart-movie-name" style="color:#c2410c; font-size:15px;">🍿 ĐƠN BẮP NƯỚC ĐỘC LẬP</h2>
                 <div class="cart-sub-meta" style="color:#9a3412;">

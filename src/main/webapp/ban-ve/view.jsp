@@ -61,7 +61,7 @@
             <div class="pos-shift-info">
                 <button type="button" class="mobile-menu-btn" onclick="toggleSidebar()" style="color:#ffffff;">☰</button>
                 <span>
-                    Ca làm việc: <strong>Sáng</strong> • Thu ngân:
+                    Ca làm việc: <strong>${caDangMo != null ? caDangMo.tenCa : 'Chưa mở ca'}</strong> • Thu ngân:
                     <strong><%= session.getAttribute("userName") != null ? session.getAttribute("userName") : "Trần Văn Quản" %></strong>
                     (<%= session.getAttribute("userRole") != null ? session.getAttribute("userRole") : "QL" %>)
                 </span>
@@ -72,22 +72,18 @@
                 <c:choose>
                     <c:when test="${isFnbOnly}">
                         <span class="step-pill-btn active">
-                            🍿 Bán Bắp nước / Combo riêng (Không cần vé)
+                            1. Chọn Bắp nước &amp; Combo
                         </span>
                         <a href="javascript:void(0)"
                            onclick="proceedToFnbCheckout('${pageContext.request.contextPath}/thanh-toan?fnbOnly=1')"
                            class="step-pill-btn">
-                            Thanh toán luôn →
-                        </a>
-                        <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=1"
-                           class="step-pill-btn">
-                            ← Quay lại Bán vé (3 bước)
+                            2. Thanh toán luôn →
                         </a>
                     </c:when>
                     <c:when test="${not empty selectedSuat}">
                         <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=1"
                            class="step-pill-btn ${currentStep == 1 ? 'active' : ''}">
-                            1. Phim & Suất chiếu
+                            1. Phim &amp; Suất chiếu
                         </a>
                         <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}&step=2"
                            class="step-pill-btn ${currentStep == 2 ? 'active' : ''}">
@@ -96,7 +92,7 @@
                         <a href="javascript:void(0)"
                            onclick="proceedToCombo('${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}&step=3')"
                            class="step-pill-btn ${currentStep == 3 ? 'active' : ''}">
-                            3. Chọn Bắp nước & Combo
+                            3. Chọn Combo
                         </a>
                         <a href="javascript:void(0)"
                            onclick="proceedToCheckout('${pageContext.request.contextPath}/thanh-toan?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}')"
@@ -107,22 +103,35 @@
                     <c:otherwise>
                         <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=1"
                            class="step-pill-btn ${currentStep == 1 ? 'active' : ''}">
-                            1. Phim & Suất chiếu
+                            1. Phim &amp; Suất chiếu
                         </a>
                         <span class="step-pill-btn disabled">2. Chọn ghế</span>
                         <span class="step-pill-btn disabled">3. Chọn Combo</span>
                         <span class="step-pill-btn disabled">4. Thanh toán</span>
-                        <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=3&fnbOnly=1"
-                           class="step-pill-btn" style="background:#e11d48; border-color:#e11d48; color:#fff;"
-                           title="Bán bắp nước / combo riêng không cần chọn ghế">
-                            🍿 Bán Bắp nước riêng
-                        </a>
                     </c:otherwise>
                 </c:choose>
             </div>
         </header>
 
         <main class="content-area" style="padding: 16px 20px;">
+            <!-- Thanh chuyển chế độ bán hàng trong POS: Bán vé (3 bước) vs Bán Combo/Bắp nước riêng -->
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                <div style="display:inline-flex; background:#e2e8f0; padding:4px; border-radius:12px; gap:4px;">
+                    <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=1"
+                       style="text-decoration:none; padding:8px 16px; border-radius:9px; font-size:13px; font-weight:700; display:inline-flex; align-items:center; gap:6px; transition:all 0.15s; ${!isFnbOnly ? 'background:#ffffff; color:#e11d48; box-shadow:0 1px 4px rgba(15,23,42,0.1);' : 'color:#475569;'}">
+                        🎟️ Bán Vé Xem Phim (3 bước)
+                    </a>
+                    <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&step=3&fnbOnly=1"
+                       style="text-decoration:none; padding:8px 16px; border-radius:9px; font-size:13px; font-weight:700; display:inline-flex; align-items:center; gap:6px; transition:all 0.15s; ${isFnbOnly ? 'background:#ffffff; color:#c2410c; box-shadow:0 1px 4px rgba(15,23,42,0.1);' : 'color:#475569;'}">
+                        🍿 Bán Bắp Nước / Combo Riêng (Không cần vé)
+                    </a>
+                </div>
+                <c:if test="${caDangMo != null}">
+                    <span style="font-size:12px; font-weight:700; color:#15803d; background:#dcfce7; border:1px solid #86efac; padding:5px 12px; border-radius:999px;">
+                        ● Đang mở: ${caDangMo.tenCa} (#Ca${caDangMo.maCa})
+                    </span>
+                </c:if>
+            </div>
             <c:if test="${caMigrationReady && caDangMo == null}">
                 <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                     <div style="color:#9f1239; font-size:13.5px; font-weight:600;">

@@ -18,10 +18,6 @@
             <span>Bán vé tại quầy (POS)</span>
         </a>
 
-        <a href="${pageContext.request.contextPath}/ban-ve?step=3&fnbOnly=1" class="nav-item">
-            <span>Bán bắp nước lẻ</span>
-        </a>
-
         <a href="${pageContext.request.contextPath}/ca-ban-hang" class="nav-item">
             <span>Ca bán hàng</span>
         </a>

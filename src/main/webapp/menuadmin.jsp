@@ -24,11 +24,6 @@
             <span>Bán vé tại quầy (POS)</span>
         </a>
 
-        <%-- 2.1 Bán bắp nước & Combo lẻ (không cần vé) --%>
-        <a href="${pageContext.request.contextPath}/ban-ve?step=3&fnbOnly=1" class="nav-item">
-            <span>Bán bắp nước lẻ</span>
-        </a>
-
         <%-- 2.5 Ca bán hàng & Thu chi két --%>
         <a href="${pageContext.request.contextPath}/ca-ban-hang" class="nav-item">
             <span>Ca bán hàng</span>
