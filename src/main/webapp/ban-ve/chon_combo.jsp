@@ -154,16 +154,18 @@
         </c:choose>
     </div>
 
-    <!-- Nút điều hướng chuyển tiếp -->
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:24px; padding-top:16px; border-top:1px solid #e2e8f0; flex-wrap:wrap; gap:12px;">
-        <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}&step=2"
-           class="btn btn-outline btn-sm" style="text-decoration:none;">
-            ← Quay lại chọn ghế ngồi
-        </a>
-        <a href="javascript:void(0)"
-           onclick="proceedToCheckout('${pageContext.request.contextPath}/thanh-toan?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}')"
-           class="btn btn-pink" style="text-decoration:none; font-weight:700;">
-            ✓ Xác nhận đơn & Tiếp tục sang thanh toán →
-        </a>
-    </div>
+    <!-- Nút điều hướng chuyển tiếp (chỉ hiện khi đang bán vé kèm ghế; chế độ bán F&B độc lập dùng nút ở cột Chi tiết hóa đơn) -->
+    <c:if test="${!isFnbOnly && not empty selectedSuat}">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:24px; padding-top:16px; border-top:1px solid #e2e8f0; flex-wrap:wrap; gap:12px;">
+            <a href="${pageContext.request.contextPath}/ban-ve?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}&step=2"
+               class="btn btn-outline btn-sm" style="text-decoration:none;">
+                ← Quay lại chọn ghế ngồi
+            </a>
+            <a href="javascript:void(0)"
+               onclick="proceedToCheckout('${pageContext.request.contextPath}/thanh-toan?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}')"
+               class="btn btn-pink" style="text-decoration:none; font-weight:700;">
+                ✓ Xác nhận đơn & Tiếp tục sang thanh toán →
+            </a>
+        </div>
+    </c:if>
 </div>
