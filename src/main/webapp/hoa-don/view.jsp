@@ -529,7 +529,7 @@
                 <table class="custom-table" style="min-width: 700px;">
                 <thead>
                 <tr>
-                    <th style="width:100px;">Mã HĐ</th>
+                    <th style="width:155px; white-space:nowrap;">Mã HĐ</th>
                     <th>Thời gian lập</th>
                     <th>Khách hàng</th>
                     <th>Thu ngân</th>
@@ -552,20 +552,20 @@
                     <c:otherwise>
                         <c:forEach items="${danhSachHoaDon}" var="hd">
                             <tr>
-                                <td>
-                                    <span style="font-weight:700; color:#e11d48; background:#ffe4e6; padding:3px 8px; border-radius:6px;">
+                                <td style="white-space:nowrap;">
+                                    <span style="display:inline-block; font-weight:700; color:#e11d48; background:#ffe4e6; padding:3px 8px; border-radius:6px;">
                                         #HD${hd.maDatVe}
                                     </span>
                                     <div style="margin-top:4px;">
                                         <c:choose>
                                             <c:when test="${hd.soVe > 0 && hd.soMonFnb > 0}">
-                                                <span style="font-size:10.5px; font-weight:700; color:#0369a1; background:#e0f2fe; padding:1px 6px; border-radius:4px;">🎟️ ${hd.soVe} vé + ${hd.soMonFnb} F&amp;B</span>
+                                                <span style="display:inline-flex; align-items:center; gap:3px; white-space:nowrap; font-size:10.5px; font-weight:700; color:#0369a1; background:#e0f2fe; padding:2px 7px; border-radius:4px;">🎟️ ${hd.soVe} vé + ${hd.soMonFnb} F&amp;B</span>
                                             </c:when>
                                             <c:when test="${hd.soVe > 0}">
-                                                <span style="font-size:10.5px; font-weight:700; color:#475569; background:#f1f5f9; padding:1px 6px; border-radius:4px;">🎟️ ${hd.soVe} vé</span>
+                                                <span style="display:inline-flex; align-items:center; gap:3px; white-space:nowrap; font-size:10.5px; font-weight:700; color:#475569; background:#f1f5f9; padding:2px 7px; border-radius:4px;">🎟️ ${hd.soVe} vé</span>
                                             </c:when>
                                             <c:otherwise>
-                                                <span style="font-size:10.5px; font-weight:700; color:#c2410c; background:#fff7ed; border:1px solid #fed7aa; padding:1px 6px; border-radius:4px;">🍿 Chỉ Bắp nước (${hd.soMonFnb})</span>
+                                                <span style="display:inline-flex; align-items:center; gap:3px; white-space:nowrap; font-size:10.5px; font-weight:700; color:#c2410c; background:#fff7ed; border:1px solid #fed7aa; padding:2px 7px; border-radius:4px;">🍿 Chỉ Bắp nước (${hd.soMonFnb})</span>
                                             </c:otherwise>
                                         </c:choose>
                                     </div>
