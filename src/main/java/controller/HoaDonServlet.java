@@ -27,7 +27,12 @@ public class HoaDonServlet extends HttpServlet {
         resp.setCharacterEncoding("UTF-8");
 
         String action = req.getParameter("action");
+        entity.TaiKhoan user = (entity.TaiKhoan)req.getSession().getAttribute("currentUser");
 
+        if ("payNow".equalsIgnoreCase(action) || "cancel".equalsIgnoreCase(action)) {
+            resp.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+            return;
+        }
         // 1. API trả về JSON chi tiết hóa đơn (cho modal xem lại & in vé)
         if ("detail".equalsIgnoreCase(action)) {
             resp.setContentType("application/json;charset=UTF-8");
@@ -63,7 +68,7 @@ public class HoaDonServlet extends HttpServlet {
                 json.append("\"tamTinhFormatted\":\"").append(escapeJson(df.format(tamTinh) + " đ")).append("\",");
                 json.append("\"tenKhachHang\":\"").append(escapeJson(hd.getTenKhachHang())).append("\",");
                 json.append("\"sdtKhachHang\":\"").append(escapeJson(hd.getSdtKhachHang() != null ? hd.getSdtKhachHang() : "")).append("\",");
-                json.append("\"tenThuNgan\":\"").append(escapeJson(hd.getTenThuNgan() != null ? hd.getTenThuNgan() : "Thu ngân")).append("\",");
+                json.append("\"tenThuNgan\":\"").append(escapeJson(hd.getTenThuNgan() != null ? hd.getTenThuNgan() : "Nhân viên")).append("\",");
                 json.append("\"phuongThuc\":\"").append(escapeJson(hd.getPhuongThuc())).append("\",");
                 json.append("\"trangThai\":\"").append(escapeJson(hd.getTrangThai())).append("\",");
 
@@ -112,64 +117,8 @@ public class HoaDonServlet extends HttpServlet {
             return;
         }
 
-        // 2. API Thu tiền hóa đơn Chờ thanh toán
-        if ("payNow".equalsIgnoreCase(action)) {
-            resp.setContentType("application/json;charset=UTF-8");
-            String idStr = req.getParameter("id");
-            String phuongThuc = req.getParameter("phuongThuc");
-            if (idStr == null || idStr.trim().isEmpty()) {
-                resp.getWriter().write("{\"success\":false,\"message\":\"Thiếu mã hóa đơn cần thu tiền!\"}");
-                return;
-            }
-            try {
-                int id = Integer.parseInt(idStr.trim());
-                int maTK = 1;
-                jakarta.servlet.http.HttpSession sess = req.getSession(false);
-                if (sess != null && sess.getAttribute("currentUser") instanceof entity.TaiKhoan) {
-                    Integer tkId = ((entity.TaiKhoan) sess.getAttribute("currentUser")).getMaTK();
-                    if (tkId != null) maTK = tkId;
-                }
-                boolean ok = hoaDonRepo.hoanTatThanhToan(id, maTK, phuongThuc, null);
-                if (ok) {
-                    resp.getWriter().write("{\"success\":true,\"message\":\"Đã thu tiền và hoàn tất hóa đơn #" + id + " thành công!\",\"maDatVe\":" + id + "}");
-                } else {
-                    String errDetail = hoaDonRepo.getLastError();
-                    String msg = (errDetail != null && !errDetail.trim().isEmpty())
-                            ? errDetail
-                            : ("Không thể cập nhật thanh toán cho hóa đơn #" + id);
-                    resp.getWriter().write("{\"success\":false,\"message\":\"" + escapeJson(msg) + "\"}");
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-                resp.getWriter().write("{\"success\":false,\"message\":\"Lỗi: " + escapeJson(e.getMessage()) + "\"}");
-            }
-            return;
-        }
-
-        // 3. API Hủy đơn hàng Chờ thanh toán
-        if ("cancel".equalsIgnoreCase(action)) {
-            resp.setContentType("application/json;charset=UTF-8");
-            String idStr = req.getParameter("id");
-            if (idStr == null || idStr.trim().isEmpty()) {
-                resp.getWriter().write("{\"success\":false,\"message\":\"Thiếu mã hóa đơn cần hủy!\"}");
-                return;
-            }
-            try {
-                int id = Integer.parseInt(idStr.trim());
-                boolean ok = hoaDonRepo.huyHoaDon(id);
-                if (ok) {
-                    resp.getWriter().write("{\"success\":true,\"message\":\"Đã hủy hóa đơn #" + id + " và giải phóng ghế thành công!\"}");
-                } else {
-                    resp.getWriter().write("{\"success\":false,\"message\":\"Không thể hủy hóa đơn #" + id + "\"}");
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-                resp.getWriter().write("{\"success\":false,\"message\":\"Lỗi: " + escapeJson(e.getMessage()) + "\"}");
-            }
-            return;
-        }
-
         // 4. Mặc định: Hiển thị trang Quản lý hóa đơn & Thống kê
+        req.setAttribute("caDangMo", new repository.CaBanHangRepository().caDuocBan(user));
         String keyword = req.getParameter("keyword");
         String fromDate = req.getParameter("fromDate");
         String toDate = req.getParameter("toDate");
@@ -224,6 +173,71 @@ public class HoaDonServlet extends HttpServlet {
         req.setAttribute("trangThai", trangThai);
 
         req.getRequestDispatcher("/hoa-don/view.jsp").forward(req, resp);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        req.setCharacterEncoding("UTF-8");
+        resp.setCharacterEncoding("UTF-8");
+        String action = req.getParameter("action");
+        entity.TaiKhoan user = (entity.TaiKhoan) req.getSession().getAttribute("currentUser");
+        if (user == null) {
+            resp.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+            return;
+        }
+
+        // 2. API Thu tiền hóa đơn Chờ thanh toán
+        if ("payNow".equalsIgnoreCase(action)) {
+            resp.setContentType("application/json;charset=UTF-8");
+            String idStr = req.getParameter("id");
+            String phuongThuc = req.getParameter("phuongThuc");
+            if (idStr == null || idStr.trim().isEmpty()) {
+                resp.getWriter().write("{\"success\":false,\"message\":\"Thiếu mã hóa đơn cần thu tiền!\"}");
+                return;
+            }
+            try {
+                int id = Integer.parseInt(idStr.trim());
+                boolean ok = hoaDonRepo.hoanTatThanhToan(id, user.getMaTK(), phuongThuc, null, Integer.parseInt(req.getParameter("maCa")));
+                if (ok) {
+                    resp.getWriter().write("{\"success\":true,\"message\":\"Đã thu tiền và hoàn tất hóa đơn #" + id + " thành công!\",\"maDatVe\":" + id + "}");
+                } else {
+                    String errDetail = hoaDonRepo.getLastError();
+                    String msg = (errDetail != null && !errDetail.trim().isEmpty())
+                            ? errDetail
+                            : ("Không thể cập nhật thanh toán cho hóa đơn #" + id);
+                    resp.getWriter().write("{\"success\":false,\"message\":\"" + escapeJson(msg) + "\"}");
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+                resp.getWriter().write("{\"success\":false,\"message\":\"Lỗi: " + escapeJson(e.getMessage()) + "\"}");
+            }
+            return;
+        }
+
+        // 3. API Hủy đơn hàng Chờ thanh toán
+        if ("cancel".equalsIgnoreCase(action)) {
+            resp.setContentType("application/json;charset=UTF-8");
+            String idStr = req.getParameter("id");
+            if (idStr == null || idStr.trim().isEmpty()) {
+                resp.getWriter().write("{\"success\":false,\"message\":\"Thiếu mã hóa đơn cần hủy!\"}");
+                return;
+            }
+            try {
+                int id = Integer.parseInt(idStr.trim());
+                boolean ok = hoaDonRepo.huyHoaDon(id, user.getMaTK(), Integer.parseInt(req.getParameter("maCa")));
+                if (ok) {
+                    resp.getWriter().write("{\"success\":true,\"message\":\"Đã hủy hóa đơn #" + id + " và giải phóng ghế thành công!\"}");
+                } else {
+                    resp.getWriter().write("{\"success\":false,\"message\":\"Không thể hủy hóa đơn #" + id + "\"}");
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+                resp.getWriter().write("{\"success\":false,\"message\":\"Lỗi: " + escapeJson(e.getMessage()) + "\"}");
+            }
+            return;
+        }
+
+        resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
     }
 
     private String escapeJson(String s) {

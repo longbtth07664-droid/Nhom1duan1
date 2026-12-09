@@ -32,7 +32,7 @@ public class TaiKhoan {
     private String diaChi;
 
     @Column(name = "VaiTro", nullable = false, length = 30)
-    private String vaiTro; // 'QuanLy', 'ThuNgan', 'NhanVien'
+    private String vaiTro; // 'QuanLy', 'NhanVien'
 
     @Column(name = "Username", nullable = false, unique = true, length = 50)
     private String username;

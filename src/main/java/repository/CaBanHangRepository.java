@@ -32,7 +32,7 @@ public class CaBanHangRepository {
     public boolean isMigrationReady() {
         String sql = "SELECT CASE WHEN OBJECT_ID(N'dbo.CaBanHang', N'U') IS NOT NULL " +
                 "AND OBJECT_ID(N'dbo.GiaoDichCa', N'U') IS NOT NULL " +
-                "AND OBJECT_ID(N'dbo.v_CaBanHang', N'V') IS NOT NULL THEN 1 ELSE 0 END AS Ready";
+                "AND OBJECT_ID(N'dbo.USP_Ca_DuyetPhieu', N'P') IS NOT NULL AND COL_LENGTH('dbo.v_CaBanHang','MaNhanVien') IS NOT NULL THEN 1 ELSE 0 END AS Ready";
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
@@ -48,9 +48,9 @@ public class CaBanHangRepository {
      */
     public CaBanHang getCaDangMo() {
         if (!isMigrationReady()) return null;
-        String sql = "SELECT v.*, tkMo.HoTen AS TenNguoiMo, tkChot.HoTen AS TenNguoiChot " +
+        String sql = "SELECT v.*, nv.HoTen AS TenNhanVien, tkMo.HoTen AS TenNguoiMo, tkChot.HoTen AS TenNguoiChot " +
                 "FROM dbo.v_CaBanHang v " +
-                "LEFT JOIN dbo.TaiKhoan tkMo ON v.MaTKMo = tkMo.MaTK " +
+                "LEFT JOIN dbo.TaiKhoan nv ON nv.MaTK=v.MaNhanVien LEFT JOIN dbo.TaiKhoan tkMo ON v.MaTKMo = tkMo.MaTK " +
                 "LEFT JOIN dbo.TaiKhoan tkChot ON v.MaTKChot = tkChot.MaTK " +
                 "WHERE v.DangMo = 1";
         try (Connection conn = getConnection();
@@ -67,9 +67,9 @@ public class CaBanHangRepository {
 
     public CaBanHang getById(int maCa) {
         if (!isMigrationReady()) return null;
-        String sql = "SELECT v.*, tkMo.HoTen AS TenNguoiMo, tkChot.HoTen AS TenNguoiChot " +
+        String sql = "SELECT v.*, nv.HoTen AS TenNhanVien, tkMo.HoTen AS TenNguoiMo, tkChot.HoTen AS TenNguoiChot " +
                 "FROM dbo.v_CaBanHang v " +
-                "LEFT JOIN dbo.TaiKhoan tkMo ON v.MaTKMo = tkMo.MaTK " +
+                "LEFT JOIN dbo.TaiKhoan nv ON nv.MaTK=v.MaNhanVien LEFT JOIN dbo.TaiKhoan tkMo ON v.MaTKMo = tkMo.MaTK " +
                 "LEFT JOIN dbo.TaiKhoan tkChot ON v.MaTKChot = tkChot.MaTK " +
                 "WHERE v.MaCa = ?";
         try (Connection conn = getConnection();
@@ -84,21 +84,19 @@ public class CaBanHangRepository {
         return null;
     }
 
-    public List<CaBanHang> getLichSuCa(int limit) {
+    public List<CaBanHang> getLichSuCa(int limit, Integer nhanVien) {
         List<CaBanHang> list = new ArrayList<>();
         if (!isMigrationReady()) return list;
         int top = limit > 0 ? limit : 30;
-        String sql = "SELECT TOP " + top + " v.*, tkMo.HoTen AS TenNguoiMo, tkChot.HoTen AS TenNguoiChot " +
+        String sql = "SELECT TOP " + top + " v.*, nv.HoTen AS TenNhanVien, tkMo.HoTen AS TenNguoiMo, tkChot.HoTen AS TenNguoiChot " +
                 "FROM dbo.v_CaBanHang v " +
-                "LEFT JOIN dbo.TaiKhoan tkMo ON v.MaTKMo = tkMo.MaTK " +
+                "LEFT JOIN dbo.TaiKhoan nv ON nv.MaTK=v.MaNhanVien LEFT JOIN dbo.TaiKhoan tkMo ON v.MaTKMo = tkMo.MaTK " +
                 "LEFT JOIN dbo.TaiKhoan tkChot ON v.MaTKChot = tkChot.MaTK " +
-                "ORDER BY v.MaCa DESC";
+                (nhanVien == null ? "" : "WHERE v.MaNhanVien=? ") + "ORDER BY v.MaCa DESC";
         try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                list.add(mapCa(rs));
-            }
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            if (nhanVien != null) ps.setInt(1, nhanVien);
+            try (ResultSet rs = ps.executeQuery()) { while (rs.next()) list.add(mapCa(rs)); }
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -150,85 +148,84 @@ public class CaBanHangRepository {
         return list;
     }
 
-    public CaBanHang moCa(int maTK, BigDecimal tienDauCa, String tenCa) throws SQLException {
-        String sqlWithName = "EXEC dbo.USP_Ca_Mo @MaTK = ?, @TienDauCa = ?, @TenCa = ?";
-        try (Connection conn = getConnection()) {
-            boolean hasTenCa = false;
-            try (ResultSet rsCol = conn.getMetaData().getColumns(null, null, "CaBanHang", "TenCa")) {
-                hasTenCa = rsCol.next();
-            }
-            if (hasTenCa) {
-                try (PreparedStatement ps = conn.prepareStatement(sqlWithName)) {
-                    ps.setInt(1, maTK);
-                    ps.setBigDecimal(2, tienDauCa);
-                    if (tenCa != null && !tenCa.trim().isEmpty()) {
-                        ps.setString(3, tenCa.trim());
-                    } else {
-                        ps.setNull(3, Types.NVARCHAR);
-                    }
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next()) return mapCa(rs);
-                    }
-                }
-            } else {
-                try (PreparedStatement ps = conn.prepareStatement("EXEC dbo.USP_Ca_Mo @MaTK = ?, @TienDauCa = ?")) {
-                    ps.setInt(1, maTK);
-                    ps.setBigDecimal(2, tienDauCa);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next()) return mapCa(rs);
-                    }
-                }
-            }
-        }
-        return getCaDangMo();
+    public CaBanHang caDuocBan(entity.TaiKhoan user) {
+        if (user == null) return null;
+        CaBanHang ca = getCaDangMo();
+        return ca != null && ca.isBanDuoc() && user.getMaTK().equals(ca.getMaNhanVien()) ? ca : null;
     }
 
-    public long lapPhieu(int maCa, int maTK, String loai, BigDecimal soTien, String noiDung,
-                         String maYeuCau, boolean laTienCoc, Long maPhieuCocHoan) throws SQLException {
-        String sql = "EXEC dbo.USP_Ca_LapPhieu @MaCa = ?, @MaTK = ?, @Loai = ?, @SoTien = ?, " +
-                "@NoiDung = ?, @MaYeuCau = ?, @LaTienCoc = ?, @MaPhieuCocHoan = ?";
-        try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, maCa);
-            ps.setInt(2, maTK);
-            ps.setString(3, loai);
-            ps.setBigDecimal(4, soTien);
-            ps.setString(5, noiDung);
-            ps.setString(6, maYeuCau);
-            ps.setBoolean(7, laTienCoc);
-            if (maPhieuCocHoan != null && maPhieuCocHoan > 0) {
-                ps.setLong(8, maPhieuCocHoan);
-            } else {
-                ps.setNull(8, Types.BIGINT);
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) return rs.getLong("MaPhieu");
-            }
+    public java.util.Map<Integer,String> nhanVien() throws SQLException {
+        java.util.Map<Integer,String> list = new java.util.LinkedHashMap<>();
+        try (Connection c=getConnection(); PreparedStatement ps=c.prepareStatement(
+                "SELECT MaTK,HoTen FROM dbo.TaiKhoan WHERE VaiTro IN (N'NhanVien',N'Nhân viên') AND TrangThai IN (N'Hoạt động',N'Đang làm việc') ORDER BY HoTen,MaTK");
+             ResultSet rs=ps.executeQuery()) {
+            while (rs.next()) list.put(rs.getInt(1),rs.getString(2));
         }
-        return -1;
+        return list;
     }
 
-    public CaBanHang chotCa(int maCa, int maTK, BigDecimal tienThucDem, String ghiChu) throws SQLException {
-        String sql = "EXEC dbo.USP_Ca_Chot @MaCa = ?, @MaTK = ?, @TienThucDem = ?, @GhiChu = ?";
+    public List<Integer> getDonCho(int maCa) throws SQLException {
+        List<Integer> ids = new ArrayList<>();
         try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement ps = conn.prepareStatement("SELECT MaDatVe FROM dbo.HoaDon WHERE MaCaLap=? AND TrangThai=N'Chờ thanh toán' ORDER BY MaDatVe")) {
             ps.setInt(1, maCa);
-            ps.setInt(2, maTK);
-            ps.setBigDecimal(3, tienThucDem);
-            if (ghiChu != null && !ghiChu.trim().isEmpty()) {
-                ps.setString(4, ghiChu.trim());
-            } else {
-                ps.setNull(4, Types.NVARCHAR);
-            }
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) return mapCa(rs);
+                while (rs.next()) ids.add(rs.getInt(1));
             }
         }
-        return getById(maCa);
+        return ids;
+    }
+
+    public List<java.util.Map<String,Object>> deNghi(int ca) throws SQLException {
+        List<java.util.Map<String,Object>> list=new ArrayList<>();
+        try (Connection c=getConnection(); PreparedStatement ps=c.prepareStatement(
+                "SELECT MaYeuCau,Loai,SoTien,NoiDung,TrangThai FROM dbo.DeNghiPhieuCa WHERE MaCa=? ORDER BY CASE WHEN TrangThai='CHO' THEN 0 ELSE 1 END, DuyetLucUtc DESC")) {
+            ps.setInt(1,ca);
+            try (ResultSet rs=ps.executeQuery()) {
+                while(rs.next()) {
+                    java.util.Map<String,Object> row=new java.util.HashMap<>();
+                    for(String key : new String[]{"MaYeuCau","Loai","SoTien","NoiDung","TrangThai"}) row.put(key,rs.getObject(key));
+                    list.add(row);
+                }
+            }
+        }
+        return list;
+    }
+
+    private void execute(String sql,Object... values) throws SQLException {
+        try(Connection c=getConnection(); PreparedStatement ps=c.prepareStatement(sql)) {
+            for(int i=0;i<values.length;i++) ps.setObject(i+1,values[i]);
+            boolean result = ps.execute();
+            while (result || ps.getUpdateCount() != -1) result = ps.getMoreResults();
+        }
+    }
+
+    public void moCa(int tk, BigDecimal tien, String ten, int nv) throws SQLException {
+        execute("EXEC dbo.USP_Ca_Mo ?,?,?,?",tk,tien,ten,nv);
+    }
+
+    public void banGiao(int ca,int tk,String buoc,BigDecimal tien,String ghiChu,Integer nv) throws SQLException {
+        execute("EXEC dbo.USP_Ca_BanGiao ?,?,?,?,?,?",ca,tk,buoc,tien,ghiChu,nv);
+    }
+
+    public void phieu(boolean quanLy,int ca,int tk,String loai,BigDecimal tien,String nd,String id,boolean coc,Long hoan) throws SQLException {
+        String proc=quanLy ? "dbo.USP_Ca_LapPhieu" : "dbo.USP_Ca_DeNghiPhieu";
+        execute("EXEC "+proc+" ?,?,?,?,?,?,?,?",ca,tk,loai,tien,nd,id,coc,hoan);
+    }
+
+    public void duyet(int ca,int tk,String id,boolean chapNhan) throws SQLException {
+        execute("EXEC dbo.USP_Ca_DuyetPhieu ?,?,?,?",ca,tk,id,chapNhan);
     }
 
     private CaBanHang mapCa(ResultSet rs) throws SQLException {
         CaBanHang c = new CaBanHang();
+        c.setMaNhanVien((Integer)rs.getObject("MaNhanVien"));
+        c.setTenNhanVien(rs.getString("TenNhanVien"));
+        c.setDaNhan(rs.getTimestamp("NhanLucUtc") != null);
+        c.setKiemDem(rs.getTimestamp("KiemDemLucUtc") != null);
+        c.setTienBaoCao(rs.getBigDecimal("TienBaoCao"));
+        c.setTienNop(rs.getBigDecimal("TienNop"));
+        c.setLyDoLech(rs.getString("LyDoLech"));
         c.setMaCa(rs.getInt("MaCa"));
         Date d = rs.getDate("NgayKinhDoanh");
         if (d != null) c.setNgayKinhDoanh(d.toLocalDate());

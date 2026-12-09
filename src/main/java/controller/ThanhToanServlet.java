@@ -339,9 +339,10 @@ public class ThanhToanServlet extends HttpServlet {
         // Thông tin ca bán hàng đang mở & phiếu cọc khả dụng (nếu đã cài migration ca)
         repository.CaBanHangRepository caRepo = new repository.CaBanHangRepository();
         boolean caMigrationReady = caRepo.isMigrationReady();
+        req.setAttribute("yeuCauPOS", java.util.UUID.randomUUID().toString());
         req.setAttribute("caMigrationReady", caMigrationReady);
         if (caMigrationReady) {
-            req.setAttribute("caDangMo", caRepo.getCaDangMo());
+            req.setAttribute("caDangMo", caRepo.caDuocBan((entity.TaiKhoan)req.getSession().getAttribute("currentUser")));
             req.setAttribute("phieuCocKhaDung", caRepo.getPhieuCocKhaDung());
         }
 
@@ -356,16 +357,15 @@ public class ThanhToanServlet extends HttpServlet {
 
         // Lấy thông tin tài khoản thu ngân đang đăng nhập
         HttpSession session = req.getSession(false);
-        int maTK = 1; // Mặc định Quản lý
-        if (session != null) {
-            Object curUser = session.getAttribute("currentUser");
-            if (curUser instanceof TaiKhoan) {
-                try {
-                    Integer tkId = ((TaiKhoan) curUser).getMaTK();
-                    if (tkId != null) maTK = tkId;
-                } catch (Exception ignored) {}
-            }
+        TaiKhoan nguoiBan = session == null ? null : (TaiKhoan)session.getAttribute("currentUser");
+        String maCa = req.getParameter("maCa");
+        String yeuCau = req.getParameter("yeuCau");
+        if (nguoiBan == null || maCa == null || !maCa.matches("[1-9][0-9]{0,8}") ||
+                yeuCau == null || !yeuCau.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) {
+            resp.getWriter().write("{\"success\":false,\"message\":\"Vui lòng nhận ca và mở lại trang thanh toán.\"}");
+            return;
         }
+        int maTK = nguoiBan.getMaTK();
 
         // Đọc dữ liệu gửi lên (Hỗ trợ cả JSON body lẫn Form params)
         String sdt = req.getParameter("sdt");
@@ -544,7 +544,7 @@ public class ThanhToanServlet extends HttpServlet {
         int maDatVe = hoaDonRepo.taoHoaDonThanhToan(
                 maTK, maKH, maKM, tongTien, tienGiam,
                 tienGiamDiem != null ? tienGiamDiem : BigDecimal.ZERO,
-                phuongThuc, listVe, listCombo, isPending, maPhieuCoc);
+                phuongThuc, listVe, listCombo, isPending, maPhieuCoc, Integer.parseInt(maCa), yeuCau);
 
         if (maDatVe > 0) {
             if (isPending) {

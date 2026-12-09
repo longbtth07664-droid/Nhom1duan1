@@ -532,7 +532,7 @@
                     <th style="width:155px; white-space:nowrap;">Mã HĐ</th>
                     <th>Thời gian lập</th>
                     <th>Khách hàng</th>
-                    <th>Thu ngân</th>
+                    <th>Nhân viên</th>
                     <th>Phương thức</th>
                     <th>Tổng tiền</th>
                     <th>Trạng thái</th>
@@ -618,7 +618,7 @@
                                 </td>
                                 <td style="text-align:center;">
                                     <div style="display:inline-flex; gap:6px; align-items:center;">
-                                        <c:if test="${hd.trangThai == 'Chờ thanh toán'}">
+                                        <c:if test="${hd.trangThai == 'Chờ thanh toán' && caDangMo != null}">
                                             <button type="button" class="btn btn-sm" style="background:#16a34a; color:#fff; border:none; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:600;"
                                                     onclick="openPayModal(${hd.maDatVe}, ${hd.tongTien != null ? hd.tongTien : 0}, '${hd.tongTienFormatted}')" title="Thu tiền khách hàng & In hóa đơn">
                                                 <i class="fa-solid fa-money-bill-wave"></i> Thu tiền
@@ -718,8 +718,8 @@
                 <span id="rcDate">--/--/---- --:--</span>
             </div>
             <div class="receipt-row">
-                <span>Thu ngân:</span>
-                <span id="rcCashier">Thu ngân</span>
+                <span>Nhân viên:</span>
+                <span id="rcCashier">Nhân viên</span>
             </div>
             <div class="receipt-row">
                 <span>Khách hàng:</span>
@@ -1330,7 +1330,7 @@
         btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...';
 
-        fetch('${pageContext.request.contextPath}/hoa-don?action=payNow&id=' + payingId + '&phuongThuc=' + encodeURIComponent(payingMethod))
+        fetch('${pageContext.request.contextPath}/hoa-don?action=payNow&maCa=${caDangMo.maCa}&id=' + payingId + '&phuongThuc=' + encodeURIComponent(payingMethod), {method: 'POST'})
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
@@ -1364,7 +1364,7 @@
             return;
         }
 
-        fetch('${pageContext.request.contextPath}/hoa-don?action=cancel&id=' + maDatVe)
+        fetch('${pageContext.request.contextPath}/hoa-don?action=cancel&maCa=${caDangMo.maCa}&id=' + maDatVe, {method: 'POST'})
             .then(res => res.json())
             .then(data => {
                 if (data.success) {

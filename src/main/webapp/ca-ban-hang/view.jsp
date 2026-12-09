@@ -125,7 +125,7 @@
                 </div>
             </div>
             <div style="display:flex; align-items:center; gap:10px;">
-                <c:if test="${caDangMo != null}">
+                <c:if test="${caDangMo.banDuoc && !isManager}">
                     <a href="${pageContext.request.contextPath}/ban-ve" class="btn btn-pink btn-sm" style="text-decoration:none;">
                         <i class="fa-solid fa-ticket" style="margin-right:5px;"></i> Vào quầy bán vé (POS)
                     </a>
@@ -162,13 +162,17 @@
                         <c:when test="${caDangMo == null}">
                             <div class="ca-card" style="margin-bottom:18px; border-top:4px solid #e11d48; max-width:640px;">
                                 <div class="ca-card-title">
-                                    <span><i class="fa-solid fa-door-open" style="color:#e11d48; margin-right:6px;"></i> CHƯA CÓ CA BÁN HÀNG NÀO ĐANG MỞ</span>
+                                    <span><i class="fa-solid fa-door-open" style="color:#e11d48; margin-right:6px;"></i> Chưa có ca đang mở dành cho bạn</span>
                                     <span style="font-size:11.5px; background:#fef3c7; color:#b45309; padding:3px 10px; border-radius:999px;">Cần mở ca trước khi bán vé</span>
                                 </div>
                                 <c:choose>
-                                    <c:when test="${canOperateShift}">
+                                    <c:when test="${isManager}">
                                         <form action="${pageContext.request.contextPath}/ca-ban-hang" method="post">
-                                            <input type="hidden" name="action" value="moCa">
+                                            <input type="hidden" name="action" value="moCa"><label>Nhân viên phụ trách két
+                            <select name="maNhanVien" class="form-control" required>
+                                <option value="">Chọn nhân viên</option>
+                                <c:forEach items="${nhanVienList}" var="nv"><option value="${nv.key}"><c:out value="${nv.value}"/> (#${nv.key})</option></c:forEach>
+                            </select></label>
                                             <div style="margin-bottom:12px;">
                                                 <label style="font-size:12.5px; font-weight:700; color:#334155; display:block; margin-bottom:6px;">
                                                     CHỌN TÊN CA LÀM VIỆC *
@@ -187,10 +191,10 @@
                                                     💡 Tiền thực đếm chốt ca gần nhất (<strong>#Ca${lastClosedCa.maCa} - ${lastClosedCa.tenCa}</strong>): <strong>${lastClosedCa.tienThucDemFormatted}</strong>
                                                 </div>
                                             </c:if>
-                                            <input type="number" id="inputTienDauCa" name="tienDauCa" min="0" step="1000" required
+                                            <input type="number" id="inputTienDauCa" name="tienDauCa" min="0" step="1" required
                                                    class="form-control" style="font-size:18px; font-weight:800; height:44px;"
                                                    placeholder="VD: 1000000"
-                                                   value="${lastClosedCa != null && lastClosedCa.tienThucDem != null ? lastClosedCa.tienThucDem.longValue() : 1000000}">
+                                                   >
                                             <div class="preset-row">
                                                 <button type="button" class="preset-btn" onclick="document.getElementById('inputTienDauCa').value=0">0 đ</button>
                                                 <button type="button" class="preset-btn" onclick="document.getElementById('inputTienDauCa').value=500000">500.000 đ</button>
@@ -205,7 +209,7 @@
                                     <c:otherwise>
                                         <div style="background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; padding:12px; border-radius:8px; font-size:13px;">
                                             Tài khoản vai trò hiện tại (<strong><c:out value="${sessionScope.userRole}"/></strong>) không có quyền mở ca.
-                                            Chỉ <strong>Thu ngân (ThuNgan)</strong> hoặc <strong>Quản lý (QuanLy)</strong> mới được mở ca bán hàng.
+                                            Chỉ <strong>Quản lý</strong> mới được mở ca bán hàng.
                                         </div>
                                     </c:otherwise>
                                 </c:choose>
@@ -216,11 +220,11 @@
                             <!-- HEADER CA ĐANG MỞ -->
                             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#ecfdf5; border:1px solid #86efac; padding:12px 16px; border-radius:12px; margin-bottom:16px;">
                                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                                    <span style="background:#16a34a; color:#fff; font-weight:800; font-size:12px; padding:4px 10px; border-radius:999px;">● ${caDangMo.tenCa} (#${caDangMo.maCa})</span>
+                                    <span style="background:#16a34a; color:#fff; font-weight:800; font-size:12px; padding:4px 10px; border-radius:999px;"><c:out value="${caDangMo.trangThaiCa}"/> · <c:out value="${caDangMo.tenCa}"/> (#${caDangMo.maCa})</span>
                                     <span style="font-size:13.5px; color:#14532d;">
                                         Ngày KD: <strong>${caDangMo.ngayKinhDoanhFormatted}</strong> &bull;
                                         Mở lúc: <strong>${caDangMo.moLucVnFormatted}</strong> &bull;
-                                        Người mở: <strong><c:out value="${caDangMo.tenNguoiMo}"/></strong>
+                                        Nhân viên: <strong><c:out value="${caDangMo.tenNhanVien}"/></strong> · Người mở: <strong><c:out value="${caDangMo.tenNguoiMo}"/></strong>
                                     </span>
                                 </div>
                                 <span style="font-size:12.5px; color:#166534; font-weight:700;">
@@ -265,9 +269,9 @@
                                         <span><i class="fa-solid fa-file-invoice-dollar" style="color:#0284c7; margin-right:6px;"></i> Lập Phiếu Thu / Phiếu Chi (Tiền mặt)</span>
                                     </div>
                                     <c:choose>
-                                        <c:when test="${canOperateShift}">
+                                        <c:when test="${caDangMo.banDuoc}">
                                             <form action="${pageContext.request.contextPath}/ca-ban-hang" method="post" onsubmit="return validatePhieuForm()">
-                                                <input type="hidden" name="action" value="lapPhieu">
+                                                <input type="hidden" name="action" value="lapPhieu"><input type="hidden" name="maCa" value="${caDangMo.maCa}">
                                                 <input type="hidden" name="maYeuCau" value="${requestUuid}">
                                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
                                                     <div>
@@ -279,7 +283,7 @@
                                                     </div>
                                                     <div>
                                                         <label style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Số tiền (VND) *</label>
-                                                        <input type="number" name="soTien" id="phieuSoTien" min="1000" step="1000" required class="form-control" placeholder="VD: 150000">
+                                                        <input type="number" name="soTien" id="phieuSoTien" min="1" step="1" required class="form-control" placeholder="VD: 150000">
                                                     </div>
                                                 </div>
 
@@ -295,8 +299,8 @@
                                                     <select name="maPhieuCocHoan" id="maPhieuCocHoan" class="form-control" onchange="onSelectCocHoan()">
                                                         <option value="">-- Không phải hoàn cọc (Chi vặt / Mua nguyên liệu) --</option>
                                                         <c:forEach items="${phieuCocKhaDung}" var="coc">
-                                                            <option value="${coc.maGiaoDich}" data-tien="${coc.soTien}" data-nd="${coc.noiDung}">
-                                                                #GD${coc.maGiaoDich} • ${coc.soTienFormatted} • ${coc.noiDung}
+                                                            <option value="${coc.maGiaoDich}" data-tien="${coc.soTien}" data-nd="<c:out value='${coc.noiDung}'/>">
+                                                                #GD${coc.maGiaoDich} • ${coc.soTienFormatted} • <c:out value="${coc.noiDung}"/>
                                                             </option>
                                                         </c:forEach>
                                                     </select>
@@ -309,65 +313,83 @@
                                                 </div>
 
                                                 <button type="submit" class="btn btn-outline" style="font-weight:700; border-color:#0284c7; color:#0284c7;">
-                                                    <i class="fa-solid fa-plus" style="margin-right:5px;"></i> Ghi nhận phiếu vào ca #${caDangMo.maCa}
+                                                    <i class="fa-solid fa-plus" style="margin-right:5px;"></i> ${isManager ? "Xác nhận thu/chi" : "Gửi đề nghị thu/chi"} · Ca #${caDangMo.maCa}
                                                 </button>
                                             </form>
                                         </c:when>
                                         <c:otherwise>
-                                            <div style="color:#64748b; font-size:13px;">Chỉ Thu ngân hoặc Quản lý được lập phiếu thu/chi trong ca.</div>
+                                            <div style="color:#64748b; font-size:13px;">Phiếu thu/chi được xử lý trong thời gian bán hàng.</div>
                                         </c:otherwise>
                                     </c:choose>
                                 </div>
 
-                                <!-- CỘT PHẢI: CHỐT CA CUỐI NGÀY (QUẢN LÝ) -->
-                                <div class="ca-card" style="border-top:3px solid #e11d48;">
-                                    <div class="ca-card-title">
-                                        <span><i class="fa-solid fa-lock" style="color:#e11d48; margin-right:6px;"></i> Chốt Ca Bán Hàng (Cuối ca / Cuối ngày)</span>
-                                        <span style="font-size:11px; color:#e11d48; font-weight:700;">Quyền Quản lý</span>
-                                    </div>
+                                <div class="ca-card">
+                                    <h3>Bàn giao két · Quầy 1</h3>
+                                    <p><strong><c:out value="${caDangMo.trangThaiCa}"/></strong></p>
+                                    <form method="post" action="${pageContext.request.contextPath}/ca-ban-hang">
+                                    <input type="hidden" name="maCa" value="${caDangMo.maCa}">
                                     <c:choose>
-                                        <c:when test="${isManager}">
-                                            <form action="${pageContext.request.contextPath}/ca-ban-hang" method="post"
-                                                  onsubmit="return confirm('Xác nhận CHỐT CA #' + ${caDangMo.maCa} + '? Sau khi chốt sẽ không thể ghi thêm giao dịch vào ca này.')">
-                                                <input type="hidden" name="action" value="chotCa">
-                                                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:13px;">
-                                                    <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                                                        <span>Tiền két dự kiến trên sổ:</span>
-                                                        <strong style="color:#0f172a;">${caDangMo.tienKetDuKienFormatted}</strong>
-                                                    </div>
-                                                    <div style="display:flex; justify-content:space-between;">
-                                                        <span>Chênh lệch dự tính:</span>
-                                                        <strong id="previewChenhLech" style="color:#64748b;">0 đ</strong>
-                                                    </div>
-                                                </div>
-                                                <div style="margin-bottom:10px;">
-                                                    <label style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Tiền mặt thực đếm trong két (VND) *</label>
-                                                    <input type="number" name="tienThucDem" id="tienThucDem" min="0" step="1000" required class="form-control"
-                                                           style="font-size:16px; font-weight:800;"
-                                                           value="${caDangMo.tienKetDuKien != null ? caDangMo.tienKetDuKien.longValue() : 0}"
-                                                           oninput="calcDiff()">
-                                                </div>
-                                                <div style="margin-bottom:12px;">
-                                                    <label style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Ghi chú chốt ca (nếu có chênh lệch)</label>
-                                                    <input type="text" name="ghiChu" maxlength="450" class="form-control" placeholder="VD: Khớp két / Thiếu 10k do...">
-                                                </div>
-                                                <button type="submit" class="btn btn-pink" style="width:100%; font-weight:700; padding:10px;">
-                                                    <i class="fa-solid fa-check-double" style="margin-right:6px;"></i> XÁC NHẬN CHỐT CA #${caDangMo.maCa}
-                                                </button>
-                                            </form>
+                                        <c:when test="${!caDangMo.daNhan && isManager}">
+                                            <label>Nhân viên phụ trách két
+                            <select name="maNhanVien" class="form-control" required>
+                                <option value="">Chọn nhân viên</option>
+                                <c:forEach items="${nhanVienList}" var="nv"><option value="${nv.key}"><c:out value="${nv.value}"/> (#${nv.key})</option></c:forEach>
+                            </select></label>
+                                            <button class="btn btn-outline" name="action" value="phanCong">Cập nhật phân công</button>
                                         </c:when>
-                                        <c:otherwise>
-                                            <div style="background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; padding:12px 14px; border-radius:10px; font-size:13px; line-height:1.5;">
-                                                <strong>Tiền két dự kiến hiện tại: ${caDangMo.tienKetDuKienFormatted}</strong><br>
-                                                Cuối ca/cuối ngày, vui lòng kiểm đếm tiền mặt trong két và báo <strong>Quản lý (Admin)</strong> đăng nhập để xác nhận <strong>Chốt ca</strong>.
-                                            </div>
-                                        </c:otherwise>
+                                        <c:when test="${!caDangMo.daNhan}">
+                                            <button class="btn btn-pink" name="action" value="nhan">Đã nhận ${caDangMo.tienDauCaFormatted} · Nhận ca</button>
+                                        </c:when>
+                                        <c:when test="${caDangMo.banDuoc && !isManager}">
+                                            <button class="btn btn-pink" name="action" value="kiemDem">Ngừng bán và kiểm đếm</button>
+                                        </c:when>
+                                        <c:when test="${caDangMo.kiemDem && caDangMo.tienBaoCao == null && !isManager}">
+                                            <label>Tiền thực đếm (đ)<input class="form-control" type="number" name="tienThucDem" min="0" step="1" required></label>
+                                            <label>Lý do nếu lệch két<input class="form-control" name="ghiChu" maxlength="500"></label>
+                                            <button class="btn btn-pink" name="action" value="baoCao">Gửi quản lý chốt ca</button>
+                                        </c:when>
+                                        <c:when test="${caDangMo.tienBaoCao != null}">
+                                            <p>Thực đếm: ${caDangMo.tienBaoCao} đ · Chênh lệch: ${caDangMo.tienBaoCao - caDangMo.tienKetDuKien} đ</p>
+                                            <p><c:out value="${caDangMo.lyDoLech}"/></p>
+                                            <c:if test="${isManager}">
+                                                <label>Tiền nộp quản lý (đ)<input class="form-control" type="number" name="tienNop" min="0" max="${caDangMo.tienBaoCao}" step="1" required></label>
+                                                <p>Phần còn lại được ghi vào tiền bàn giao ca sau.</p>
+                                                <button class="btn btn-pink" name="action" value="chot">Xác nhận chốt ca</button>
+                                                <button class="btn btn-outline" formnovalidate name="action" value="demLai">Yêu cầu đếm lại</button>
+                                            </c:if>
+                                        </c:when>
+                                        <c:otherwise>Chờ nhân viên gửi số kiểm đếm cuối ca.</c:otherwise>
                                     </c:choose>
+                                    </form>
                                 </div>
+                            </div>
+                            <div class="ca-card"><h3>Đề nghị thu/chi</h3>
+                              <c:if test="${empty deNghiList}">Chưa có đề nghị.</c:if>
+                              <c:forEach items="${deNghiList}" var="d">
+                                <form method="post" action="${pageContext.request.contextPath}/ca-ban-hang"><input type="hidden" name="maCa" value="${caDangMo.maCa}">
+                                  <input type="hidden" name="maYeuCau" value="${d.MaYeuCau}">
+                                  ${d.Loai} · ${d.SoTien} đ · <c:out value="${d.NoiDung}"/> ·
+                                  ${d.TrangThai == 'CHO' ? 'Chờ duyệt' : (d.TrangThai == 'DUYET' ? 'Đã duyệt' : 'Từ chối')}
+                                  <c:if test="${isManager && d.TrangThai == 'CHO'}">
+                                    <button name="action" value="duyet">Xác nhận đã thu/chi</button>
+                                    <button name="action" value="tuChoi">Từ chối</button>
+                                  </c:if>
+                                </form>
+                              </c:forEach>
                             </div>
                         </c:otherwise>
                     </c:choose>
 
+                    <c:if test="${caDangXem != null}">
+                        <div class="ca-card">
+                            <h3>Báo cáo ca #${caDangXem.maCa}</h3>
+                            <p>${caDangXem.soHoaDonDaThu} hóa đơn đã thu · Tổng giá trị ${caDangXem.tongHoaDonDaThuFormatted}</p>
+                            <p>Tiền mặt bán vé và combo: ${caDangXem.tienMatHoaDonFormatted} · QR/thẻ: ${caDangXem.thuKhongTienMatFormatted} · Cọc đã đối trừ: ${caDangXem.tienCocDaDoiTruFormatted}</p>
+                            <p>Đơn lập trong ca hiện còn chờ thanh toán: <c:if test="${empty donCho}">0</c:if>
+                                <c:forEach items="${donCho}" var="id" varStatus="row">#HD${id}${row.last ? '' : ', '}</c:forEach>
+                            </p>
+                        </div>
+                    </c:if>
                     <!-- NHẬT KÝ GIAO DỊCH CỦA CA ĐANG XEM -->
                     <c:if test="${caDangXem != null}">
                         <div class="ca-card" style="margin-bottom:18px;">
@@ -376,7 +398,7 @@
                                     <i class="fa-solid fa-list-ul" style="color:#e11d48; margin-right:6px;"></i>
                                     Nhật ký giao dịch — Ca #${caDangXem.maCa} (${caDangXem.ngayKinhDoanhFormatted})
                                     <c:if test="${caDangXem.dangMo}">
-                                        <span style="font-size:11px; background:#dcfce7; color:#15803d; padding:2px 8px; border-radius:999px; margin-left:6px;">Đang mở</span>
+                                        <span style="font-size:11px; background:#dcfce7; color:#15803d; padding:2px 8px; border-radius:999px; margin-left:6px;">${caDangXem.trangThaiCa}</span>
                                     </c:if>
                                 </span>
                                 <span style="font-size:12px; color:#64748b; font-weight:600;">Tổng ${giaoDichList.size()} giao dịch</span>
@@ -481,7 +503,7 @@
                                             <a href="${pageContext.request.contextPath}/ca-ban-hang?maCa=${c.maCa}" style="font-weight:800; color:#0284c7; text-decoration:none;">
                                                 #Ca${c.maCa}
                                             </a>
-                                            <div style="font-size:11px; color:#475569; font-weight:600;"><c:out value="${c.tenCa}"/></div>
+                                            <div style="font-size:11px; color:#475569; font-weight:600;"><c:out value="${c.tenCa}"/> · <c:out value="${c.tenNhanVien}"/></div>
                                         </td>
                                         <td>${c.ngayKinhDoanhFormatted}</td>
                                         <td style="font-size:12px;">
@@ -504,7 +526,7 @@
                                             <div style="color:#b91c1c;">-${c.tongPhieuChiFormatted}</div>
                                         </td>
                                         <td><strong>${c.tienKetDuKienFormatted}</strong></td>
-                                        <td>${c.tienThucDemFormatted}</td>
+                                        <td>${c.tienThucDemFormatted}<br>Nộp: ${c.tienNopFormatted}<br>Bàn giao: ${c.tienBanGiaoFormatted}<br><c:out value="${c.ghiChuChot}"/></td>
                                         <td>
                                             <c:choose>
                                                 <c:when test="${c.chenhLech == null}">-</c:when>
@@ -516,7 +538,7 @@
                                         <td>
                                             <c:choose>
                                                 <c:when test="${c.dangMo}">
-                                                    <span class="badge-loai badge-thu">Đang mở</span>
+                                                    <span class="badge-loai badge-thu">${c.trangThaiCa}</span>
                                                 </c:when>
                                                 <c:otherwise>
                                                     <span class="badge-loai" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;">Đã chốt</span>
@@ -536,27 +558,6 @@
 </div>
 
 <script>
-    const EXPECTED_CASH = ${caDangMo != null && caDangMo.tienKetDuKien != null ? caDangMo.tienKetDuKien : 0};
-
-    function calcDiff() {
-        const inp = document.getElementById('tienThucDem');
-        const out = document.getElementById('previewChenhLech');
-        if (!inp || !out) return;
-        const val = parseFloat(inp.value) || 0;
-        const diff = val - EXPECTED_CASH;
-        const fmt = new Intl.NumberFormat('vi-VN').format(Math.abs(diff)) + ' đ';
-        if (diff === 0) {
-            out.style.color = '#15803d';
-            out.textContent = '0 đ (Khớp két)';
-        } else if (diff > 0) {
-            out.style.color = '#0284c7';
-            out.textContent = '+' + fmt + ' (Thừa)';
-        } else {
-            out.style.color = '#b91c1c';
-            out.textContent = '-' + fmt + ' (Thiếu)';
-        }
-    }
-
     function togglePhieuOptions() {
         const loai = document.getElementById('phieuLoai').value;
         document.getElementById('wrapLaTienCoc').style.display = (loai === 'THU') ? 'block' : 'none';
@@ -588,7 +589,7 @@
         return true;
     }
 
-    calcDiff();
+
 </script>
 </body>
 </html>

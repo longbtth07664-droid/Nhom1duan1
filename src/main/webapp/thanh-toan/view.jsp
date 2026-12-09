@@ -594,13 +594,13 @@
     <!-- NỘI DUNG CHÍNH -->
     <main class="main-content">
         <!-- TOPBAR -->
-        <c:if test="${caMigrationReady && caDangMo == null}">
+        <c:if test="${caDangMo == null}">
             <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                 <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
-                    ⚠️ <strong>Chưa có ca bán hàng nào đang mở!</strong> Hệ thống sẽ chặn chốt hóa đơn cho đến khi bạn mở ca.
+                    ⚠️ <strong>Tài khoản chưa có ca được phép bán.</strong> Vui lòng kiểm tra phân công và nhận ca.
                 </div>
                 <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
-                    Mở ca bán hàng ngay →
+                    Xem ca làm việc →
                 </a>
             </div>
         </c:if>
@@ -1042,7 +1042,7 @@
                                 <span>Xác nhận đã nhận đủ tiền chuyển khoản trong tài khoản</span>
                             </label>
                             <div style="font-size:11.5px; color:#64748b; margin-top:3px; margin-left:26px;">
-                                Thu ngân vui lòng kiểm tra app/biến động số dư trước khi xác nhận.
+                                Nhân viên vui lòng kiểm tra app/biến động số dư trước khi xác nhận.
                             </div>
                         </div>
                     </div>
@@ -1069,12 +1069,12 @@
 
                     <!-- NÚT XÁC NHẬN THANH TOÁN & LƯU ĐƠN CHỜ THANH TOÁN -->
                     <div style="display:flex; gap:12px; margin-top:20px;">
-                        <button type="button" id="btnSavePending" class="btn btn-outline" 
+                        <button type="button" id="btnSavePending" ${caDangMo == null ? 'disabled' : ''} class="btn btn-outline"
                                 style="flex:1; height:48px; font-weight:700; border-color:#f59e0b; color:#d97706; background:#fffbeb; border-radius:10px; font-size:13px;" 
                                 onclick="savePendingOrder()" title="Lưu tạm hóa đơn chưa thu tiền để giữ chỗ">
                             <i class="fa-solid fa-hourglass-half" style="margin-right:6px;"></i> Lưu chờ thanh toán
                         </button>
-                        <button type="button" class="btn-checkout-submit" style="flex:1.6; margin-top:0;" onclick="executeCheckout()">
+                        <button type="button" class="btn-checkout-submit" ${caDangMo == null ? 'disabled' : ''} style="flex:1.6; margin-top:0;" onclick="executeCheckout()">
                             <i class="fa-solid fa-check"></i> XÁC NHẬN THANH TOÁN (F9)
                         </button>
                     </div>
@@ -1105,8 +1105,8 @@
                 <span id="k80Date">${hoaDon != null ? hoaDon.ngayDatFormatted : ''}</span>
             </div>
             <div class="receipt-row">
-                <span>Thu ngân:</span>
-                <span id="k80Cashier">${hoaDon != null && hoaDon.tenThuNgan != null ? hoaDon.tenThuNgan : 'Thu ngân'}</span>
+                <span>Nhân viên:</span>
+                <span id="k80Cashier">${hoaDon != null && hoaDon.tenThuNgan != null ? hoaDon.tenThuNgan : 'Nhân viên'}</span>
             </div>
             <div class="receipt-row">
                 <span>Khách hàng:</span>
@@ -2089,6 +2089,7 @@
     }
 
     function executeCheckout() {
+        if (!'${caDangMo.maCa}') { alert('Bạn cần nhận ca trước khi giao dịch.'); return; }
         const hasTickets = CHECKOUT_STATE.selectedSeats && CHECKOUT_STATE.selectedSeats.length > 0;
         const hasCombos = Object.values(CHECKOUT_STATE.selectedCombos || {}).some(c => c && c.soLuong > 0);
         if (!hasTickets && !hasCombos) {
@@ -2170,7 +2171,7 @@
             btnPending.style.display = 'none';
         }
 
-        fetch('${pageContext.request.contextPath}/thanh-toan', {
+        fetch('${pageContext.request.contextPath}/thanh-toan?maCa=${caDangMo.maCa}&yeuCau=${yeuCauPOS}', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json;charset=UTF-8' },
             body: JSON.stringify(payload)
@@ -2224,6 +2225,7 @@
     }
 
     function savePendingOrder() {
+        if (!'${caDangMo.maCa}') { alert('Bạn cần nhận ca trước khi giao dịch.'); return; }
         if (CHECKOUT_STATE.isPaid) {
             alert('Đơn hàng này đã được thanh toán hoàn tất! Không thể lưu chờ thanh toán.');
             return;
@@ -2268,7 +2270,7 @@
             btnCheckout.disabled = true;
         }
 
-        fetch('${pageContext.request.contextPath}/thanh-toan', {
+        fetch('${pageContext.request.contextPath}/thanh-toan?maCa=${caDangMo.maCa}&yeuCau=${yeuCauPOS}', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json;charset=UTF-8' },
             body: JSON.stringify(payload)
@@ -2357,7 +2359,7 @@
     function populateReceiptModal(data) {
         document.getElementById('k80Code').textContent = '#' + (data.maHienThi || ('HD' + data.maDatVe));
         document.getElementById('k80Date').textContent = data.ngayDat;
-        document.getElementById('k80Cashier').textContent = data.tenThuNgan || 'Thu ngân';
+        document.getElementById('k80Cashier').textContent = data.tenThuNgan || 'Nhân viên';
         const custEl = document.getElementById('k80Customer');
         if (custEl) {
             custEl.textContent = (data.tenKhachHang || 'Khách vãng lai') + (data.sdtKhachHang ? (' (' + data.sdtKhachHang + ')') : '');

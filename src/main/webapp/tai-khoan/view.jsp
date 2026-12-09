@@ -56,7 +56,6 @@
                             style="flex: 0 1 190px; min-width: 165px; background: var(--bg-card, #fff);">
                         <option value="">-- Tất cả vai trò --</option>
                         <option value="NhanVien" ${vaiTroFilter == 'NhanVien' ? 'selected' : ''}>Nhân viên</option>
-                        <option value="ThuNgan" ${vaiTroFilter == 'ThuNgan' ? 'selected' : ''}>Thu ngân</option>
                         <option value="QuanLy" ${vaiTroFilter == 'QuanLy' ? 'selected' : ''}>Quản lý</option>
                     </select>
 
@@ -110,7 +109,7 @@
                                 <!-- Ẩn mật khẩu trên bảng danh sách -->
                                 <td style="letter-spacing: 2px; color: #868e96;">••••••••</td>
                                 <td>
-                                    <span style="padding: 4px 8px; border-radius: 4px; font-size: 12px; background: ${tk.vaiTro == 'QuanLy' ? '#ffe3e3; color: #c92a2a;' : (tk.vaiTro == 'ThuNgan' ? '#fff3bf; color: #b45309;' : '#e7f5ff; color: #1864ab;')};">
+                                    <span style="padding: 4px 8px; border-radius: 4px; font-size: 12px; background: ${tk.vaiTro == 'QuanLy' ? '#ffe3e3; color: #c92a2a;' : '#e7f5ff; color: #1864ab;'};">
                                         <c:out value="${tk.vaiTro}"/>
                                     </span>
                                 </td>

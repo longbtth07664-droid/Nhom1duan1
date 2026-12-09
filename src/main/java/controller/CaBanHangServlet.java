@@ -35,31 +35,28 @@ public class CaBanHangServlet extends HttpServlet {
             return;
         }
 
-        String role = user.getVaiTro() != null ? user.getVaiTro().trim() : "";
-        boolean isManager = "QuanLy".equalsIgnoreCase(role)
-                || "Quản lý".equalsIgnoreCase(role)
-                || "Admin".equalsIgnoreCase(role);
-        boolean canOperateShift = isManager
-                || "ThuNgan".equalsIgnoreCase(role)
-                || "Thu ngân".equalsIgnoreCase(role);
-
+        boolean isManager = isManager(user);
         boolean migrationReady = caRepo.isMigrationReady();
         req.setAttribute("migrationReady", migrationReady);
         req.setAttribute("isManager", isManager);
-        req.setAttribute("canOperateShift", canOperateShift);
+
         req.setAttribute("requestUuid", UUID.randomUUID().toString());
 
         if (migrationReady) {
             CaBanHang caDangMo = caRepo.getCaDangMo();
-            List<CaBanHang> lichSuCa = caRepo.getLichSuCa(30);
-            List<GiaoDichCa> phieuCocKhaDung = caRepo.getPhieuCocKhaDung();
+            if (!isManager && caDangMo != null && !user.getMaTK().equals(caDangMo.getMaNhanVien())) caDangMo = null;
+            List<CaBanHang> lichSuCa = caRepo.getLichSuCa(30, isManager ? null : user.getMaTK());
+            try {
+                if (isManager) req.setAttribute("nhanVienList", caRepo.nhanVien());
+            } catch (SQLException ex) { throw new ServletException(ex); }
+            List<GiaoDichCa> phieuCocKhaDung = caDangMo == null ? java.util.Collections.emptyList() : caRepo.getPhieuCocKhaDung();
 
             String viewCaIdStr = req.getParameter("maCa");
             CaBanHang caDangXem = caDangMo;
             if (viewCaIdStr != null && !viewCaIdStr.trim().isEmpty()) {
                 try {
                     CaBanHang found = caRepo.getById(Integer.parseInt(viewCaIdStr.trim()));
-                    if (found != null) caDangXem = found;
+                    if (found != null && (isManager || user.getMaTK().equals(found.getMaNhanVien()))) caDangXem = found;
                 } catch (NumberFormatException ignored) {}
             } else if (caDangXem == null && !lichSuCa.isEmpty()) {
                 caDangXem = lichSuCa.get(0);
@@ -73,6 +70,10 @@ public class CaBanHangServlet extends HttpServlet {
             req.setAttribute("caDangXem", caDangXem);
             req.setAttribute("lichSuCa", lichSuCa);
             req.setAttribute("giaoDichList", giaoDichList);
+            try {
+                if (caDangMo != null) req.setAttribute("deNghiList", caRepo.deNghi(caDangMo.getMaCa()));
+                if (caDangXem != null) req.setAttribute("donCho", caRepo.getDonCho(caDangXem.getMaCa()));
+            } catch (SQLException ex) { throw new ServletException(ex); }
             req.setAttribute("phieuCocKhaDung", phieuCocKhaDung);
 
             int vnHour = java.time.ZonedDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).getHour();
@@ -121,62 +122,35 @@ public class CaBanHangServlet extends HttpServlet {
         String action = req.getParameter("action");
         int maTK = user.getMaTK();
 
+        boolean manager = isManager(user);
         try {
-            if ("moCa".equalsIgnoreCase(action)) {
-                BigDecimal tienDauCa = parseMoney(req.getParameter("tienDauCa"));
-                String tenCa = req.getParameter("tenCa");
-                if (tienDauCa == null || tienDauCa.compareTo(BigDecimal.ZERO) < 0) {
-                    session.setAttribute("caFlashError", "Tiền đầu ca phải là số >= 0!");
-                } else {
-                    CaBanHang moi = caRepo.moCa(maTK, tienDauCa, tenCa);
-                    session.setAttribute("caFlashSuccess", "Đã mở " + (moi != null ? moi.getTenCa() + " (#" + moi.getMaCa() + ")" : "ca mới") + " thành công!");
-                }
-            } else if ("lapPhieu".equalsIgnoreCase(action)) {
-                CaBanHang caMo = caRepo.getCaDangMo();
-                if (caMo == null) {
-                    session.setAttribute("caFlashError", "Chưa có ca bán hàng nào đang mở!");
-                    resp.sendRedirect(req.getContextPath() + "/ca-ban-hang");
-                    return;
-                }
-                String loai = req.getParameter("loai");
-                BigDecimal soTien = parseMoney(req.getParameter("soTien"));
-                String noiDung = req.getParameter("noiDung");
-                String maYeuCau = req.getParameter("maYeuCau");
-                if (maYeuCau == null || maYeuCau.trim().isEmpty()) {
-                    maYeuCau = UUID.randomUUID().toString();
-                }
-                boolean laTienCoc = "THU".equalsIgnoreCase(loai) && ("1".equals(req.getParameter("laTienCoc")) || "true".equalsIgnoreCase(req.getParameter("laTienCoc")));
-                Long maPhieuCocHoan = null;
-                String cocHoanStr = req.getParameter("maPhieuCocHoan");
-                if ("CHI".equalsIgnoreCase(loai) && cocHoanStr != null && !cocHoanStr.trim().isEmpty()) {
-                    try {
-                        maPhieuCocHoan = Long.parseLong(cocHoanStr.trim());
-                    } catch (NumberFormatException ignored) {}
-                }
-
-                if (soTien == null || soTien.compareTo(BigDecimal.ZERO) <= 0 || noiDung == null || noiDung.trim().isEmpty()) {
-                    session.setAttribute("caFlashError", "Vui lòng nhập số tiền > 0 và nội dung phiếu thu/chi!");
-                } else {
-                    long maPhieu = caRepo.lapPhieu(caMo.getMaCa(), maTK, loai, soTien, noiDung.trim(), maYeuCau, laTienCoc, maPhieuCocHoan);
-                    session.setAttribute("caFlashSuccess", "Đã lập phiếu " + ("THU".equalsIgnoreCase(loai) ? "THU" : "CHI") + " #GD" + maPhieu + " thành công!");
-                }
-            } else if ("chotCa".equalsIgnoreCase(action)) {
-                CaBanHang caMo = caRepo.getCaDangMo();
-                if (caMo == null) {
-                    session.setAttribute("caFlashError", "Không có ca nào đang mở để chốt!");
-                    resp.sendRedirect(req.getContextPath() + "/ca-ban-hang");
-                    return;
-                }
-                BigDecimal tienThucDem = parseMoney(req.getParameter("tienThucDem"));
-                String ghiChu = req.getParameter("ghiChu");
-                if (tienThucDem == null || tienThucDem.compareTo(BigDecimal.ZERO) < 0) {
-                    session.setAttribute("caFlashError", "Tiền thực đếm khi chốt ca phải >= 0!");
-                } else {
-                    CaBanHang closed = caRepo.chotCa(caMo.getMaCa(), maTK, tienThucDem, ghiChu);
-                    session.setAttribute("caFlashSuccess", "Đã chốt ca #" + caMo.getMaCa() + " thành công!"
-                            + (closed != null ? (" Chênh lệch két: " + closed.getChenhLechFormatted()) : ""));
+            if ("moCa".equals(action)) {
+                if (!manager) throw new IllegalArgumentException("Chỉ quản lý được mở ca.");
+                caRepo.moCa(maTK, money(req,"tienDauCa"), req.getParameter("tenCa"), id(req,"maNhanVien"));
+            } else {
+                int ca = id(req,"maCa");
+                switch (action == null ? "" : action) {
+                    case "lapPhieu":
+                        String loai = req.getParameter("loai");
+                        String hoan = req.getParameter("maPhieuCocHoan");
+                        caRepo.phieu(manager,ca,maTK,loai,money(req,"soTien"),req.getParameter("noiDung"),
+                                UUID.fromString(req.getParameter("maYeuCau")).toString(),
+                                "THU".equals(loai) && "1".equals(req.getParameter("laTienCoc")),
+                                "CHI".equals(loai) && hoan != null && !hoan.isEmpty() ? Long.valueOf(hoan) : null);
+                        break;
+                    case "duyet": case "tuChoi":
+                        caRepo.duyet(ca,maTK,UUID.fromString(req.getParameter("maYeuCau")).toString(),"duyet".equals(action));
+                        break;
+                    case "nhan": case "kiemDem": case "demLai": case "baoCao": case "chot": case "phanCong":
+                        BigDecimal tien = "baoCao".equals(action) ? money(req,"tienThucDem")
+                                : "chot".equals(action) ? money(req,"tienNop") : null;
+                        caRepo.banGiao(ca,maTK,action,tien,req.getParameter("ghiChu"),
+                                "phanCong".equals(action) ? id(req,"maNhanVien") : null);
+                        break;
+                    default: throw new IllegalArgumentException("Thao tác ca không hợp lệ.");
                 }
             }
+            session.setAttribute("caFlashSuccess","Đã ghi nhận thành công.");
         } catch (SQLException ex) {
             session.setAttribute("caFlashError", ex.getMessage());
         } catch (Exception ex) {
@@ -186,14 +160,20 @@ public class CaBanHangServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/ca-ban-hang");
     }
 
-    private BigDecimal parseMoney(String raw) {
-        if (raw == null) return null;
-        String clean = raw.replaceAll("[^0-9.]", "").trim();
-        if (clean.isEmpty()) return null;
-        try {
-            return new BigDecimal(clean);
-        } catch (NumberFormatException e) {
-            return null;
-        }
+    private static boolean isManager(TaiKhoan user) {
+        String role = user.getVaiTro() == null ? "" : user.getVaiTro().trim();
+        return "QuanLy".equalsIgnoreCase(role) || "Quản lý".equalsIgnoreCase(role) || "Admin".equalsIgnoreCase(role);
+    }
+
+    private static int id(HttpServletRequest req,String name) {
+        String value=req.getParameter(name);
+        if (value == null || !value.matches("[1-9][0-9]{0,9}")) throw new IllegalArgumentException("Thiếu mã ca hoặc nhân viên.");
+        return Integer.parseInt(value);
+    }
+
+    private static BigDecimal money(HttpServletRequest req,String name) {
+        String value=req.getParameter(name);
+        if (value == null || !value.matches("[0-9]{1,16}")) throw new IllegalArgumentException("Nhập số tiền VND nguyên, từ 0 trở lên.");
+        return new BigDecimal(value);
     }
 }

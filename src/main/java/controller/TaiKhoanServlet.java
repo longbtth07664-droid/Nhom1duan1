@@ -83,7 +83,12 @@ public class TaiKhoanServlet extends HttpServlet {
         tk.setEmail(req.getParameter("email"));
         tk.setSoDienThoai(req.getParameter("soDienThoai"));
         tk.setDiaChi(req.getParameter("diaChi"));
-        tk.setVaiTro(req.getParameter("vaiTro"));
+        String vaiTro = req.getParameter("vaiTro");
+        if (!"NhanVien".equals(vaiTro) && !"QuanLy".equals(vaiTro)) {
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Vai trò phải là Nhân viên hoặc Quản lý.");
+            return;
+        }
+        tk.setVaiTro(vaiTro);
         tk.setUsername(req.getParameter("username"));
         tk.setPassword(req.getParameter("password"));
         tk.setTrangThai("Đang làm việc"); // Mặc định khi thêm mới

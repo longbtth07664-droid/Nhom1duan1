@@ -35,19 +35,12 @@ public class HoaDonRepository {
         return LAST_ERROR.get();
     }
 
-    private boolean hasCaBanHangTable(Connection conn) {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT CASE WHEN OBJECT_ID(N'dbo.CaBanHang', N'U') IS NOT NULL THEN 1 ELSE 0 END");
-             ResultSet rs = ps.executeQuery()) {
-            return rs.next() && rs.getInt(1) == 1;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private Integer getOpenCaId(Connection conn) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT TOP 1 MaCa FROM dbo.CaBanHang WHERE DangMo = 1");
-             ResultSet rs = ps.executeQuery()) {
-            return rs.next() ? rs.getInt(1) : null;
+    private void khoaCaBanVe(Connection conn, int maTK, int maCa) throws SQLException {
+        if (maTK <= 0 || maCa <= 0) throw new SQLException("Bạn cần nhận ca được quản lý phân công trước khi bán vé.");
+        try (PreparedStatement ps = conn.prepareStatement("EXEC dbo.USP_Ca_Khoa @MaTK=?, @MaCa=?")) {
+            ps.setInt(1, maTK);
+            ps.setInt(2, maCa);
+            ps.execute();
         }
     }
 
@@ -287,25 +280,6 @@ public class HoaDonRepository {
     /**
      * Tạo hóa đơn, vé, chi tiết combo và bản ghi thanh toán trong 1 transaction an toàn
      */
-    public int taoHoaDonThanhToan(int maTK, String maKH, BigDecimal tongTien, BigDecimal tienGiam,
-                                  String phuongThuc, List<Ve> listVe, List<ChiTietHoaDon> listCombo) {
-        return taoHoaDonThanhToan(maTK, maKH, null, tongTien, tienGiam, phuongThuc, listVe, listCombo, false);
-    }
-
-    public int taoHoaDonThanhToan(int maTK, String maKH, BigDecimal tongTien, BigDecimal tienGiam,
-                                  String phuongThuc, List<Ve> listVe, List<ChiTietHoaDon> listCombo, boolean isPending) {
-        return taoHoaDonThanhToan(maTK, maKH, null, tongTien, tienGiam, phuongThuc, listVe, listCombo, isPending);
-    }
-
-    /**
-     * Tạo hóa đơn với tùy chọn Lưu tạm (Chờ thanh toán) hoặc Hoàn tất ngay, hỗ trợ lưu Mã Khuyến Mãi (MaKM)
-     */
-    public int taoHoaDonThanhToan(int maTK, String maKH, Integer maKM, BigDecimal tongTien, BigDecimal tienGiam,
-                                  String phuongThuc, List<Ve> listVe, List<ChiTietHoaDon> listCombo, boolean isPending) {
-        BigDecimal tienGiamDiem = (maKM == null || maKM <= 0) ? tienGiam : BigDecimal.ZERO;
-        return taoHoaDonThanhToan(maTK, maKH, maKM, tongTien, tienGiam, tienGiamDiem, phuongThuc, listVe, listCombo, isPending);
-    }
-
     /**
      * Kiểm tra ngắn gọn xem suất chiếu còn mở không, ghế có hỏng/bảo trì hoặc đã bán chưa.
      * Trả về thông báo lỗi nếu có vấn đề, hoặc null nếu hợp lệ.
@@ -432,12 +406,7 @@ public class HoaDonRepository {
     }
 
     public int taoHoaDonThanhToan(int maTK, String maKH, Integer maKM, BigDecimal tongTien, BigDecimal tienGiam, BigDecimal tienGiamDiem,
-                                  String phuongThuc, List<Ve> listVe, List<ChiTietHoaDon> listCombo, boolean isPending) {
-        return taoHoaDonThanhToan(maTK, maKH, maKM, tongTien, tienGiam, tienGiamDiem, phuongThuc, listVe, listCombo, isPending, null);
-    }
-
-    public int taoHoaDonThanhToan(int maTK, String maKH, Integer maKM, BigDecimal tongTien, BigDecimal tienGiam, BigDecimal tienGiamDiem,
-                                  String phuongThuc, List<Ve> listVe, List<ChiTietHoaDon> listCombo, boolean isPending, Long maPhieuCoc) {
+                                  String phuongThuc, List<Ve> listVe, List<ChiTietHoaDon> listCombo, boolean isPending, Long maPhieuCoc, int maCaMo, String yeuCau) {
         LAST_ERROR.remove();
         Connection conn = null;
         int generatedMaDatVe = -1;
@@ -449,21 +418,12 @@ public class HoaDonRepository {
             conn = getConnection();
             conn.setAutoCommit(false);
 
-            boolean useShift = hasCaBanHangTable(conn);
-            Integer maCaMo = null;
-            int effectiveMaTK = maTK > 0 ? maTK : 1;
-            if (useShift) {
-                maCaMo = getOpenCaId(conn);
-                if (maCaMo == null) {
-                    LAST_ERROR.set("Chưa có ca bán hàng nào đang mở! Vui lòng mở ca trước khi lập hóa đơn.");
-                    conn.rollback();
-                    return -1;
-                }
-                // 1. Khóa ca và kiểm tra quyền ThuNgan / QuanLy trước khi ghi hóa đơn
-                try (PreparedStatement psKhoa = conn.prepareStatement("EXEC dbo.USP_Ca_Khoa @MaTK = ?, @MaCa = ?")) {
-                    psKhoa.setInt(1, effectiveMaTK);
-                    psKhoa.setInt(2, maCaMo);
-                    psKhoa.execute();
+            khoaCaBanVe(conn, maTK, maCaMo);
+
+            try (PreparedStatement check = conn.prepareStatement("SELECT MaDatVe FROM dbo.HoaDon WHERE MaYeuCauPOS=?")) {
+                check.setString(1, yeuCau);
+                try (ResultSet previous = check.executeQuery()) {
+                    if (previous.next()) throw new SQLException("Yêu cầu đã được ghi ở hóa đơn #HD" + previous.getInt(1) + ". Kiểm tra danh sách hóa đơn.");
                 }
             }
 
@@ -472,11 +432,11 @@ public class HoaDonRepository {
             boolean hasMaKM = checkColumnExists(conn, "HoaDon", "MaKM");
 
             // 1. Insert vào HoaDon
-            StringBuilder insertHd = new StringBuilder("INSERT INTO HoaDon (MaTK, NgayDat, TongTien");
+            StringBuilder insertHd = new StringBuilder("INSERT INTO HoaDon (MaTK, NgayDat, TongTien, MaYeuCauPOS");
             if (hasTienGiam) insertHd.append(", TienGiam");
             if (hasMaKH && maKH != null && !maKH.trim().isEmpty()) insertHd.append(", MaKH");
             if (hasMaKM && maKM != null && maKM > 0) insertHd.append(", MaKM");
-            insertHd.append(", TrangThai) VALUES (?, ?, ?");
+            insertHd.append(", TrangThai) VALUES (?, ?, ?, ?");
             if (hasTienGiam) insertHd.append(", ?");
             if (hasMaKH && maKH != null && !maKH.trim().isEmpty()) insertHd.append(", ?");
             if (hasMaKM && maKM != null && maKM > 0) insertHd.append(", ?");
@@ -484,9 +444,10 @@ public class HoaDonRepository {
 
             try (PreparedStatement psHd = conn.prepareStatement(insertHd.toString(), Statement.RETURN_GENERATED_KEYS)) {
                 int col = 1;
-                psHd.setInt(col++, maTK > 0 ? maTK : 1);
+                psHd.setInt(col++, maTK);
                 psHd.setTimestamp(col++, new Timestamp(System.currentTimeMillis()));
                 psHd.setBigDecimal(col++, tongTien != null ? tongTien : BigDecimal.ZERO);
+                psHd.setString(col++, yeuCau);
                 if (hasTienGiam) {
                     psHd.setBigDecimal(col++, tienGiam != null ? tienGiam : BigDecimal.ZERO);
                 }
@@ -613,7 +574,7 @@ public class HoaDonRepository {
             }
 
             // 4. Insert vào ThanhToan (nếu dùng CaBanHang: luôn tạo ở Chờ xử lý rồi gọi USP_Ca_ThuHoaDon để chốt Thành công + ghi GiaoDichCa)
-            String initialTTStatus = useShift ? "Chờ xử lý" : (isPending ? "Chờ xử lý" : "Thành công");
+            String initialTTStatus = "Chờ xử lý";
             int generatedMaTT = -1;
             String sqlTT = "INSERT INTO ThanhToan (MaDatVe, PhuongThuc, NgayThanhToan, TrangThai) VALUES (?, ?, ?, ?)";
             try (PreparedStatement psTT = conn.prepareStatement(sqlTT, Statement.RETURN_GENERATED_KEYS)) {
@@ -629,17 +590,18 @@ public class HoaDonRepository {
                 }
             }
 
-            if (useShift && maCaMo != null) {
+            {
                 try (PreparedStatement psGan = conn.prepareStatement("EXEC dbo.USP_Ca_GanHoaDon @MaCa = ?, @MaTK = ?, @MaDatVe = ?")) {
                     psGan.setInt(1, maCaMo);
-                    psGan.setInt(2, effectiveMaTK);
+                    psGan.setInt(2, maTK);
                     psGan.setInt(3, generatedMaDatVe);
                     psGan.execute();
                 }
-                if (!isPending && generatedMaTT > 0) {
+                if (generatedMaTT <= 0) throw new SQLException("Thiếu mã thanh toán.");
+                if (!isPending) {
                     try (PreparedStatement psThu = conn.prepareStatement("EXEC dbo.USP_Ca_ThuHoaDon @MaCa = ?, @MaTK = ?, @MaThanhToan = ?, @MaPhieuCoc = ?")) {
                         psThu.setInt(1, maCaMo);
-                        psThu.setInt(2, effectiveMaTK);
+                        psThu.setInt(2, maTK);
                         psThu.setInt(3, generatedMaTT);
                         if (maPhieuCoc != null && maPhieuCoc > 0) {
                             psThu.setLong(4, maPhieuCoc);
@@ -809,39 +771,20 @@ public class HoaDonRepository {
     /**
      * Hoàn tất thanh toán cho hóa đơn đang "Chờ thanh toán"
      */
-    public boolean hoanTatThanhToan(int maDatVe, String phuongThuc) {
-        return hoanTatThanhToan(maDatVe, 1, phuongThuc, null);
-    }
-
-    public boolean hoanTatThanhToan(int maDatVe, int maTK, String phuongThuc, Long maPhieuCoc) {
+    public boolean hoanTatThanhToan(int maDatVe, int maTK, String phuongThuc, Long maPhieuCoc, int maCaMo) {
         LAST_ERROR.remove();
         Connection conn = null;
         try {
             conn = getConnection();
             conn.setAutoCommit(false);
 
-            boolean useShift = hasCaBanHangTable(conn);
-            Integer maCaMo = null;
-            int effectiveMaTK = maTK > 0 ? maTK : 1;
-            if (useShift) {
-                maCaMo = getOpenCaId(conn);
-                if (maCaMo == null) {
-                    LAST_ERROR.set("Chưa có ca bán hàng nào đang mở! Vui lòng mở ca trước khi thu tiền hóa đơn.");
-                    conn.rollback();
-                    return false;
-                }
-                try (PreparedStatement psKhoa = conn.prepareStatement("EXEC dbo.USP_Ca_Khoa @MaTK = ?, @MaCa = ?")) {
-                    psKhoa.setInt(1, effectiveMaTK);
-                    psKhoa.setInt(2, maCaMo);
-                    psKhoa.execute();
-                }
-            }
+            khoaCaBanVe(conn, maTK, maCaMo);
 
             // 1. Cập nhật trạng thái Hóa đơn -> "Đã hoàn tất"
-            String sqlHd = "UPDATE HoaDon SET TrangThai = N'Đã hoàn tất' WHERE MaDatVe = ?";
+            String sqlHd = "UPDATE HoaDon SET TrangThai = N'Đã hoàn tất' WHERE MaDatVe = ? AND TrangThai=N'Chờ thanh toán'";
             try (PreparedStatement ps = conn.prepareStatement(sqlHd)) {
                 ps.setInt(1, maDatVe);
-                ps.executeUpdate();
+                if (ps.executeUpdate() != 1) throw new SQLException("Hóa đơn không còn chờ thanh toán.");
             }
 
             // 2. Cập nhật trạng thái Vé -> "Đã bán"
@@ -853,7 +796,7 @@ public class HoaDonRepository {
 
             // 3. Cập nhật / Tạo ThanhToan và gọi USP_Ca_ThuHoaDon nếu dùng ca bán hàng
             String finalMethod = (phuongThuc != null && !phuongThuc.trim().isEmpty()) ? phuongThuc.trim() : "Tiền mặt";
-            if (useShift && maCaMo != null) {
+            {
                 int maTT = -1;
                 String sqlFindTT = "SELECT TOP 1 MaThanhToan FROM ThanhToan WHERE MaDatVe = ? AND TrangThai = N'Chờ xử lý' ORDER BY MaThanhToan DESC";
                 try (PreparedStatement psF = conn.prepareStatement(sqlFindTT)) {
@@ -879,10 +822,11 @@ public class HoaDonRepository {
                         }
                     }
                 }
-                if (maTT > 0) {
+                if (maTT <= 0) throw new SQLException("Thiếu mã thanh toán.");
+                {
                     try (PreparedStatement psThu = conn.prepareStatement("EXEC dbo.USP_Ca_ThuHoaDon @MaCa = ?, @MaTK = ?, @MaThanhToan = ?, @MaPhieuCoc = ?")) {
                         psThu.setInt(1, maCaMo);
-                        psThu.setInt(2, effectiveMaTK);
+                        psThu.setInt(2, maTK);
                         psThu.setInt(3, maTT);
                         if (maPhieuCoc != null && maPhieuCoc > 0) {
                             psThu.setLong(4, maPhieuCoc);
@@ -890,21 +834,6 @@ public class HoaDonRepository {
                             psThu.setNull(4, Types.BIGINT);
                         }
                         psThu.execute();
-                    }
-                }
-            } else {
-                String sqlTT = "UPDATE ThanhToan SET TrangThai = N'Thành công', PhuongThuc = ?, NgayThanhToan = GETDATE() WHERE MaDatVe = ?";
-                try (PreparedStatement ps = conn.prepareStatement(sqlTT)) {
-                    ps.setString(1, finalMethod);
-                    ps.setInt(2, maDatVe);
-                    int rows = ps.executeUpdate();
-                    if (rows == 0) {
-                        String sqlInsertTT = "INSERT INTO ThanhToan (MaDatVe, PhuongThuc, NgayThanhToan, TrangThai) VALUES (?, ?, GETDATE(), N'Thành công')";
-                        try (PreparedStatement psIns = conn.prepareStatement(sqlInsertTT)) {
-                            psIns.setInt(1, maDatVe);
-                            psIns.setString(2, finalMethod);
-                            psIns.executeUpdate();
-                        }
                     }
                 }
             }
@@ -961,49 +890,19 @@ public class HoaDonRepository {
     /**
      * Hủy hóa đơn và nhả ghế lại cho phòng chiếu
      */
-    public boolean huyHoaDon(int maDatVe) {
+    public boolean huyHoaDon(int maDatVe, int maTK, int maCa) {
         Connection conn = null;
         try {
             conn = getConnection();
             conn.setAutoCommit(false);
 
-            // Kiểm tra hóa đơn trước khi hủy để hoàn/thu hồi điểm tích lũy nếu đơn đã hoàn tất
-            try {
-                boolean hasMaKM = checkColumnExists(conn, "HoaDon", "MaKM");
-                String sqlCheck = hasMaKM
-                        ? "SELECT MaKH, TongTien, TienGiam, TrangThai, MaKM FROM HoaDon WHERE MaDatVe = ?"
-                        : "SELECT MaKH, TongTien, TienGiam, TrangThai FROM HoaDon WHERE MaDatVe = ?";
-                try (PreparedStatement psCheck = conn.prepareStatement(sqlCheck)) {
-                    psCheck.setInt(1, maDatVe);
-                    try (ResultSet rs = psCheck.executeQuery()) {
-                        if (rs.next()) {
-                            String maKh = rs.getString("MaKH");
-                            String tt = rs.getString("TrangThai");
-                            BigDecimal tongTien = rs.getBigDecimal("TongTien");
-                            BigDecimal tienGiam = rs.getBigDecimal("TienGiam");
-                            Integer maKm = hasMaKM ? (Integer) rs.getObject("MaKM") : null;
-                            if (maKh != null && !maKh.trim().isEmpty() && "Đã hoàn tất".equalsIgnoreCase(tt)) {
-                                int diemDaCong = (tongTien != null) ? tongTien.intValue() / 10000 : 0;
-                                int diemDaTru = (maKm == null && tienGiam != null) ? tienGiam.intValue() / 1000 : 0;
-                                // Hoàn lại điểm đã tiêu và thu hồi điểm đã cộng
-                                int deltaHoan = diemDaTru - diemDaCong;
-                                if (deltaHoan != 0) {
-                                    String sqlKh = "UPDATE KhachHang SET DiemTichLuy = CASE WHEN DiemTichLuy + ? < 0 THEN 0 ELSE DiemTichLuy + ? END WHERE MaKH = ?";
-                                    try (PreparedStatement psKh = conn.prepareStatement(sqlKh)) {
-                                        psKh.setInt(1, deltaHoan);
-                                        psKh.setInt(2, deltaHoan);
-                                        psKh.setString(3, maKh.trim());
-                                        psKh.executeUpdate();
-                                    }
-                                }
-                            }
-                        }
-                    }
+            khoaCaBanVe(conn,maTK,maCa);
+            try (PreparedStatement ps = conn.prepareStatement("SELECT MaDatVe FROM HoaDon WITH (UPDLOCK) WHERE MaDatVe=? AND TrangThai=N'Chờ thanh toán'")) {
+                ps.setInt(1,maDatVe);
+                try (ResultSet rs=ps.executeQuery()) {
+                    if (!rs.next()) throw new SQLException("Chỉ có thể hủy đơn đang chờ thanh toán.");
                 }
-            } catch (Exception ex) {
-                System.err.println("Bỏ qua lỗi hoàn điểm khi hủy hóa đơn: " + ex.getMessage());
             }
-
             // Hoàn trả số lượng tồn kho Combo / Sản phẩm nếu hóa đơn chưa bị hủy trước đó
             try {
                 String sqlStatus = "SELECT TrangThai FROM HoaDon WHERE MaDatVe = ?";
@@ -1045,7 +944,7 @@ public class HoaDonRepository {
                     }
                 }
             } catch (Exception ex) {
-                System.err.println("Bỏ qua lỗi hoàn tồn kho khi hủy hóa đơn: " + ex.getMessage());
+                throw new SQLException("Không thể hoàn tồn kho.", ex);
             }
 
             String sqlHd = "UPDATE HoaDon SET TrangThai = N'Đã hủy' WHERE MaDatVe = ?";
