@@ -79,7 +79,7 @@ public class TaiKhoanRepository {
                 TaiKhoan tkCu = session.get(TaiKhoan.class, tkMoi.getMaTK());
                 if (tkCu != null) {
                     String roleGoc = tkCu.getVaiTro() != null ? tkCu.getVaiTro().trim() : "";
-                    boolean isManager = "QuanLy".equalsIgnoreCase(roleGoc) || "Quản lý".equalsIgnoreCase(roleGoc);
+                    boolean isManager = tkCu.isQuanLyCa();
 
                     String trangThaiMoi = tkMoi.getTrangThai() != null ? tkMoi.getTrangThai().trim() : "";
                     if (!"Đang làm việc".equals(trangThaiMoi) && !"Nghỉ việc".equals(trangThaiMoi)) {
@@ -91,7 +91,9 @@ public class TaiKhoanRepository {
 
                     tkCu.setUsername(tkMoi.getUsername());
                     tkCu.setPassword(tkMoi.getPassword());
-                    tkCu.setVaiTro(roleGoc); // Giữ nguyên vai trò gốc, không đổi qua lại
+                    if (TaiKhoan.laVaiTroQuay(roleGoc) && TaiKhoan.laVaiTroQuay(tkMoi.getVaiTro())) {
+                        tkCu.setVaiTro(tkMoi.getVaiTro());
+                    }
                     tkCu.setTrangThai(trangThaiMoi);
 
                     session.merge(tkCu);

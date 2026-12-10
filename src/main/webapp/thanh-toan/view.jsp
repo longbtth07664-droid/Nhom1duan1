@@ -597,7 +597,7 @@
         <c:if test="${caDangMo == null}">
             <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                 <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
-                    ⚠️ <strong>Tài khoản chưa có ca được phép bán.</strong> Vui lòng kiểm tra phân công và nhận ca.
+                    ⚠️ <strong>Tài khoản chưa có ca được phép bán.</strong> Vui lòng kiểm tra trạng thái ca bán hàng.
                 </div>
                 <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
                     Xem ca làm việc →
@@ -2089,7 +2089,7 @@
     }
 
     function executeCheckout() {
-        if (!'${caDangMo.maCa}') { alert('Bạn cần nhận ca trước khi giao dịch.'); return; }
+        if (!'${caDangMo.maCa}') { alert('Cần có ca đang mở để giao dịch.'); return; }
         const hasTickets = CHECKOUT_STATE.selectedSeats && CHECKOUT_STATE.selectedSeats.length > 0;
         const hasCombos = Object.values(CHECKOUT_STATE.selectedCombos || {}).some(c => c && c.soLuong > 0);
         if (!hasTickets && !hasCombos) {
@@ -2225,7 +2225,7 @@
     }
 
     function savePendingOrder() {
-        if (!'${caDangMo.maCa}') { alert('Bạn cần nhận ca trước khi giao dịch.'); return; }
+        if (!'${caDangMo.maCa}') { alert('Cần có ca đang mở để giao dịch.'); return; }
         if (CHECKOUT_STATE.isPaid) {
             alert('Đơn hàng này đã được thanh toán hoàn tất! Không thể lưu chờ thanh toán.');
             return;

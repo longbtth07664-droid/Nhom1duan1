@@ -10,22 +10,13 @@ import java.time.format.DateTimeFormatter;
 
 public class CaBanHang {
     private Integer maCa;
-    private Integer maNhanVien;
-    private String tenNhanVien;
-    private boolean daNhan;
     private boolean kiemDem;
     private BigDecimal tienBaoCao;
     private BigDecimal tienNop;
     private String lyDoLech;
-    public Integer getMaNhanVien() { return maNhanVien; }
-    public void setMaNhanVien(Integer v) { maNhanVien = v; }
-    public String getTenNhanVien() { return tenNhanVien; }
-    public void setTenNhanVien(String v) { tenNhanVien = v; }
-    public boolean isDaNhan() { return daNhan; }
-    public void setDaNhan(boolean v) { daNhan = v; }
     public boolean isKiemDem() { return kiemDem; }
     public void setKiemDem(boolean v) { kiemDem = v; }
-    public boolean isBanDuoc() { return dangMo && daNhan && !kiemDem; }
+    public boolean isBanDuoc() { return dangMo && !kiemDem; }
     public BigDecimal getTienBaoCao() { return tienBaoCao; }
     public void setTienBaoCao(BigDecimal v) { tienBaoCao = v; }
     public String getLyDoLech() { return lyDoLech; }
@@ -35,7 +26,6 @@ public class CaBanHang {
     public String getTienBanGiaoFormatted() { return tienNop == null ? "-" : fmtMoney(tienThucDem.subtract(tienNop)); }
     public String getTrangThaiCa() {
         if (!dangMo) return "Đã chốt";
-        if (!daNhan) return "Chờ nhận ca";
         if (!kiemDem) return "Đang bán";
         return tienBaoCao == null ? "Đang kiểm đếm" : "Chờ quản lý chốt";
     }

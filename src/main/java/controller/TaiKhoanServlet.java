@@ -84,7 +84,7 @@ public class TaiKhoanServlet extends HttpServlet {
         tk.setSoDienThoai(req.getParameter("soDienThoai"));
         tk.setDiaChi(req.getParameter("diaChi"));
         String vaiTro = req.getParameter("vaiTro");
-        if (!"NhanVien".equals(vaiTro) && !"QuanLy".equals(vaiTro)) {
+        if (!TaiKhoan.laVaiTroQuay(vaiTro) && !"QuanLy".equals(vaiTro)) {
             resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Vai trò phải là Nhân viên hoặc Quản lý.");
             return;
         }
@@ -114,11 +114,12 @@ public class TaiKhoanServlet extends HttpServlet {
                 String trangThaiGuiLen = req.getParameter("trangThai");
 
                 String vaiTroGoc = tkCu.getVaiTro() != null ? tkCu.getVaiTro().trim() : "";
-                boolean isQuanLy = "QuanLy".equalsIgnoreCase(vaiTroGoc) || "Quản lý".equalsIgnoreCase(vaiTroGoc);
+                boolean isQuanLy = tkCu.isQuanLyCa();
 
                 // Kiểm tra nếu cố tình đổi vai trò khác với vai trò hiện tại
                 if (vaiTroGuiLen != null && !vaiTroGuiLen.trim().isEmpty()
-                        && !vaiTroGuiLen.trim().equalsIgnoreCase(vaiTroGoc)) {
+                        && !vaiTroGuiLen.trim().equalsIgnoreCase(vaiTroGoc)
+                        && !(TaiKhoan.laVaiTroQuay(vaiTroGoc) && TaiKhoan.laVaiTroQuay(vaiTroGuiLen))) {
                     TaiKhoan tkForm = new TaiKhoan();
                     tkForm.setMaTK(maTK);
                     tkForm.setHoTen(tkCu.getHoTen());
@@ -157,7 +158,7 @@ public class TaiKhoanServlet extends HttpServlet {
                 tk.setMaTK(maTK);
                 tk.setUsername(username != null ? username.trim() : null);
                 tk.setPassword(password);
-                tk.setVaiTro(vaiTroGoc);
+                tk.setVaiTro(TaiKhoan.laVaiTroQuay(vaiTroGuiLen) ? vaiTroGuiLen : vaiTroGoc);
                 tk.setTrangThai(isQuanLy ? "Đang làm việc" : tt);
 
                 taiKhoanRepository.update(tk);

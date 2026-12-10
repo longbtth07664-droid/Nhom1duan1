@@ -135,7 +135,7 @@
             <c:if test="${caDangMo == null}">
                 <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                     <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
-                        ⚠️ <strong>Tài khoản chưa có ca được phép bán.</strong> Nhận ca được quản lý phân công trước khi lập hóa đơn.
+                        ⚠️ <strong>Tài khoản chưa có ca được phép bán.</strong> Thu ngân hoặc quản lý cần mở ca trước khi lập hóa đơn.
                     </div>
                     <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
                         Xem ca làm việc →

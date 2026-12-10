@@ -362,7 +362,7 @@ public class ThanhToanServlet extends HttpServlet {
         String yeuCau = req.getParameter("yeuCau");
         if (nguoiBan == null || maCa == null || !maCa.matches("[1-9][0-9]{0,8}") ||
                 yeuCau == null || !yeuCau.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) {
-            resp.getWriter().write("{\"success\":false,\"message\":\"Vui lòng nhận ca và mở lại trang thanh toán.\"}");
+            resp.getWriter().write("{\"success\":false,\"message\":\"Vui lòng kiểm tra ca đang mở và tải lại trang thanh toán.\"}");
             return;
         }
         int maTK = nguoiBan.getMaTK();

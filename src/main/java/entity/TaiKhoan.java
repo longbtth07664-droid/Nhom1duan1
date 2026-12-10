@@ -42,4 +42,16 @@ public class TaiKhoan {
 
     @Column(name = "TrangThai", length = 30)
     private String trangThai; // N'Đang làm việc'
+    public boolean isQuanLyCa() {
+        return "QuanLy".equalsIgnoreCase(vaiTro) || "Quản lý".equalsIgnoreCase(vaiTro) || "Admin".equalsIgnoreCase(vaiTro);
+    }
+
+    public static boolean laVaiTroQuay(String vaiTro) {
+        return "NhanVien".equalsIgnoreCase(vaiTro) || "Nhân viên".equalsIgnoreCase(vaiTro)
+                || "ThuNgan".equalsIgnoreCase(vaiTro) || "Thu ngân".equalsIgnoreCase(vaiTro);
+    }
+
+    public boolean isDuocMoCa() {
+        return isQuanLyCa() || "ThuNgan".equalsIgnoreCase(vaiTro) || "Thu ngân".equalsIgnoreCase(vaiTro);
+    }
 }

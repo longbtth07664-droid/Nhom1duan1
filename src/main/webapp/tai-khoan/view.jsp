@@ -56,6 +56,7 @@
                             style="flex: 0 1 190px; min-width: 165px; background: var(--bg-card, #fff);">
                         <option value="">-- Tất cả vai trò --</option>
                         <option value="NhanVien" ${vaiTroFilter == 'NhanVien' ? 'selected' : ''}>Nhân viên</option>
+                        <option value="ThuNgan" ${vaiTroFilter == 'ThuNgan' ? 'selected' : ''}>Thu ngân</option>
                         <option value="QuanLy" ${vaiTroFilter == 'QuanLy' ? 'selected' : ''}>Quản lý</option>
                     </select>
 

@@ -25,7 +25,7 @@ public class HoaDonRepository {
         }
     }
 
-    private Connection getConnection() throws SQLException {
+    Connection getConnection() throws SQLException {
         return DriverManager.getConnection(DB_URL, DB_USER, DB_PASS);
     }
 
@@ -36,10 +36,14 @@ public class HoaDonRepository {
     }
 
     private void khoaCaBanVe(Connection conn, int maTK, int maCa) throws SQLException {
-        if (maTK <= 0 || maCa <= 0) throw new SQLException("Bạn cần nhận ca được quản lý phân công trước khi bán vé.");
-        try (PreparedStatement ps = conn.prepareStatement("EXEC dbo.USP_Ca_Khoa @MaTK=?, @MaCa=?")) {
-            ps.setInt(1, maTK);
-            ps.setInt(2, maCa);
+        if (maTK <= 0 || maCa <= 0) throw new SQLException("Cần có ca đang mở để bán vé.");
+        // Với autoCommit=false, SQL Server bắt đầu giao dịch khi đọc bảng lần đầu.
+        String sql = "DECLARE @ca INT; SELECT @ca = MaCa FROM dbo.CaBanHang WHERE MaCa = ?; " +
+                "IF @ca IS NULL THROW 51004, N'Ca bán hàng không tồn tại.', 1; " +
+                "EXEC dbo.USP_Ca_Khoa @MaTK=?, @MaCa=@ca";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, maCa);
+            ps.setInt(2, maTK);
             ps.execute();
         }
     }

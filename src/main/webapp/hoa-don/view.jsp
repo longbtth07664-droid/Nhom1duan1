@@ -444,7 +444,7 @@
 <div class="app-shell">
     <!-- MENU BÊN TRÁI -->
     <c:choose>
-        <c:when test="${sessionScope.userRole == 'NhanVien' || sessionScope.userRole == 'Nhân viên'}">
+        <c:when test="${!sessionScope.currentUser.quanLyCa}">
             <jsp:include page="/menunv.jsp" />
         </c:when>
         <c:otherwise>

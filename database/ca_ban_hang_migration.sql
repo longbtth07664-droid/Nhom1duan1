@@ -1,7 +1,7 @@
 -- CINEMAX | Migration ca bán hàng cho SQL Server 2016 SP1 trở lên.
 -- Chọn database QuanLyDatVeRapPhim (hoặc CINEMAX) trong SSMS trước khi chạy toàn bộ file. Có thể chạy lại.
 -- Ca nối với hóa đơn mới qua MaCaLap. Hóa đơn cũ được giữ nguyên.
--- Quầy vé dùng chung một két. Quản lý mở ca, nhân viên được giao nhận két và bán vé.
+-- Quầy vé dùng chung một két. Thu ngân hoặc quản lý mở ca và bán vé. Chỉ quản lý chốt ca.
 -- Gọi thủ tục qua kết nối backend. MaTK lấy từ phiên đăng nhập đã xác thực.
 -- Tạo một MaYeuCau cho mỗi phiếu thu/chi và dùng lại mã đó nếu gửi lại.
 -- POS phải dùng cùng kết nối và giao dịch cho nghiệp vụ bên dưới.
@@ -63,7 +63,6 @@ IF COL_LENGTH('dbo.CaBanHang','MaNhanVien') IS NULL
         NhanLucUtc DATETIME2(3) NULL, KiemDemLucUtc DATETIME2(3) NULL,
         TienBaoCao DECIMAL(18,2) NULL, LyDoLech NVARCHAR(500) NULL,
         TienNop DECIMAL(18,2) NULL;
-UPDATE dbo.TaiKhoan SET VaiTro=N'NhanVien' WHERE VaiTro IN (N'ThuNgan',N'Thu ngân');
 
 IF COL_LENGTH('dbo.HoaDon', 'MaCaLap') IS NULL
 BEGIN
@@ -149,7 +148,8 @@ Tong AS (
         SUM(CASE WHEN Loai = 'CHI' THEN SoTien ELSE 0 END) AS TongPhieuChi
     FROM dbo.GiaoDichCa GROUP BY MaCa
 )
-SELECT c.MaNhanVien, c.NhanLucUtc, c.KiemDemLucUtc, c.TienBaoCao, c.LyDoLech, c.TienNop, c.MaCa, c.NgayKinhDoanh, c.TenCa, c.DangMo, c.MoLucUtc, c.ChotLucUtc, c.MaTKMo, c.MaTKChot,
+SELECT nv.HoTen AS TenNhanVien, mo.HoTen AS TenNguoiMo, chot.HoTen AS TenNguoiChot,
+       c.MaNhanVien, c.NhanLucUtc, c.KiemDemLucUtc, c.TienBaoCao, c.LyDoLech, c.TienNop, c.MaCa, c.NgayKinhDoanh, c.TenCa, c.DangMo, c.MoLucUtc, c.ChotLucUtc, c.MaTKMo, c.MaTKChot,
        c.TienDauCa, COALESCE(h.SoHoaDonLap, 0) AS SoHoaDonLap,
        COALESCE(t.SoHoaDonDaThu, 0) AS SoHoaDonDaThu,
        COALESCE(t.TongHoaDonDaThu, 0) AS TongHoaDonDaThu,
@@ -159,6 +159,9 @@ SELECT c.MaNhanVien, c.NhanLucUtc, c.KiemDemLucUtc, c.TienBaoCao, c.LyDoLech, c.
        COALESCE(t.TongPhieuThu, 0) AS TongPhieuThu, COALESCE(t.TongPhieuChi, 0) AS TongPhieuChi,
        q.TienKetDuKien, c.TienThucDem, c.TienThucDem - q.TienKetDuKien AS ChenhLech, c.GhiChuChot
 FROM dbo.CaBanHang c
+LEFT JOIN dbo.TaiKhoan nv ON nv.MaTK = c.MaNhanVien
+LEFT JOIN dbo.TaiKhoan mo ON mo.MaTK = c.MaTKMo
+LEFT JOIN dbo.TaiKhoan chot ON chot.MaTK = c.MaTKChot
 LEFT JOIN HoaDonLap h ON h.MaCaLap = c.MaCa
 LEFT JOIN Tong t ON t.MaCa = c.MaCa
 CROSS APPLY (VALUES (
@@ -188,22 +191,41 @@ BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM dbo.TaiKhoan
         WHERE MaTK = @MaTK AND TrangThai IN (N'Hoạt động', N'Đang làm việc')
-            AND ((@ChiQuanLy = 1 AND VaiTro IN (N'QuanLy',N'Quản lý',N'Admin'))
-              OR (@ChiQuanLy = 0 AND VaiTro IN (N'NhanVien',N'Nhân viên') AND EXISTS
-                 (SELECT 1 FROM dbo.CaBanHang WHERE MaCa=@MaCa AND MaNhanVien=@MaTK)))
+            AND (VaiTro IN (N'QuanLy', N'Quản lý', N'Admin')
+                 OR (@ChiQuanLy = 0 AND VaiTro IN (N'ThuNgan', N'Thu ngân')))
     ) THROW 51003, N'Tài khoản không có quyền thao tác trong ca này.', 1;
     IF @MaCa IS NOT NULL AND NOT EXISTS (
         SELECT 1 FROM dbo.CaBanHang WHERE MaCa=@MaCa AND DangMo=1
-          AND (@ChiQuanLy=1 OR (NhanLucUtc IS NOT NULL AND KiemDemLucUtc IS NULL))
-    ) THROW 51004, N'Ca chưa nhận, đang kiểm đếm hoặc đã chốt. Hãy tải lại ca.', 1;
+          AND (@ChiQuanLy=1 OR KiemDemLucUtc IS NULL)
+    ) THROW 51004, N'Ca đang kiểm đếm hoặc đã chốt. Hãy tải lại ca.', 1;
 END;
+GO
+
+-- Ca tối kéo dài qua nửa đêm. Ngày kinh doanh mới bắt đầu lúc 07:00 giờ Việt Nam.
+CREATE OR ALTER FUNCTION dbo.KhungCaBanHang(@Utc DATETIME2(3))
+RETURNS TABLE AS RETURN
+(
+    SELECT d.NgayKD AS NgayKinhDoanh, k.TenCa,
+           DATEDIFF_BIG(MILLISECOND, v.GioVN, DATEADD(HOUR, k.GioKetThuc, CONVERT(DATETIME2, d.NgayKD))) AS MiliGiayConLai,
+           CONVERT(BIT, CASE WHEN EXISTS (
+               SELECT 1 FROM dbo.CaBanHang c
+               WHERE (c.NgayKinhDoanh = d.NgayKD AND c.TenCa = k.TenCa)
+                  OR (NULLIF(LTRIM(RTRIM(c.TenCa)), N'') IS NULL
+                      AND c.MoLucUtc >= DATEADD(HOUR, k.GioBatDau - 7, CONVERT(DATETIME2, d.NgayKD))
+                      AND c.MoLucUtc < DATEADD(HOUR, k.GioKetThuc - 7, CONVERT(DATETIME2, d.NgayKD)))
+           ) THEN 1 ELSE 0 END) AS DaMo
+    FROM (VALUES (DATEADD(HOUR, 7, @Utc))) v(GioVN)
+    CROSS APPLY (VALUES (CONVERT(DATE, DATEADD(HOUR, -7, v.GioVN)), DATEPART(HOUR, v.GioVN))) d(NgayKD, Gio)
+    CROSS APPLY (SELECT TenCa, GioBatDau, GioKetThuc
+                 FROM (VALUES (N'Ca Sáng', 7, 12), (N'Ca Chiều', 12, 17), (N'Ca Tối', 17, 31)) a(TenCa, GioBatDau, GioKetThuc)
+                 WHERE (d.Gio + CASE WHEN d.Gio < 7 THEN 24 ELSE 0 END) >= GioBatDau
+                   AND (d.Gio + CASE WHEN d.Gio < 7 THEN 24 ELSE 0 END) < GioKetThuc) k
+);
 GO
 
 CREATE OR ALTER PROCEDURE dbo.USP_Ca_Mo
     @MaTK INT,
-    @TienDauCa DECIMAL(18,2),
-    @TenCa NVARCHAR(50),
-    @MaNhanVien INT
+    @TienDauCa DECIMAL(18,2)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -212,23 +234,18 @@ BEGIN
     IF @TienDauCa IS NULL OR @TienDauCa < 0 THROW 51005, N'Tiền đầu ca phải từ 0 trở lên.', 1;
 
     BEGIN TRANSACTION;
-    EXEC dbo.USP_Ca_Khoa @MaTK,@ChiQuanLy=1;
-    IF NOT EXISTS(SELECT 1 FROM dbo.TaiKhoan WHERE MaTK=@MaNhanVien AND VaiTro IN (N'NhanVien',N'Nhân viên') AND TrangThai IN (N'Hoạt động',N'Đang làm việc'))
-        THROW 51016,N'Chọn nhân viên đang làm việc.',1;
+    EXEC dbo.USP_Ca_Khoa @MaTK;
     IF EXISTS (SELECT 1 FROM dbo.CaBanHang WHERE DangMo = 1)
         THROW 51006, N'Đã có một ca bán hàng đang mở.', 1;
 
     DECLARE @GioUtc DATETIME2(3) = SYSUTCDATETIME(), @MaCaMoi INT;
-    DECLARE @GioVn DATETIME2(3) = CONVERT(DATETIME2(3), @GioUtc AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
-    DECLARE @TenCaChuan NVARCHAR(50) = NULLIF(LTRIM(RTRIM(@TenCa)), N'');
-    IF @TenCaChuan IS NULL
-    BEGIN
-        DECLARE @Hour INT = DATEPART(HOUR, @GioVn);
-        SET @TenCaChuan = CASE WHEN @Hour < 12 THEN N'Ca Sáng' WHEN @Hour < 17 THEN N'Ca Chiều' ELSE N'Ca Tối' END;
-    END;
+    DECLARE @NgayKD DATE, @TenCa NVARCHAR(50), @DaMo BIT;
+    SELECT @NgayKD = NgayKinhDoanh, @TenCa = TenCa, @DaMo = DaMo
+    FROM dbo.KhungCaBanHang(@GioUtc);
+    IF @DaMo = 1 THROW 51024, N'Khung ca này đã mở và chốt trong ngày kinh doanh. Vui lòng đợi ca tiếp theo.', 1;
 
-    INSERT dbo.CaBanHang (NgayKinhDoanh, TenCa, MoLucUtc, MaTKMo, TienDauCa, MaNhanVien)
-    VALUES (CONVERT(DATE, @GioVn), @TenCaChuan, @GioUtc, @MaTK, @TienDauCa, @MaNhanVien);
+    INSERT dbo.CaBanHang (NgayKinhDoanh, TenCa, MoLucUtc, MaTKMo, TienDauCa)
+    VALUES (@NgayKD, @TenCa, @GioUtc, @MaTK, @TienDauCa);
     SET @MaCaMoi = CONVERT(INT, SCOPE_IDENTITY());
     COMMIT TRANSACTION;
 
@@ -288,8 +305,8 @@ BEGIN
 
     BEGIN TRANSACTION;
     EXEC dbo.USP_Ca_Khoa @MaTK,@MaCa,@ChiQuanLy=1;
-    IF NOT EXISTS(SELECT 1 FROM dbo.CaBanHang WHERE MaCa=@MaCa AND NhanLucUtc IS NOT NULL AND KiemDemLucUtc IS NULL)
-        THROW 51004,N'Ca chưa nhận hoặc đang kiểm đếm.',1;
+    IF NOT EXISTS(SELECT 1 FROM dbo.CaBanHang WHERE MaCa=@MaCa AND KiemDemLucUtc IS NULL)
+        THROW 51004,N'Ca đã chuyển sang kiểm đếm.',1;
     SET @NoiDung = LTRIM(RTRIM(@NoiDung));
     DECLARE @MaPhieu BIGINT;
     SELECT @MaPhieu = MaGiaoDich FROM dbo.GiaoDichCa WHERE MaYeuCau = @MaYeuCau;
@@ -386,58 +403,28 @@ BEGIN
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.USP_Ca_BanGiao
-    @MaCa INT, @MaTK INT, @Buoc VARCHAR(16), @Tien DECIMAL(18,2)=NULL,
-    @GhiChu NVARCHAR(500)=NULL, @MaNhanVien INT=NULL
+-- Ngừng nhận yêu cầu bàn giao từ các phiên bản web cũ.
+IF OBJECT_ID(N'dbo.USP_Ca_BanGiao', N'P') IS NOT NULL DROP PROCEDURE dbo.USP_Ca_BanGiao;
+GO
+CREATE OR ALTER PROCEDURE dbo.USP_Ca_Chot
+    @MaCa INT, @MaTK INT, @TienThucDem DECIMAL(18,2), @GhiChu NVARCHAR(500)=NULL
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRANSACTION;
-    DECLARE @k INT;
-    EXEC @k=sys.sp_getapplock @Resource=N'CINEMAX.CaBanHang', @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=5000;
-    IF @k<0 THROW 51002,N'Ca đang được xử lý.',1;
-    IF @MaCa IS NULL OR NOT EXISTS(SELECT 1 FROM dbo.CaBanHang WHERE MaCa=@MaCa AND DangMo=1)
-        THROW 51004,N'Ca đã thay đổi. Hãy tải lại trang.',1;
-    IF @Buoc IN ('phanCong','chot','demLai')
-        EXEC dbo.USP_Ca_Khoa @MaTK,@MaCa,@ChiQuanLy=1;
-    ELSE IF NOT EXISTS(SELECT 1 FROM dbo.CaBanHang c JOIN dbo.TaiKhoan t ON t.MaTK=c.MaNhanVien
-        WHERE c.MaCa=@MaCa AND t.MaTK=@MaTK AND t.VaiTro IN (N'NhanVien',N'Nhân viên')
-          AND t.TrangThai IN (N'Hoạt động',N'Đang làm việc'))
-        THROW 51003,N'Chỉ nhân viên được phân công mới được thực hiện.',1;
-
-    IF @Buoc='kiemDem' AND EXISTS(SELECT 1 FROM dbo.DeNghiPhieuCa WHERE MaCa=@MaCa AND TrangThai='CHO')
-        THROW 51023,N'Quản lý cần xử lý các đề nghị thu/chi trước khi kiểm đếm.',1;
-    IF @Buoc='phanCong'
-        UPDATE dbo.CaBanHang SET MaNhanVien=@MaNhanVien WHERE MaCa=@MaCa AND NhanLucUtc IS NULL
-        AND EXISTS(SELECT 1 FROM dbo.TaiKhoan WHERE MaTK=@MaNhanVien AND VaiTro IN (N'NhanVien',N'Nhân viên') AND TrangThai IN (N'Đang làm việc',N'Hoạt động'));
-    ELSE IF @Buoc='nhan'
-        UPDATE dbo.CaBanHang SET NhanLucUtc=SYSUTCDATETIME() WHERE MaCa=@MaCa AND NhanLucUtc IS NULL;
-    ELSE IF @Buoc='kiemDem'
-        UPDATE dbo.CaBanHang SET KiemDemLucUtc=SYSUTCDATETIME() WHERE MaCa=@MaCa AND NhanLucUtc IS NOT NULL AND KiemDemLucUtc IS NULL
-        AND NOT EXISTS(SELECT 1 FROM dbo.DeNghiPhieuCa WHERE MaCa=@MaCa AND TrangThai='CHO');
-    ELSE IF @Buoc='baoCao'
-    BEGIN
-        IF @Tien IS NULL OR @Tien<0 THROW 51013,N'Nhập số tiền đã đếm.',1;
-        IF EXISTS(SELECT 1 FROM dbo.v_CaBanHang WHERE MaCa=@MaCa AND TienKetDuKien<>@Tien)
-            AND NULLIF(LTRIM(RTRIM(@GhiChu)),N'') IS NULL THROW 51017,N'Cần ghi lý do chênh lệch.',1;
-        UPDATE dbo.CaBanHang SET TienBaoCao=@Tien,LyDoLech=@GhiChu WHERE MaCa=@MaCa AND KiemDemLucUtc IS NOT NULL AND TienBaoCao IS NULL;
-    END
-    ELSE IF @Buoc='demLai'
-        UPDATE dbo.CaBanHang SET TienBaoCao=NULL,LyDoLech=NULL WHERE MaCa=@MaCa AND TienBaoCao IS NOT NULL;
-    ELSE IF @Buoc='chot'
-        UPDATE dbo.CaBanHang SET DangMo=0,ChotLucUtc=SYSUTCDATETIME(),MaTKChot=@MaTK,
-            TienThucDem=TienBaoCao,GhiChuChot=LyDoLech,TienNop=@Tien
-            WHERE MaCa=@MaCa AND TienBaoCao IS NOT NULL AND @Tien BETWEEN 0 AND TienBaoCao;
-    ELSE THROW 51018,N'Thao tác không hợp lệ.',1;
-    IF @@ROWCOUNT<>1 THROW 51019,N'Kiểm tra trạng thái ca, nhân viên và số tiền nộp.',1;
+    IF @MaCa IS NULL THROW 51004,N'Cần chọn ca đang mở.',1;
+    EXEC dbo.USP_Ca_Khoa @MaTK,@MaCa,@ChiQuanLy=1;
+    IF @TienThucDem IS NULL OR @TienThucDem < 0 THROW 51013,N'Tiền thực đếm phải từ 0 đồng trở lên.',1;
+    IF EXISTS (SELECT 1 FROM dbo.DeNghiPhieuCa WHERE MaCa=@MaCa AND TrangThai='CHO')
+        THROW 51023,N'Hãy xử lý các đề nghị thu/chi trước khi chốt ca.',1;
+    IF EXISTS (SELECT 1 FROM dbo.v_CaBanHang WHERE MaCa=@MaCa AND TienKetDuKien<>@TienThucDem)
+        AND NULLIF(LTRIM(RTRIM(@GhiChu)),N'') IS NULL
+        THROW 51017,N'Hãy ghi lý do chênh lệch giữa tiền thực đếm và tiền két dự kiến.',1;
+    UPDATE dbo.CaBanHang SET DangMo=0, ChotLucUtc=SYSUTCDATETIME(), MaTKChot=@MaTK,
+        TienThucDem=@TienThucDem, GhiChuChot=@GhiChu WHERE MaCa=@MaCa AND DangMo=1;
     COMMIT;
 END;
-GO
--- Vô hiệu lối chốt trực tiếp của phiên bản cũ.
-CREATE OR ALTER PROCEDURE dbo.USP_Ca_Chot @MaCa INT,@MaTK INT,@TienThucDem DECIMAL(18,2),@GhiChu NVARCHAR(500)=NULL
-AS
-    THROW 51020,N'Hãy kiểm đếm và duyệt bàn giao trên màn hình quản lý ca.',1;
 GO
 
 CREATE OR ALTER PROCEDURE dbo.USP_Ca_DeNghiPhieu @MaCa INT,@MaTK INT,@Loai VARCHAR(3),@SoTien DECIMAL(18,2),

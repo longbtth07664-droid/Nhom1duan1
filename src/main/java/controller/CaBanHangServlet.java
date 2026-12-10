@@ -35,28 +35,26 @@ public class CaBanHangServlet extends HttpServlet {
             return;
         }
 
-        boolean isManager = isManager(user);
+        boolean isManager = user.isQuanLyCa();
         boolean migrationReady = caRepo.isMigrationReady();
         req.setAttribute("migrationReady", migrationReady);
         req.setAttribute("isManager", isManager);
 
         req.setAttribute("requestUuid", UUID.randomUUID().toString());
 
-        if (migrationReady) {
+        if (migrationReady && user.isDuocMoCa()) {
             CaBanHang caDangMo = caRepo.getCaDangMo();
-            if (!isManager && caDangMo != null && !user.getMaTK().equals(caDangMo.getMaNhanVien())) caDangMo = null;
             List<CaBanHang> lichSuCa = caRepo.getLichSuCa(30, isManager ? null : user.getMaTK());
             try {
-                if (isManager) req.setAttribute("nhanVienList", caRepo.nhanVien());
+                if (caDangMo == null) req.setAttribute("khungCa", caRepo.khungCaHienTai());
             } catch (SQLException ex) { throw new ServletException(ex); }
-            List<GiaoDichCa> phieuCocKhaDung = caDangMo == null ? java.util.Collections.emptyList() : caRepo.getPhieuCocKhaDung();
 
             String viewCaIdStr = req.getParameter("maCa");
             CaBanHang caDangXem = caDangMo;
             if (viewCaIdStr != null && !viewCaIdStr.trim().isEmpty()) {
                 try {
                     CaBanHang found = caRepo.getById(Integer.parseInt(viewCaIdStr.trim()));
-                    if (found != null && (isManager || user.getMaTK().equals(found.getMaNhanVien()))) caDangXem = found;
+                    if (found != null && (isManager || found.isDangMo() || user.getMaTK().equals(found.getMaTKMo()))) caDangXem = found;
                 } catch (NumberFormatException ignored) {}
             } else if (caDangXem == null && !lichSuCa.isEmpty()) {
                 caDangXem = lichSuCa.get(0);
@@ -74,11 +72,6 @@ public class CaBanHangServlet extends HttpServlet {
                 if (caDangMo != null) req.setAttribute("deNghiList", caRepo.deNghi(caDangMo.getMaCa()));
                 if (caDangXem != null) req.setAttribute("donCho", caRepo.getDonCho(caDangXem.getMaCa()));
             } catch (SQLException ex) { throw new ServletException(ex); }
-            req.setAttribute("phieuCocKhaDung", phieuCocKhaDung);
-
-            int vnHour = java.time.ZonedDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).getHour();
-            String suggestedShiftName = vnHour < 12 ? "Ca Sáng" : (vnHour < 17 ? "Ca Chiều" : "Ca Tối");
-            req.setAttribute("suggestedShiftName", suggestedShiftName);
 
             CaBanHang lastClosedCa = null;
             for (CaBanHang item : lichSuCa) {
@@ -122,30 +115,28 @@ public class CaBanHangServlet extends HttpServlet {
         String action = req.getParameter("action");
         int maTK = user.getMaTK();
 
-        boolean manager = isManager(user);
+        boolean manager = user.isQuanLyCa();
         try {
             if ("moCa".equals(action)) {
-                if (!manager) throw new IllegalArgumentException("Chỉ quản lý được mở ca.");
-                caRepo.moCa(maTK, money(req,"tienDauCa"), req.getParameter("tenCa"), id(req,"maNhanVien"));
+                if (!user.isDuocMoCa()) throw new IllegalArgumentException("Chỉ thu ngân hoặc quản lý được mở ca.");
+                caRepo.moCa(maTK, money(req,"tienDauCa"));
             } else {
                 int ca = id(req,"maCa");
                 switch (action == null ? "" : action) {
                     case "lapPhieu":
                         String loai = req.getParameter("loai");
-                        String hoan = req.getParameter("maPhieuCocHoan");
+                        if (req.getParameter("maPhieuCocHoan") != null && !req.getParameter("maPhieuCocHoan").isBlank())
+                            throw new IllegalArgumentException("Phiếu chi này dành cho chi phí cửa hàng. Vui lòng tải lại biểu mẫu.");
                         caRepo.phieu(manager,ca,maTK,loai,money(req,"soTien"),req.getParameter("noiDung"),
                                 UUID.fromString(req.getParameter("maYeuCau")).toString(),
-                                "THU".equals(loai) && "1".equals(req.getParameter("laTienCoc")),
-                                "CHI".equals(loai) && hoan != null && !hoan.isEmpty() ? Long.valueOf(hoan) : null);
+                                "THU".equals(loai) && "1".equals(req.getParameter("laTienCoc")));
                         break;
                     case "duyet": case "tuChoi":
                         caRepo.duyet(ca,maTK,UUID.fromString(req.getParameter("maYeuCau")).toString(),"duyet".equals(action));
                         break;
-                    case "nhan": case "kiemDem": case "demLai": case "baoCao": case "chot": case "phanCong":
-                        BigDecimal tien = "baoCao".equals(action) ? money(req,"tienThucDem")
-                                : "chot".equals(action) ? money(req,"tienNop") : null;
-                        caRepo.banGiao(ca,maTK,action,tien,req.getParameter("ghiChu"),
-                                "phanCong".equals(action) ? id(req,"maNhanVien") : null);
+                    case "chot":
+                        if (!manager) throw new IllegalArgumentException("Chỉ quản lý được chốt ca.");
+                        caRepo.chotCa(ca, maTK, money(req,"tienThucDem"), req.getParameter("ghiChu"));
                         break;
                     default: throw new IllegalArgumentException("Thao tác ca không hợp lệ.");
                 }
@@ -160,14 +151,9 @@ public class CaBanHangServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/ca-ban-hang");
     }
 
-    private static boolean isManager(TaiKhoan user) {
-        String role = user.getVaiTro() == null ? "" : user.getVaiTro().trim();
-        return "QuanLy".equalsIgnoreCase(role) || "Quản lý".equalsIgnoreCase(role) || "Admin".equalsIgnoreCase(role);
-    }
-
     private static int id(HttpServletRequest req,String name) {
         String value=req.getParameter(name);
-        if (value == null || !value.matches("[1-9][0-9]{0,9}")) throw new IllegalArgumentException("Thiếu mã ca hoặc nhân viên.");
+        if (value == null || !value.matches("[1-9][0-9]{0,9}")) throw new IllegalArgumentException("Mã ca không hợp lệ.");
         return Integer.parseInt(value);
     }
 

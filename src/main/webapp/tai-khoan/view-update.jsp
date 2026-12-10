@@ -60,14 +60,16 @@
                         <div class="form-group">
                             <label>Vai Trò</label>
                             <c:choose>
-                                <c:when test="${tk.vaiTro == 'QuanLy' || tk.vaiTro == 'Quản lý'}">
+                                <c:when test="${tk.quanLyCa}">
                                     <input type="text" class="form-control" value="Quản Lý" readonly style="background: #f1f3f5; color: #495057; cursor: not-allowed;">
-                                    <input type="hidden" name="vaiTro" value="QuanLy">
+                                    <input type="hidden" name="vaiTro" value="<c:out value='${tk.vaiTro}'/>">
                                 </c:when>
 
                                 <c:otherwise>
-                                    <input type="text" class="form-control" value="Nhân Viên" readonly style="background: #f1f3f5; color: #495057; cursor: not-allowed;">
-                                    <input type="hidden" name="vaiTro" value="NhanVien">
+                                    <select name="vaiTro" class="form-control" aria-label="Vai trò nhân viên">
+                                        <option value="NhanVien" ${!tk.duocMoCa ? 'selected' : ''}>Nhân viên</option>
+                                        <option value="ThuNgan" ${tk.duocMoCa ? 'selected' : ''}>Thu ngân</option>
+                                    </select>
                                 </c:otherwise>
                             </c:choose>
                             <small style="color: #6c757d;">Không hỗ trợ thay đổi vai trò giữa Quản lý và Nhân viên.</small>
@@ -77,7 +79,7 @@
                         <div class="form-group">
                             <label>Trạng Thái</label>
                             <c:choose>
-                                <c:when test="${tk.vaiTro == 'QuanLy' || tk.vaiTro == 'Quản lý'}">
+                                <c:when test="${tk.quanLyCa}">
                                     <input type="text" class="form-control" value="Đang làm việc" readonly style="background: #f1f3f5; color: #495057; cursor: not-allowed;">
                                     <input type="hidden" name="trangThai" value="Đang làm việc">
                                     <small style="color: #6c757d;">Tài khoản Quản lý không được chuyển sang Nghỉ việc.</small>
