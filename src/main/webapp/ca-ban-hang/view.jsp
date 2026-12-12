@@ -31,12 +31,67 @@
         }
         .open-shift-grid {
             display: grid;
-            grid-template-columns: 1.1fr 1.2fr auto;
-            gap: 14px;
-            align-items: end;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 16px;
+            align-items: start;
         }
         @media (max-width: 960px) {
             .open-shift-grid { grid-template-columns: 1fr; }
+        }
+        .nv-list-box {
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            max-height: 210px;
+            overflow-y: auto;
+            background: #fff;
+            margin-top: 6px;
+        }
+        .nv-row-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 11px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 12.5px;
+            cursor: pointer;
+            transition: background 0.12s;
+        }
+        .nv-row-item:last-child { border-bottom: none; }
+        .nv-row-item:hover:not(.disabled) { background: #fff1f2; }
+        .nv-row-item.selected { background: #fef2f2; }
+        .nv-row-item.disabled {
+            background: #f8fafc;
+            color: #94a3b8;
+            cursor: not-allowed;
+            opacity: 0.85;
+        }
+        .nv-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+            min-height: 22px;
+        }
+        .nv-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #fff1f2;
+            border: 1px solid #fecdd3;
+            color: #be123c;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+        .rpt-section-title {
+            font-size: 11.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #0f172a;
+            letter-spacing: 0.3px;
+            margin: 8px 0 4px 0;
         }
         .kpi-row {
             display: grid;
@@ -308,68 +363,104 @@
                         <div class="ca-card" style="margin-bottom:16px; border-top:4px solid #e11d48;">
                             <div class="ca-card-title" style="margin-bottom:10px;">
                                 <span><i class="fa-solid fa-door-open" style="color:#e11d48; margin-right:6px;"></i> Mở ca bán hàng &amp; Phân công nhân viên đứng quầy</span>
-                                <span class="badge-loai badge-wait">${khungCa != null ? khungCa.ten : 'Ca hiện tại'}</span>
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <span class="badge-loai badge-thu">Sẵn sàng: ${soNvSanSang}/${listNhanVien.size()} NV</span>
+                                    <span class="badge-loai badge-wait">${khungCa != null ? khungCa.ten : 'Ca hiện tại'}</span>
+                                </div>
                             </div>
-                            <form action="${pageContext.request.contextPath}/ca-ban-hang" method="post">
+                            <form id="openShiftForm" action="${pageContext.request.contextPath}/ca-ban-hang" method="post" onsubmit="return validateOpenShiftForm()">
                                 <input type="hidden" name="action" value="moCa">
                                 <div class="open-shift-grid">
-                                    <div class="nv-picker">
-                                        <label for="nvSearchInput" style="font-size:12px; font-weight:700; color:#334155; display:block; margin-bottom:5px;">
-                                            NHÂN VIÊN PHỤ TRÁCH ĐỨNG QUẦY (TÌM THEO TÊN / EMAIL / SĐT)
-                                        </label>
-                                        <input type="hidden" name="maNhanVien" id="hiddenMaNhanVien" value="">
-                                        <div style="position:relative;">
-                                            <input type="text" id="nvSearchInput" class="form-control" autocomplete="off"
-                                                   style="height:42px; padding-right:34px; font-weight:600;"
-                                                   placeholder="Gõ tên, email, SĐT nhân viên (để trống = mở ca chung)..."
-                                                   onfocus="openNvDropdown()"
-                                                   oninput="filterNvOptions(this.value)">
-                                            <button type="button" id="btnClearNv" onclick="clearSelectedNv()" title="Bỏ chọn nhân viên"
-                                                    style="display:none; position:absolute; right:8px; top:50%; transform:translateY(-50%); border:none; background:#f1f5f9; color:#64748b; width:22px; height:22px; border-radius:50%; cursor:pointer; font-size:12px; font-weight:700;">✕</button>
+                                    <!-- CỘT CHỌN NHIỀU NHÂN VIÊN + XEM TRẠNG THÁI LÀM VIỆC HÔM NAY -->
+                                    <div>
+                                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; gap:8px;">
+                                            <label for="nvSearchInput" style="font-size:12px; font-weight:700; color:#334155; margin:0;">
+                                                CHỌN NHÂN VIÊN ĐỨNG QUẦY * <span style="font-weight:500; color:#64748b;">(1 – 5 người/ca)</span>
+                                            </label>
+                                            <span id="nvSelectedCount" class="badge-loai badge-info">Đã chọn: 0 / 5 NV</span>
                                         </div>
-                                        <div class="nv-dropdown" id="nvDropdown">
-                                            <div class="nv-option" data-search="" onclick="selectNv('', '')">
-                                                <strong style="color:#0f172a;">-- Mở ca chung (Tất cả nhân viên / Quản lý tự đứng) --</strong>
-                                            </div>
-                                            <c:forEach items="${listNhanVien}" var="nv">
-                                                <div class="nv-option"
-                                                     data-search="<c:out value='${nv.hoTen}'/> <c:out value='${nv.email}'/> <c:out value='${nv.soDienThoai}'/> <c:out value='${nv.username}'/>"
-                                                     onclick="selectNv('${nv.maTK}', '<c:out value="${nv.hoTen}"/> (${not empty nv.email ? nv.email : nv.username})')">
-                                                    <div style="font-weight:700; color:#0f172a;"><c:out value="${nv.hoTen}"/> <span style="font-weight:500; color:#64748b;">(@<c:out value="${nv.username}"/>)</span></div>
-                                                    <div class="nv-option-sub">
-                                                        <c:if test="${not empty nv.email}"><i class="fa-regular fa-envelope"></i> <c:out value="${nv.email}"/></c:if>
-                                                        <c:if test="${not empty nv.soDienThoai}"> &bull; <i class="fa-solid fa-phone" style="font-size:10px;"></i> <c:out value="${nv.soDienThoai}"/></c:if>
+                                        <input type="text" id="nvSearchInput" class="form-control" autocomplete="off"
+                                               style="height:38px; font-size:13px;"
+                                               placeholder="🔍 Tìm nhanh theo tên, email, SĐT hoặc username..."
+                                               oninput="filterNvRows(this.value)">
+                                        <div class="nv-list-box" id="nvListBox">
+                                            <c:choose>
+                                                <c:when test="${empty listNhanVien}">
+                                                    <div style="padding:14px; text-align:center; font-size:12.5px; color:#94a3b8;">
+                                                        Chưa có tài khoản nhân viên nào đang hoạt động (Quản lý sẽ trực tiếp đứng ca).
                                                     </div>
-                                                </div>
-                                            </c:forEach>
-                                            <div id="nvNoMatch" style="display:none; padding:10px 12px; text-align:center; font-size:12px; color:#94a3b8;">
-                                                Không tìm thấy nhân viên nào khớp từ khóa.
-                                            </div>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <c:forEach items="${listNhanVien}" var="nv">
+                                                        <c:set var="stHomNay" value="${trangThaiNvHomNay[nv.maTK]}" />
+                                                        <c:set var="isBusy" value="${not empty stHomNay}" />
+                                                        <label class="nv-row-item ${isBusy ? 'disabled' : ''}"
+                                                               data-search="<c:out value='${nv.hoTen}'/> <c:out value='${nv.email}'/> <c:out value='${nv.soDienThoai}'/> <c:out value='${nv.username}'/>">
+                                                            <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+                                                                <input type="checkbox" name="maNhanVienIds" value="${nv.maTK}"
+                                                                       data-name="<c:out value='${nv.hoTen}'/>"
+                                                                       ${isBusy ? 'disabled' : ''}
+                                                                       onchange="onToggleNvCheckbox(this)"
+                                                                       style="width:16px; height:16px; accent-color:#e11d48; cursor:${isBusy ? 'not-allowed' : 'pointer'};">
+                                                                <div style="min-width:0;">
+                                                                    <div style="font-weight:700; color:${isBusy ? '#64748b' : '#0f172a'};">
+                                                                        <c:out value="${nv.hoTen}"/>
+                                                                        <span style="font-weight:500; color:#94a3b8;">(@<c:out value="${nv.username}"/>)</span>
+                                                                    </div>
+                                                                    <div style="font-size:11px; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                                                        <c:if test="${not empty nv.email}"><i class="fa-regular fa-envelope"></i> <c:out value="${nv.email}"/></c:if>
+                                                                        <c:if test="${not empty nv.soDienThoai}"> &bull; <i class="fa-solid fa-phone" style="font-size:10px;"></i> <c:out value="${nv.soDienThoai}"/></c:if>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <c:choose>
+                                                                <c:when test="${isBusy}">
+                                                                    <span class="badge-loai badge-chi" title="Mỗi nhân viên chỉ làm tối đa 1 ca/ngày">
+                                                                        <i class="fa-solid fa-ban"></i> <c:out value="${stHomNay}"/>
+                                                                    </span>
+                                                                </c:when>
+                                                                <c:otherwise>
+                                                                    <span class="badge-loai badge-thu">● Sẵn sàng</span>
+                                                                </c:otherwise>
+                                                            </c:choose>
+                                                        </label>
+                                                    </c:forEach>
+                                                    <div id="nvNoMatch" style="display:none; padding:12px; text-align:center; font-size:12px; color:#94a3b8;">
+                                                        Không tìm thấy nhân viên nào khớp từ khóa.
+                                                    </div>
+                                                </c:otherwise>
+                                            </c:choose>
+                                        </div>
+                                        <div class="nv-chips" id="nvSelectedChips"></div>
+                                        <div style="font-size:11px; color:#64748b; margin-top:3px;">
+                                            <i class="fa-solid fa-circle-info" style="color:#0284c7;"></i>
+                                            Quy định ca: Nhân viên đã đứng 1 ca trong hôm nay sẽ bị khóa không chọn trùng ca sau.
                                         </div>
                                     </div>
-                                    <div>
+
+                                    <!-- CỘT TIỀN MẶT ĐẦU CA & NÚT MỞ CA -->
+                                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
                                         <label for="inputTienDauCa" style="font-size:12px; font-weight:700; color:#334155; display:block; margin-bottom:5px;">
                                             TIỀN MẶT ĐẦU CA (VND) *
-                                            <c:if test="${lastClosedCa != null && lastClosedCa.tienThucDem != null}">
-                                                <span style="font-weight:500; color:#0369a1;">(Bàn giao ca #${lastClosedCa.maCa}: ${lastClosedCa.tienThucDemFormatted})</span>
-                                            </c:if>
                                         </label>
+                                        <c:if test="${lastClosedCa != null && lastClosedCa.tienThucDem != null}">
+                                            <div style="font-size:11.5px; color:#0369a1; background:#e0f2fe; padding:5px 9px; border-radius:7px; margin-bottom:8px;">
+                                                💡 Tiền bàn giao ca trước (#Ca${lastClosedCa.maCa}): <strong>${lastClosedCa.tienThucDemFormatted}</strong>
+                                            </div>
+                                        </c:if>
                                         <input type="number" id="inputTienDauCa" name="tienDauCa" min="0" step="1000" required
-                                               class="form-control" style="font-size:16px; font-weight:800; height:42px;"
+                                               class="form-control" style="font-size:17px; font-weight:800; height:42px;"
                                                value="${lastClosedCa != null && lastClosedCa.tienThucDem != null ? lastClosedCa.tienThucDem.longValue() : 1000000}">
-                                    </div>
-                                    <div>
-                                        <button type="submit" class="btn btn-pink" style="height:42px; padding:0 22px; font-weight:700; white-space:nowrap;">
-                                            <i class="fa-solid fa-play" style="margin-right:6px;"></i> Mở ca ngay
+                                        <div class="preset-row" style="margin-bottom:14px;">
+                                            <button type="button" class="preset-btn" onclick="document.getElementById('inputTienDauCa').value=0">0 đ</button>
+                                            <button type="button" class="preset-btn" onclick="document.getElementById('inputTienDauCa').value=500000">500.000 đ</button>
+                                            <button type="button" class="preset-btn" onclick="document.getElementById('inputTienDauCa').value=1000000">1.000.000 đ</button>
+                                            <button type="button" class="preset-btn" onclick="document.getElementById('inputTienDauCa').value=2000000">2.000.000 đ</button>
+                                        </div>
+                                        <button type="submit" class="btn btn-pink" style="width:100%; height:44px; font-weight:800; font-size:14px;">
+                                            <i class="fa-solid fa-play" style="margin-right:6px;"></i> MỞ CA BÁN HÀNG NGAY
                                         </button>
                                     </div>
-                                </div>
-                                <div class="preset-row">
-                                    <span style="font-size:11.5px; color:#64748b; align-self:center;">Chọn nhanh tiền đầu ca:</span>
-                                    <button type="button" class="preset-btn" onclick="document.getElementById('inputTienDauCa').value=0">0 đ</button>
-                                    <button type="button" class="preset-btn" onclick="document.getElementById('inputTienDauCa').value=500000">500.000 đ</button>
-                                    <button type="button" class="preset-btn" onclick="document.getElementById('inputTienDauCa').value=1000000">1.000.000 đ</button>
-                                    <button type="button" class="preset-btn" onclick="document.getElementById('inputTienDauCa').value=2000000">2.000.000 đ</button>
                                 </div>
                             </form>
                         </div>
@@ -385,12 +476,27 @@
                                 </span>
                                 <span>Ngày: <strong>${caDangXem.ngayKinhDoanhFormatted}</strong></span>
                                 <span>&bull; Mở: <strong>${caDangXem.moLucVnFormatted}</strong></span>
+                                <c:if test="${!caDangXem.dangMo}">
+                                    <span>&bull; Đóng: <strong>${caDangXem.chotLucVnFormatted}</strong></span>
+                                </c:if>
                                 <span>&bull; QL mở: <strong><c:out value="${caDangXem.tenNguoiMo}"/></strong></span>
-                                <span>&bull; NV đứng ca: <strong style="color:#0369a1;"><c:out value="${caDangXem.maNhanVien != null ? caDangXem.tenNhanVien : 'Chung (tất cả NV)'}"/></strong></span>
+                                <span>&bull; NV đứng ca: <strong style="color:#0369a1;"><c:out value="${caDangXem.danhSachNhanVienLabel}"/></strong></span>
                             </div>
-                            <button type="button" class="btn btn-outline btn-sm" onclick="openShiftPrintModal()" style="background:#fff; font-weight:700;">
-                                <i class="fa-solid fa-print" style="margin-right:5px;"></i> In báo cáo ca
-                            </button>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <c:if test="${caDangMo != null && caDangXem.maCa != caDangMo.maCa}">
+                                    <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
+                                        ← Quay lại ca đang mở (#Ca${caDangMo.maCa})
+                                    </a>
+                                </c:if>
+                                <c:if test="${caDangMo == null}">
+                                    <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-outline btn-sm" style="text-decoration:none; background:#fff; font-weight:700;">
+                                        ← Đóng xem chi tiết
+                                    </a>
+                                </c:if>
+                                <button type="button" class="btn btn-outline btn-sm" onclick="openShiftPrintModal()" style="background:#fff; font-weight:700;">
+                                    <i class="fa-solid fa-print" style="margin-right:5px;"></i> In báo cáo ca
+                                </button>
+                            </div>
                         </div>
 
                         <!-- 4 THẺ KPI NẰM NGANG 100% -->
@@ -423,15 +529,30 @@
 
                         <!-- 2 CỘT CÂN ĐỐI: ĐÓNG CA (TRÁI) | 3 TAB THÔNG TIN CA (PHẢI) -->
                         <div class="shift-two-col">
-                            <!-- CỘT TRÁI: TÓM TẮT THANH TOÁN + ĐÓNG CA -->
+                            <!-- CỘT TRÁI: BÁO CÁO TỔNG HỢP TRỰC TIẾP + ĐÓNG CA (KHÔNG CẦN IN MỚI XEM ĐƯỢC) -->
                             <div class="ca-card">
                                 <div class="ca-card-title">
-                                    <span><i class="fa-solid fa-calculator" style="color:#e11d48; margin-right:6px;"></i> Đối soát &amp; Chốt ca #${caDangXem.maCa}</span>
+                                    <span><i class="fa-solid fa-file-invoice-dollar" style="color:#e11d48; margin-right:6px;"></i> Báo cáo tổng hợp &amp; Chốt ca #${caDangXem.maCa}</span>
                                 </div>
 
-                                <div class="rpt-row"><span>Tiền mặt bán hàng:</span><strong style="color:#0369a1;">${caDangXem.tienMatHoaDonFormatted}</strong></div>
+                                <div class="rpt-section-title">I. Doanh thu bán hàng</div>
+                                <div class="rpt-row"><span>Số hóa đơn đã thu:</span><strong>${caDangXem.soHoaDonDaThu} đơn</strong></div>
+                                <div class="rpt-row"><span>Doanh thu trước giảm (Gross):</span><span>${caDangXem.doanhThuGrossFormatted}</span></div>
+                                <div class="rpt-row"><span>Tổng giảm giá:</span><span style="color:#15803d;">-${caDangXem.tongGiamGiaFormatted}</span></div>
+                                <div class="rpt-row"><strong>Doanh thu thực thu (NET):</strong><strong style="color:#0369a1;">${caDangXem.tongHoaDonDaThuFormatted}</strong></div>
+                                <div class="rpt-row sub"><span>+ Tiền mặt (vào két):</span><strong>${caDangXem.tienMatHoaDonFormatted}</strong></div>
                                 <div class="rpt-row sub"><span>+ Chuyển khoản QR (không vào két):</span><span>${caDangXem.thuChuyenKhoanFormatted}</span></div>
                                 <div class="rpt-row sub"><span>+ Thẻ POS (không vào két):</span><span>${caDangXem.thuThePOSFormatted}</span></div>
+
+                                <div class="rpt-divider"></div>
+                                <div class="rpt-section-title">II. Thu / Chi &amp; Két tiền mặt</div>
+                                <div class="rpt-row"><span>Tiền đầu ca:</span><span>${caDangXem.tienDauCaFormatted}</span></div>
+                                <div class="rpt-row"><span>+ Tiền mặt bán hàng:</span><span style="color:#0369a1;">+${caDangXem.tienMatHoaDonFormatted}</span></div>
+                                <div class="rpt-row"><span>+ Tổng phiếu Thu:</span><span style="color:#15803d;">+${caDangXem.tongPhieuThuFormatted}</span></div>
+                                <div class="rpt-row"><span>− Tổng phiếu Chi:</span><span style="color:#b91c1c;">-${caDangXem.tongPhieuChiFormatted}</span></div>
+                                <div class="rpt-row" style="font-weight:800; color:#e11d48; border-top:1px dotted #cbd5e1; margin-top:4px; padding-top:6px;">
+                                    <span>= Tiền két dự kiến:</span><span>${caDangXem.tienKetDuKienFormatted}</span>
+                                </div>
                                 <div class="rpt-divider"></div>
 
                                 <c:choose>
@@ -627,16 +748,17 @@
                                                 <th>Két dự kiến</th>
                                                 <th>Chênh lệch</th>
                                                 <th>Trạng thái</th>
+                                                <th>Chi tiết</th>
                                             </tr>
                                             </thead>
                                             <tbody>
                                             <c:forEach items="${lichSuCa}" var="c">
-                                                <tr>
+                                                <tr style="${caDangXem != null && caDangXem.maCa == c.maCa ? 'background:#fff1f2;' : ''}">
                                                     <td>
                                                         <a href="${pageContext.request.contextPath}/ca-ban-hang?maCa=${c.maCa}" style="font-weight:800; color:#0284c7; text-decoration:none;">#Ca${c.maCa}</a>
                                                         <div style="font-size:11px; color:#64748b;">${c.tenCa}</div>
                                                     </td>
-                                                    <td style="font-size:12px;"><c:out value="${c.maNhanVien != null ? c.tenNhanVien : 'Chung'}"/></td>
+                                                    <td style="font-size:12px;"><c:out value="${c.danhSachNhanVienLabel}"/></td>
                                                     <td style="font-size:11.5px; color:#475569;">
                                                         <div>${c.moLucVnFormatted}</div>
                                                         <div>${c.dangMo ? '--' : c.chotLucVnFormatted}</div>
@@ -656,6 +778,11 @@
                                                             <c:when test="${c.dangMo}"><span class="badge-loai badge-thu">Đang mở</span></c:when>
                                                             <c:otherwise><span class="badge-loai" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;">Đã chốt</span></c:otherwise>
                                                         </c:choose>
+                                                    </td>
+                                                    <td>
+                                                        <a href="${pageContext.request.contextPath}/ca-ban-hang?maCa=${c.maCa}" class="btn btn-outline btn-sm" style="text-decoration:none; padding:4px 9px; font-size:11.5px; font-weight:700;">
+                                                            <i class="fa-regular fa-eye"></i> Xem chi tiết
+                                                        </a>
                                                     </td>
                                                 </tr>
                                             </c:forEach>
@@ -694,6 +821,7 @@
                                                 <th>Thực đếm</th>
                                                 <th>Chênh lệch</th>
                                                 <th>Trạng thái</th>
+                                                <th>Chi tiết</th>
                                             </tr>
                                             </thead>
                                             <tbody>
@@ -704,7 +832,7 @@
                                                         <div style="font-size:11px; color:#64748b;">${c.tenCa}</div>
                                                     </td>
                                                     <td>${c.ngayKinhDoanhFormatted}</td>
-                                                    <td style="font-size:12.5px; font-weight:600; color:#0369a1;"><c:out value="${c.maNhanVien != null ? c.tenNhanVien : 'Chung'}"/></td>
+                                                    <td style="font-size:12.5px; font-weight:600; color:#0369a1;"><c:out value="${c.danhSachNhanVienLabel}"/></td>
                                                     <td style="font-size:12px;">${c.moLucVnFormatted}</td>
                                                     <td style="font-size:12px;">${c.dangMo ? '--' : c.chotLucVnFormatted}</td>
                                                     <td>${c.tienDauCaFormatted}</td>
@@ -724,6 +852,11 @@
                                                             <c:when test="${c.dangMo}"><span class="badge-loai badge-thu">Đang mở</span></c:when>
                                                             <c:otherwise><span class="badge-loai" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;">Đã chốt</span></c:otherwise>
                                                         </c:choose>
+                                                    </td>
+                                                    <td>
+                                                        <a href="${pageContext.request.contextPath}/ca-ban-hang?maCa=${c.maCa}" class="btn btn-outline btn-sm" style="text-decoration:none; padding:4px 9px; font-size:11.5px; font-weight:700;">
+                                                            <i class="fa-regular fa-eye"></i> Xem chi tiết
+                                                        </a>
                                                     </td>
                                                 </tr>
                                             </c:forEach>
@@ -753,7 +886,7 @@
                 <div class="rpt-row"><span>Ngày kinh doanh:</span><strong>${caDangXem.ngayKinhDoanhFormatted}</strong></div>
                 <div class="rpt-row"><span>Giờ mở / đóng:</span><span>${caDangXem.moLucVnFormatted} → ${caDangXem.dangMo ? 'Đang mở' : caDangXem.chotLucVnFormatted}</span></div>
                 <div class="rpt-row"><span>Quản lý mở:</span><strong><c:out value="${caDangXem.tenNguoiMo}"/></strong></div>
-                <div class="rpt-row"><span>NV đứng ca:</span><strong><c:out value="${caDangXem.maNhanVien != null ? caDangXem.tenNhanVien : 'Chung'}"/></strong></div>
+                <div class="rpt-row"><span>NV đứng ca:</span><strong><c:out value="${caDangXem.danhSachNhanVienLabel}"/></strong></div>
 
                 <div class="rpt-divider"></div>
                 <div class="rpt-row"><span>Số hóa đơn đã thu:</span><strong>${caDangXem.soHoaDonDaThu}</strong></div>
@@ -867,61 +1000,75 @@
         if (m) m.classList.remove('active');
     }
 
-    function openNvDropdown() {
-        const dd = document.getElementById('nvDropdown');
-        if (dd) dd.classList.add('open');
-    }
+    const HAS_ACTIVE_STAFF = ${not empty listNhanVien ? 'true' : 'false'};
+    const MAX_STAFF_PER_SHIFT = 5;
 
-    function filterNvOptions(query) {
-        const dd = document.getElementById('nvDropdown');
-        if (dd) dd.classList.add('open');
-        const hidden = document.getElementById('hiddenMaNhanVien');
-        const btnClear = document.getElementById('btnClearNv');
-        if (hidden) hidden.value = '';
-        if (btnClear) btnClear.style.display = query ? 'inline-block' : 'none';
-
+    function filterNvRows(query) {
         const q = (query || '').toLowerCase().trim();
-        const opts = document.querySelectorAll('#nvDropdown .nv-option');
+        const rows = document.querySelectorAll('#nvListBox .nv-row-item');
         let matched = 0;
-        opts.forEach((opt, idx) => {
-            if (idx === 0) {
-                opt.style.display = q ? 'none' : 'block';
-                return;
-            }
-            const text = (opt.getAttribute('data-search') || '').toLowerCase();
+        rows.forEach(row => {
+            const text = (row.getAttribute('data-search') || '').toLowerCase();
             const ok = !q || text.includes(q);
-            opt.style.display = ok ? 'block' : 'none';
+            row.style.display = ok ? 'flex' : 'none';
             if (ok) matched++;
         });
         const noMatch = document.getElementById('nvNoMatch');
         if (noMatch) noMatch.style.display = (q && matched === 0) ? 'block' : 'none';
     }
 
-    function selectNv(maTK, label) {
-        const hidden = document.getElementById('hiddenMaNhanVien');
-        const inp = document.getElementById('nvSearchInput');
-        const dd = document.getElementById('nvDropdown');
-        const btnClear = document.getElementById('btnClearNv');
-        if (hidden) hidden.value = maTK || '';
-        if (inp) inp.value = label || '';
-        if (btnClear) btnClear.style.display = maTK ? 'inline-block' : 'none';
-        if (dd) dd.classList.remove('open');
-    }
-
-    function clearSelectedNv() {
-        selectNv('', '');
-        filterNvOptions('');
-        const dd = document.getElementById('nvDropdown');
-        if (dd) dd.classList.remove('open');
-    }
-
-    document.addEventListener('click', function (e) {
-        const picker = document.querySelector('.nv-picker');
-        const dd = document.getElementById('nvDropdown');
-        if (picker && dd && !picker.contains(e.target)) {
-            dd.classList.remove('open');
+    function onToggleNvCheckbox(cb) {
+        const checked = document.querySelectorAll('#nvListBox input[name="maNhanVienIds"]:checked');
+        if (checked.length > MAX_STAFF_PER_SHIFT) {
+            cb.checked = false;
+            alert('Mỗi ca chỉ phân công tối đa ' + MAX_STAFF_PER_SHIFT + ' nhân viên đứng quầy!');
+            return;
         }
-    });
+        const row = cb.closest('.nv-row-item');
+        if (row) row.classList.toggle('selected', cb.checked);
+        renderSelectedNvChips();
+    }
+
+    function renderSelectedNvChips() {
+        const checked = document.querySelectorAll('#nvListBox input[name="maNhanVienIds"]:checked');
+        const counter = document.getElementById('nvSelectedCount');
+        const chipsBox = document.getElementById('nvSelectedChips');
+        if (counter) {
+            counter.textContent = 'Đã chọn: ' + checked.length + ' / ' + MAX_STAFF_PER_SHIFT + ' NV';
+        }
+        if (!chipsBox) return;
+        chipsBox.innerHTML = '';
+        checked.forEach(cb => {
+            const chip = document.createElement('span');
+            chip.className = 'nv-chip';
+            chip.textContent = cb.getAttribute('data-name') || ('NV #' + cb.value);
+            chipsBox.appendChild(chip);
+        });
+    }
+
+    function validateOpenShiftForm() {
+        const tienInp = document.getElementById('inputTienDauCa');
+        const tien = parseFloat(tienInp ? tienInp.value : '');
+        if (isNaN(tien) || tien < 0) {
+            alert('Vui lòng nhập số tiền mặt đầu ca hợp lệ (>= 0)! ');
+            if (tienInp) tienInp.focus();
+            return false;
+        }
+        if (HAS_ACTIVE_STAFF) {
+            const checked = document.querySelectorAll('#nvListBox input[name="maNhanVienIds"]:checked');
+            if (checked.length === 0) {
+                alert('Vui lòng chọn ít nhất 1 nhân viên đang ở trạng thái Sẵn sàng để đứng quầy!');
+                const search = document.getElementById('nvSearchInput');
+                if (search) search.focus();
+                return false;
+            }
+            if (checked.length > MAX_STAFF_PER_SHIFT) {
+                alert('Chỉ được chọn tối đa ' + MAX_STAFF_PER_SHIFT + ' nhân viên cho 1 ca!');
+                return false;
+            }
+        }
+        return true;
+    }
 
     document.addEventListener('DOMContentLoaded', function () {
         calcShiftDiff();

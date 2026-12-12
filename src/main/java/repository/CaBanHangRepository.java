@@ -55,7 +55,9 @@ public class CaBanHangRepository {
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
-                return mapCa(rs);
+                CaBanHang ca = mapCa(rs);
+                populateNhanVienChoCa(conn, java.util.Collections.singletonList(ca));
+                return ca;
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -71,7 +73,11 @@ public class CaBanHangRepository {
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, maCa);
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) return mapCa(rs);
+                if (rs.next()) {
+                    CaBanHang ca = mapCa(rs);
+                    populateNhanVienChoCa(conn, java.util.Collections.singletonList(ca));
+                    return ca;
+                }
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -89,6 +95,7 @@ public class CaBanHangRepository {
              PreparedStatement ps = conn.prepareStatement(sql)) {
             if (nguoiMo != null) ps.setInt(1, nguoiMo);
             try (ResultSet rs = ps.executeQuery()) { while (rs.next()) list.add(mapCa(rs)); }
+            populateNhanVienChoCa(conn, list);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -147,11 +154,109 @@ public class CaBanHangRepository {
         CaBanHang ca = getCaDangMo();
         if (ca == null || !ca.isBanDuoc()) return null;
         if (user.isQuanLyCa()) return ca;
-        // Nhân viên chỉ được bán nếu được phân công đứng ca này (hoặc ca mở chung không chỉ định riêng)
+        // Nhân viên chỉ được bán nếu có tên trong danh sách phân công của ca đang mở
+        if (ca.getDsMaNhanVien() != null && !ca.getDsMaNhanVien().isEmpty()) {
+            return ca.getDsMaNhanVien().contains(user.getMaTK()) ? ca : null;
+        }
         if (ca.getMaNhanVien() == null || user.getMaTK().equals(ca.getMaNhanVien())) {
             return ca;
         }
         return null;
+    }
+
+    private void ensureNhanVienCaTable(Connection conn) {
+        String ddl = "IF OBJECT_ID(N'dbo.CaBanHang_NhanVien', N'U') IS NULL " +
+                "CREATE TABLE dbo.CaBanHang_NhanVien (" +
+                "MaCa INT NOT NULL REFERENCES dbo.CaBanHang(MaCa), " +
+                "MaTK INT NOT NULL REFERENCES dbo.TaiKhoan(MaTK), " +
+                "PhanCongLucUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), " +
+                "CONSTRAINT PK_CaBanHang_NhanVien PRIMARY KEY (MaCa, MaTK))";
+        try (Statement st = conn.createStatement()) {
+            st.execute(ddl);
+        } catch (SQLException ignored) {}
+    }
+
+    private void populateNhanVienChoCa(Connection conn, List<CaBanHang> list) {
+        if (list == null || list.isEmpty()) return;
+        ensureNhanVienCaTable(conn);
+        StringBuilder placeholders = new StringBuilder();
+        java.util.Map<Integer, CaBanHang> byId = new java.util.HashMap<>();
+        for (int i = 0; i < list.size(); i++) {
+            CaBanHang c = list.get(i);
+            if (c.getMaCa() == null) continue;
+            if (placeholders.length() > 0) placeholders.append(",");
+            placeholders.append("?");
+            byId.put(c.getMaCa(), c);
+        }
+        if (byId.isEmpty()) return;
+        String sql = "SELECT cn.MaCa, cn.MaTK, tk.HoTen FROM dbo.CaBanHang_NhanVien cn " +
+                "JOIN dbo.TaiKhoan tk ON tk.MaTK = cn.MaTK " +
+                "WHERE cn.MaCa IN (" + placeholders + ") ORDER BY cn.PhanCongLucUtc ASC, tk.HoTen ASC";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            int idx = 1;
+            for (CaBanHang c : list) {
+                if (c.getMaCa() != null) ps.setInt(idx++, c.getMaCa());
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    CaBanHang c = byId.get(rs.getInt("MaCa"));
+                    if (c != null) {
+                        int tkId = rs.getInt("MaTK");
+                        String ten = rs.getString("HoTen");
+                        if (!c.getDsMaNhanVien().contains(tkId)) {
+                            c.getDsMaNhanVien().add(tkId);
+                            c.getDsTenNhanVien().add(ten != null ? ten : ("NV#" + tkId));
+                        }
+                    }
+                }
+            }
+        } catch (SQLException ignored) {}
+        // Fallback cho ca cũ chỉ có MaNhanVien
+        for (CaBanHang c : list) {
+            if (c.getDsMaNhanVien().isEmpty() && c.getMaNhanVien() != null) {
+                c.getDsMaNhanVien().add(c.getMaNhanVien());
+                if (c.getTenNhanVien() != null && !c.getTenNhanVien().trim().isEmpty()) {
+                    c.getDsTenNhanVien().add(c.getTenNhanVien());
+                }
+            }
+        }
+    }
+
+    /**
+     * Trả về map MaTK -> trạng thái làm việc trong ngày hôm nay (VD: "Đã làm Ca Sáng (#Ca1)").
+     * Dùng để hiển thị trạng thái nhân viên ở màn Mở ca và validate không cho làm trùng ca trong ngày.
+     */
+    public java.util.Map<Integer, String> getTrangThaiNhanVienHomNay() {
+        java.util.Map<Integer, String> map = new java.util.HashMap<>();
+        if (!isMigrationReady()) return map;
+        try (Connection conn = getConnection()) {
+            ensureNhanVienCaTable(conn);
+            String sql = "DECLARE @HomNay DATE = CONVERT(DATE, SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time'); " +
+                    "SELECT c.MaCa, COALESCE(NULLIF(LTRIM(RTRIM(c.TenCa)), N''), N'Ca #' + CAST(c.MaCa AS NVARCHAR(10))) AS TenCa, " +
+                    "c.DangMo, nv.MaTK " +
+                    "FROM dbo.CaBanHang c " +
+                    "CROSS APPLY ( " +
+                    "   SELECT cn.MaTK FROM dbo.CaBanHang_NhanVien cn WHERE cn.MaCa = c.MaCa " +
+                    "   UNION " +
+                    "   SELECT c.MaNhanVien WHERE c.MaNhanVien IS NOT NULL " +
+                    ") nv " +
+                    "WHERE c.NgayKinhDoanh = @HomNay " +
+                    "ORDER BY c.MaCa DESC";
+            try (PreparedStatement ps = conn.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int maTK = rs.getInt("MaTK");
+                    int maCa = rs.getInt("MaCa");
+                    String tenCa = rs.getString("TenCa");
+                    boolean dangMo = rs.getBoolean("DangMo");
+                    String label = (dangMo ? "Đang trực " : "Đã làm ") + tenCa + " (#Ca" + maCa + ")";
+                    map.putIfAbsent(maTK, label);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return map;
     }
 
     public List<entity.TaiKhoan> getDanhSachNhanVienHoatDong() {
@@ -273,18 +378,77 @@ public class CaBanHangRepository {
         }
     }
 
-    public void moCa(int maTK, BigDecimal tienDauCa, Integer maNhanVien) throws SQLException {
-        try (Connection c = getConnection();
-             PreparedStatement ps = c.prepareStatement("EXEC dbo.USP_Ca_Mo ?, ?, ?")) {
-            ps.setInt(1, maTK);
-            ps.setBigDecimal(2, tienDauCa);
-            if (maNhanVien != null && maNhanVien > 0) {
-                ps.setInt(3, maNhanVien);
-            } else {
-                ps.setNull(3, Types.INTEGER);
+    public void moCa(int maTK, BigDecimal tienDauCa, List<Integer> maNhanVienList) throws SQLException {
+        List<Integer> cleanIds = new ArrayList<>();
+        if (maNhanVienList != null) {
+            for (Integer id : maNhanVienList) {
+                if (id != null && id > 0 && !cleanIds.contains(id)) {
+                    cleanIds.add(id);
+                }
             }
-            boolean result = ps.execute();
-            while (result || ps.getUpdateCount() != -1) result = ps.getMoreResults();
+        }
+
+        List<entity.TaiKhoan> dsHoatDong = getDanhSachNhanVienHoatDong();
+        java.util.Map<Integer, entity.TaiKhoan> nvMap = new java.util.HashMap<>();
+        for (entity.TaiKhoan tk : dsHoatDong) {
+            nvMap.put(tk.getMaTK(), tk);
+        }
+
+        if (!dsHoatDong.isEmpty() && cleanIds.isEmpty()) {
+            throw new SQLException("Vui lòng chọn ít nhất 1 nhân viên đứng quầy trước khi mở ca!");
+        }
+        if (cleanIds.size() > 5) {
+            throw new SQLException("Mỗi ca chỉ được phân công tối đa 5 nhân viên đứng quầy.");
+        }
+
+        java.util.Map<Integer, String> daLamHomNay = getTrangThaiNhanVienHomNay();
+        for (Integer nvId : cleanIds) {
+            entity.TaiKhoan tk = nvMap.get(nvId);
+            if (tk == null) {
+                throw new SQLException("Nhân viên được chọn (#" + nvId + ") không tồn tại hoặc đã ngừng hoạt động.");
+            }
+            String trangThai = daLamHomNay.get(nvId);
+            if (trangThai != null) {
+                throw new SQLException("Nhân viên " + tk.getHoTen() + " " + trangThai
+                        + " hôm nay, không thể phân công làm tiếp ca trong cùng ngày!");
+            }
+        }
+
+        Integer primaryNv = cleanIds.isEmpty() ? null : cleanIds.get(0);
+        try (Connection c = getConnection()) {
+            ensureNhanVienCaTable(c);
+            try (PreparedStatement ps = c.prepareStatement("EXEC dbo.USP_Ca_Mo ?, ?, ?")) {
+                ps.setInt(1, maTK);
+                ps.setBigDecimal(2, tienDauCa);
+                if (primaryNv != null) {
+                    ps.setInt(3, primaryNv);
+                } else {
+                    ps.setNull(3, Types.INTEGER);
+                }
+                boolean result = ps.execute();
+                while (result || ps.getUpdateCount() != -1) result = ps.getMoreResults();
+            }
+
+            if (!cleanIds.isEmpty()) {
+                int newMaCa = 0;
+                try (PreparedStatement psId = c.prepareStatement("SELECT TOP 1 MaCa FROM dbo.CaBanHang WHERE DangMo = 1 ORDER BY MaCa DESC");
+                     ResultSet rs = psId.executeQuery()) {
+                    if (rs.next()) newMaCa = rs.getInt(1);
+                }
+                if (newMaCa > 0) {
+                    String ins = "IF NOT EXISTS (SELECT 1 FROM dbo.CaBanHang_NhanVien WHERE MaCa = ? AND MaTK = ?) " +
+                            "INSERT INTO dbo.CaBanHang_NhanVien (MaCa, MaTK) VALUES (?, ?)";
+                    try (PreparedStatement psIns = c.prepareStatement(ins)) {
+                        for (Integer nvId : cleanIds) {
+                            psIns.setInt(1, newMaCa);
+                            psIns.setInt(2, nvId);
+                            psIns.setInt(3, newMaCa);
+                            psIns.setInt(4, nvId);
+                            psIns.executeUpdate();
+                        }
+                    }
+                }
+            }
         }
     }
 

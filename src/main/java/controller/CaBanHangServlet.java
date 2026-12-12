@@ -51,7 +51,15 @@ public class CaBanHangServlet extends HttpServlet {
 
             if (isManager) {
                 List<CaBanHang> lichSuCa = caRepo.getLichSuCa(30, null);
-                req.setAttribute("listNhanVien", caRepo.getDanhSachNhanVienHoatDong());
+                List<TaiKhoan> listNhanVien = caRepo.getDanhSachNhanVienHoatDong();
+                java.util.Map<Integer, String> trangThaiNvHomNay = caRepo.getTrangThaiNhanVienHomNay();
+                int soNvSanSang = 0;
+                for (TaiKhoan nv : listNhanVien) {
+                    if (!trangThaiNvHomNay.containsKey(nv.getMaTK())) soNvSanSang++;
+                }
+                req.setAttribute("listNhanVien", listNhanVien);
+                req.setAttribute("trangThaiNvHomNay", trangThaiNvHomNay);
+                req.setAttribute("soNvSanSang", soNvSanSang);
                 try {
                     if (caDangMo == null) req.setAttribute("khungCa", caRepo.khungCaHienTai());
                 } catch (SQLException ex) {
@@ -143,16 +151,20 @@ public class CaBanHangServlet extends HttpServlet {
 
         try {
             if ("moCa".equals(action)) {
-                Integer maNv = null;
-                String maNvStr = req.getParameter("maNhanVien");
-                if (maNvStr != null && !maNvStr.trim().isEmpty()) {
-                    try {
-                        int parsed = Integer.parseInt(maNvStr.trim());
-                        if (parsed > 0) maNv = parsed;
-                    } catch (NumberFormatException ignored) {}
+                List<Integer> maNvList = new ArrayList<>();
+                String[] rawIds = req.getParameterValues("maNhanVienIds");
+                if (rawIds != null) {
+                    for (String s : rawIds) {
+                        if (s != null && !s.trim().isEmpty()) {
+                            try {
+                                int parsed = Integer.parseInt(s.trim());
+                                if (parsed > 0 && !maNvList.contains(parsed)) maNvList.add(parsed);
+                            } catch (NumberFormatException ignored) {}
+                        }
+                    }
                 }
-                caRepo.moCa(maTK, money(req, "tienDauCa"), maNv);
-                session.setAttribute("caFlashSuccess", "Đã mở ca bán hàng & phân công nhân viên thành công!");
+                caRepo.moCa(maTK, money(req, "tienDauCa"), maNvList);
+                session.setAttribute("caFlashSuccess", "Đã mở ca bán hàng & phân công " + maNvList.size() + " nhân viên đứng quầy thành công!");
                 resp.sendRedirect(req.getContextPath() + "/ca-ban-hang");
                 return;
             }

@@ -64,6 +64,16 @@ IF COL_LENGTH('dbo.CaBanHang','MaNhanVien') IS NULL
         TienBaoCao DECIMAL(18,2) NULL, LyDoLech NVARCHAR(500) NULL,
         TienNop DECIMAL(18,2) NULL;
 
+IF OBJECT_ID(N'dbo.CaBanHang_NhanVien', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.CaBanHang_NhanVien (
+        MaCa INT NOT NULL CONSTRAINT FK_CaBanHangNV_Ca REFERENCES dbo.CaBanHang(MaCa),
+        MaTK INT NOT NULL CONSTRAINT FK_CaBanHangNV_TK REFERENCES dbo.TaiKhoan(MaTK),
+        PhanCongLucUtc DATETIME2(3) NOT NULL CONSTRAINT DF_CaBanHangNV_Luc DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT PK_CaBanHang_NhanVien PRIMARY KEY (MaCa, MaTK)
+    );
+END;
+
 IF COL_LENGTH('dbo.HoaDon', 'MaCaLap') IS NULL
 BEGIN
     ALTER TABLE dbo.HoaDon ADD MaCaLap INT NULL CONSTRAINT FK_HoaDon_CaLap REFERENCES dbo.CaBanHang(MaCa);

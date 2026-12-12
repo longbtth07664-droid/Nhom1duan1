@@ -7,6 +7,8 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 
 public class CaBanHang {
     private Integer maCa;
@@ -39,6 +41,8 @@ public class CaBanHang {
     private String tenNguoiMo;
     private Integer maNhanVien;
     private String tenNhanVien;
+    private List<Integer> dsMaNhanVien = new ArrayList<>();
+    private List<String> dsTenNhanVien = new ArrayList<>();
     private Integer maTKChot;
     private String tenNguoiChot;
     private BigDecimal tienDauCa = BigDecimal.ZERO;
@@ -121,8 +125,38 @@ public class CaBanHang {
     public Integer getMaNhanVien() { return maNhanVien; }
     public void setMaNhanVien(Integer maNhanVien) { this.maNhanVien = maNhanVien; }
 
-    public String getTenNhanVien() { return (tenNhanVien != null && !tenNhanVien.trim().isEmpty()) ? tenNhanVien : tenNguoiMo; }
+    public String getTenNhanVien() {
+        if (dsTenNhanVien != null && !dsTenNhanVien.isEmpty()) {
+            return String.join(", ", dsTenNhanVien);
+        }
+        return (tenNhanVien != null && !tenNhanVien.trim().isEmpty()) ? tenNhanVien : tenNguoiMo;
+    }
     public void setTenNhanVien(String tenNhanVien) { this.tenNhanVien = tenNhanVien; }
+
+    public List<Integer> getDsMaNhanVien() { return dsMaNhanVien; }
+    public void setDsMaNhanVien(List<Integer> dsMaNhanVien) {
+        this.dsMaNhanVien = dsMaNhanVien != null ? dsMaNhanVien : new ArrayList<>();
+    }
+
+    public List<String> getDsTenNhanVien() { return dsTenNhanVien; }
+    public void setDsTenNhanVien(List<String> dsTenNhanVien) {
+        this.dsTenNhanVien = dsTenNhanVien != null ? dsTenNhanVien : new ArrayList<>();
+    }
+
+    public int getSoLuongNhanVien() {
+        if (dsMaNhanVien != null && !dsMaNhanVien.isEmpty()) return dsMaNhanVien.size();
+        return maNhanVien != null ? 1 : 0;
+    }
+
+    public String getDanhSachNhanVienLabel() {
+        if (dsTenNhanVien != null && !dsTenNhanVien.isEmpty()) {
+            return dsTenNhanVien.size() + " NV: " + String.join(", ", dsTenNhanVien);
+        }
+        if (maNhanVien != null && tenNhanVien != null && !tenNhanVien.trim().isEmpty()) {
+            return "1 NV: " + tenNhanVien;
+        }
+        return "Quản lý tự đứng";
+    }
 
     public Integer getMaTKChot() { return maTKChot; }
     public void setMaTKChot(Integer maTKChot) { this.maTKChot = maTKChot; }
