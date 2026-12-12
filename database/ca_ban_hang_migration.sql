@@ -138,24 +138,33 @@ WITH HoaDonLap AS (
     FROM dbo.HoaDon WHERE MaCaLap IS NOT NULL GROUP BY MaCaLap
 ),
 Tong AS (
-    SELECT MaCa,
-        COUNT_BIG(CASE WHEN Loai = 'BAN' THEN 1 END) AS SoHoaDonDaThu,
-        SUM(CASE WHEN Loai = 'BAN' THEN TongHoaDon ELSE 0 END) AS TongHoaDonDaThu,
-        SUM(CASE WHEN Loai = 'BAN' THEN TongHoaDon - SoTien ELSE 0 END) AS TienCocDaDoiTru,
-        SUM(CASE WHEN Loai = 'BAN' AND TienMat = 1 THEN SoTien ELSE 0 END) AS TienMatHoaDon,
-        SUM(CASE WHEN Loai = 'BAN' AND TienMat = 0 THEN SoTien ELSE 0 END) AS ThuKhongTienMat,
-        SUM(CASE WHEN Loai = 'THU' THEN SoTien ELSE 0 END) AS TongPhieuThu,
-        SUM(CASE WHEN Loai = 'CHI' THEN SoTien ELSE 0 END) AS TongPhieuChi
-    FROM dbo.GiaoDichCa GROUP BY MaCa
+    SELECT g.MaCa,
+        COUNT_BIG(CASE WHEN g.Loai = 'BAN' THEN 1 END) AS SoHoaDonDaThu,
+        SUM(CASE WHEN g.Loai = 'BAN' THEN g.TongHoaDon ELSE 0 END) AS TongHoaDonDaThu,
+        SUM(CASE WHEN g.Loai = 'BAN' THEN COALESCE(hd.TienGiam, 0) ELSE 0 END) AS TongGiamGia,
+        SUM(CASE WHEN g.Loai = 'BAN' THEN g.TongHoaDon - g.SoTien ELSE 0 END) AS TienCocDaDoiTru,
+        SUM(CASE WHEN g.Loai = 'BAN' AND g.TienMat = 1 THEN g.SoTien ELSE 0 END) AS TienMatHoaDon,
+        SUM(CASE WHEN g.Loai = 'BAN' AND g.TienMat = 0 THEN g.SoTien ELSE 0 END) AS ThuKhongTienMat,
+        SUM(CASE WHEN g.Loai = 'BAN' AND g.TienMat = 0 AND (g.PhuongThuc LIKE N'%Chuyển khoản%' OR g.PhuongThuc LIKE N'%QR%') THEN g.SoTien ELSE 0 END) AS ThuChuyenKhoan,
+        SUM(CASE WHEN g.Loai = 'BAN' AND g.TienMat = 0 AND g.PhuongThuc LIKE N'%Thẻ%' THEN g.SoTien ELSE 0 END) AS ThuThePOS,
+        SUM(CASE WHEN g.Loai = 'THU' THEN g.SoTien ELSE 0 END) AS TongPhieuThu,
+        SUM(CASE WHEN g.Loai = 'CHI' THEN g.SoTien ELSE 0 END) AS TongPhieuChi
+    FROM dbo.GiaoDichCa g
+    LEFT JOIN dbo.HoaDon hd ON hd.MaDatVe = g.MaDatVe
+    GROUP BY g.MaCa
 )
 SELECT nv.HoTen AS TenNhanVien, mo.HoTen AS TenNguoiMo, chot.HoTen AS TenNguoiChot,
        c.MaNhanVien, c.NhanLucUtc, c.KiemDemLucUtc, c.TienBaoCao, c.LyDoLech, c.TienNop, c.MaCa, c.NgayKinhDoanh, c.TenCa, c.DangMo, c.MoLucUtc, c.ChotLucUtc, c.MaTKMo, c.MaTKChot,
        c.TienDauCa, COALESCE(h.SoHoaDonLap, 0) AS SoHoaDonLap,
        COALESCE(t.SoHoaDonDaThu, 0) AS SoHoaDonDaThu,
        COALESCE(t.TongHoaDonDaThu, 0) AS TongHoaDonDaThu,
+       COALESCE(t.TongGiamGia, 0) AS TongGiamGia,
+       COALESCE(t.TongHoaDonDaThu, 0) + COALESCE(t.TongGiamGia, 0) AS DoanhThuGross,
        COALESCE(t.TienCocDaDoiTru, 0) AS TienCocDaDoiTru,
        COALESCE(t.TienMatHoaDon, 0) AS TienMatHoaDon,
        COALESCE(t.ThuKhongTienMat, 0) AS ThuKhongTienMat,
+       COALESCE(t.ThuChuyenKhoan, 0) AS ThuChuyenKhoan,
+       COALESCE(t.ThuThePOS, 0) AS ThuThePOS,
        COALESCE(t.TongPhieuThu, 0) AS TongPhieuThu, COALESCE(t.TongPhieuChi, 0) AS TongPhieuChi,
        q.TienKetDuKien, c.TienThucDem, c.TienThucDem - q.TienKetDuKien AS ChenhLech, c.GhiChuChot
 FROM dbo.CaBanHang c
@@ -192,12 +201,18 @@ BEGIN
         SELECT 1 FROM dbo.TaiKhoan
         WHERE MaTK = @MaTK AND TrangThai IN (N'Hoạt động', N'Đang làm việc')
             AND (VaiTro IN (N'QuanLy', N'Quản lý', N'Admin')
-                 OR (@ChiQuanLy = 0 AND VaiTro IN (N'ThuNgan', N'Thu ngân')))
-    ) THROW 51003, N'Tài khoản không có quyền thao tác trong ca này.', 1;
+                 OR (@ChiQuanLy = 0 AND VaiTro IN (N'NhanVien', N'Nhân viên', N'ThuNgan', N'Thu ngân')))
+    ) THROW 51003, N'Tài khoản không có quyền thực hiện thao tác ca này.', 1;
     IF @MaCa IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM dbo.CaBanHang WHERE MaCa=@MaCa AND DangMo=1
-          AND (@ChiQuanLy=1 OR KiemDemLucUtc IS NULL)
-    ) THROW 51004, N'Ca đang kiểm đếm hoặc đã chốt. Hãy tải lại ca.', 1;
+        SELECT 1 FROM dbo.CaBanHang c
+        WHERE c.MaCa=@MaCa AND c.DangMo=1
+          AND (@ChiQuanLy=1 OR c.KiemDemLucUtc IS NULL)
+          AND (
+              EXISTS (SELECT 1 FROM dbo.TaiKhoan tk WHERE tk.MaTK=@MaTK AND tk.VaiTro IN (N'QuanLy', N'Quản lý', N'Admin'))
+              OR c.MaNhanVien IS NULL
+              OR c.MaNhanVien = @MaTK
+          )
+    ) THROW 51004, N'Ca chưa mở, đã chốt hoặc bạn không phải nhân viên được phân công đứng ca này.', 1;
 END;
 GO
 
@@ -225,7 +240,8 @@ GO
 
 CREATE OR ALTER PROCEDURE dbo.USP_Ca_Mo
     @MaTK INT,
-    @TienDauCa DECIMAL(18,2)
+    @TienDauCa DECIMAL(18,2),
+    @MaNhanVien INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -234,18 +250,22 @@ BEGIN
     IF @TienDauCa IS NULL OR @TienDauCa < 0 THROW 51005, N'Tiền đầu ca phải từ 0 trở lên.', 1;
 
     BEGIN TRANSACTION;
-    EXEC dbo.USP_Ca_Khoa @MaTK;
+    EXEC dbo.USP_Ca_Khoa @MaTK, NULL, @ChiQuanLy = 1;
     IF EXISTS (SELECT 1 FROM dbo.CaBanHang WHERE DangMo = 1)
         THROW 51006, N'Đã có một ca bán hàng đang mở.', 1;
 
-    DECLARE @GioUtc DATETIME2(3) = SYSUTCDATETIME(), @MaCaMoi INT;
-    DECLARE @NgayKD DATE, @TenCa NVARCHAR(50), @DaMo BIT;
-    SELECT @NgayKD = NgayKinhDoanh, @TenCa = TenCa, @DaMo = DaMo
-    FROM dbo.KhungCaBanHang(@GioUtc);
-    IF @DaMo = 1 THROW 51024, N'Khung ca này đã mở và chốt trong ngày kinh doanh. Vui lòng đợi ca tiếp theo.', 1;
+    IF @MaNhanVien IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM dbo.TaiKhoan
+        WHERE MaTK = @MaNhanVien AND TrangThai IN (N'Hoạt động', N'Đang làm việc')
+    ) THROW 51016, N'Nhân viên được phân công không tồn tại hoặc đã nghỉ việc.', 1;
 
-    INSERT dbo.CaBanHang (NgayKinhDoanh, TenCa, MoLucUtc, MaTKMo, TienDauCa)
-    VALUES (@NgayKD, @TenCa, @GioUtc, @MaTK, @TienDauCa);
+    DECLARE @GioUtc DATETIME2(3) = SYSUTCDATETIME(), @MaCaMoi INT;
+    DECLARE @NgayKD DATE, @TenCa NVARCHAR(50);
+    SELECT @NgayKD = NgayKinhDoanh, @TenCa = TenCa
+    FROM dbo.KhungCaBanHang(@GioUtc);
+
+    INSERT dbo.CaBanHang (NgayKinhDoanh, TenCa, MoLucUtc, MaTKMo, MaNhanVien, TienDauCa)
+    VALUES (@NgayKD, @TenCa, @GioUtc, @MaTK, @MaNhanVien, @TienDauCa);
     SET @MaCaMoi = CONVERT(INT, SCOPE_IDENTITY());
     COMMIT TRANSACTION;
 

@@ -141,9 +141,43 @@ public class CaBanHangRepository {
     }
 
     public CaBanHang caDuocBan(entity.TaiKhoan user) {
-        if (user == null || !user.isDuocMoCa()) return null;
+        if (user == null || user.getMaTK() == null) return null;
+        boolean validRole = user.isQuanLyCa() || entity.TaiKhoan.laVaiTroQuay(user.getVaiTro());
+        if (!validRole) return null;
         CaBanHang ca = getCaDangMo();
-        return ca != null && ca.isBanDuoc() ? ca : null;
+        if (ca == null || !ca.isBanDuoc()) return null;
+        if (user.isQuanLyCa()) return ca;
+        // Nhân viên chỉ được bán nếu được phân công đứng ca này (hoặc ca mở chung không chỉ định riêng)
+        if (ca.getMaNhanVien() == null || user.getMaTK().equals(ca.getMaNhanVien())) {
+            return ca;
+        }
+        return null;
+    }
+
+    public List<entity.TaiKhoan> getDanhSachNhanVienHoatDong() {
+        List<entity.TaiKhoan> list = new ArrayList<>();
+        String sql = "SELECT MaTK, HoTen, Email, SoDienThoai, Username, VaiTro, TrangThai FROM dbo.TaiKhoan " +
+                "WHERE TrangThai IN (N'Hoạt động', N'Đang làm việc') " +
+                "AND VaiTro IN (N'NhanVien', N'Nhân viên', N'ThuNgan', N'Thu ngân') " +
+                "ORDER BY HoTen ASC";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                entity.TaiKhoan tk = new entity.TaiKhoan();
+                tk.setMaTK(rs.getInt("MaTK"));
+                tk.setHoTen(rs.getString("HoTen"));
+                tk.setEmail(rs.getString("Email"));
+                tk.setSoDienThoai(rs.getString("SoDienThoai"));
+                tk.setUsername(rs.getString("Username"));
+                tk.setVaiTro(rs.getString("VaiTro"));
+                tk.setTrangThai(rs.getString("TrangThai"));
+                list.add(tk);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
     }
 
     public List<Integer> getDonCho(int maCa) throws SQLException {
@@ -156,6 +190,53 @@ public class CaBanHangRepository {
             }
         }
         return ids;
+    }
+
+    /**
+     * Lấy danh sách tất cả hóa đơn được lập trong ca hoặc thu tiền trong ca (cho Tab Danh sách đơn hàng).
+     */
+    public List<entity.HoaDon> getHoaDonTrongCa(int maCa) {
+        List<entity.HoaDon> list = new ArrayList<>();
+        if (!isMigrationReady()) return list;
+        String sql = "SELECT h.MaDatVe, h.MaTK, h.NgayDat, h.TongTien, h.TienGiam, h.TrangThai, " +
+                "tk.HoTen AS TenThuNgan, kh.HoTen AS TenKH, kh.SDT AS SdtKH, " +
+                "COALESCE(gd.PhuongThuc, tt.PhuongThuc, N'Tiền mặt') AS PhuongThucTT, " +
+                "(SELECT COUNT(*) FROM dbo.Ve v WHERE v.MaDatVe = h.MaDatVe AND (v.TrangThai IS NULL OR v.TrangThai <> N'Đã hủy')) AS SoVe, " +
+                "(SELECT COALESCE(SUM(ct.SoLuong), 0) FROM dbo.ChiTietHoaDon ct WHERE ct.MaDatVe = h.MaDatVe) AS SoMonFnb " +
+                "FROM dbo.HoaDon h " +
+                "LEFT JOIN dbo.TaiKhoan tk ON h.MaTK = tk.MaTK " +
+                "LEFT JOIN dbo.KhachHang kh ON h.MaKH = kh.MaKH " +
+                "LEFT JOIN dbo.GiaoDichCa gd ON gd.MaDatVe = h.MaDatVe AND gd.Loai = 'BAN' " +
+                "LEFT JOIN (SELECT MaDatVe, MAX(PhuongThuc) AS PhuongThuc FROM dbo.ThanhToan GROUP BY MaDatVe) tt ON tt.MaDatVe = h.MaDatVe " +
+                "WHERE h.MaCaLap = ? OR gd.MaCa = ? " +
+                "ORDER BY h.NgayDat DESC, h.MaDatVe DESC";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, maCa);
+            ps.setInt(2, maCa);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    entity.HoaDon hd = new entity.HoaDon();
+                    hd.setMaDatVe(rs.getInt("MaDatVe"));
+                    hd.setMaTK(rs.getInt("MaTK"));
+                    Timestamp ts = rs.getTimestamp("NgayDat");
+                    if (ts != null) hd.setNgayDat(ts.toLocalDateTime());
+                    hd.setTongTien(rs.getBigDecimal("TongTien"));
+                    hd.setTienGiam(rs.getBigDecimal("TienGiam"));
+                    hd.setTrangThai(rs.getString("TrangThai"));
+                    hd.setTenThuNgan(rs.getString("TenThuNgan"));
+                    hd.setTenKhachHang(rs.getString("TenKH"));
+                    hd.setSdtKhachHang(rs.getString("SdtKH"));
+                    hd.setPhuongThuc(rs.getString("PhuongThucTT"));
+                    hd.setSoVe(rs.getInt("SoVe"));
+                    hd.setSoMonFnb(rs.getInt("SoMonFnb"));
+                    list.add(hd);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
     }
 
     public List<java.util.Map<String,Object>> deNghi(int ca) throws SQLException {
@@ -192,8 +273,19 @@ public class CaBanHangRepository {
         }
     }
 
-    public void moCa(int maTK, BigDecimal tienDauCa) throws SQLException {
-        execute("EXEC dbo.USP_Ca_Mo ?, ?", maTK, tienDauCa);
+    public void moCa(int maTK, BigDecimal tienDauCa, Integer maNhanVien) throws SQLException {
+        try (Connection c = getConnection();
+             PreparedStatement ps = c.prepareStatement("EXEC dbo.USP_Ca_Mo ?, ?, ?")) {
+            ps.setInt(1, maTK);
+            ps.setBigDecimal(2, tienDauCa);
+            if (maNhanVien != null && maNhanVien > 0) {
+                ps.setInt(3, maNhanVien);
+            } else {
+                ps.setNull(3, Types.INTEGER);
+            }
+            boolean result = ps.execute();
+            while (result || ps.getUpdateCount() != -1) result = ps.getMoreResults();
+        }
     }
 
     public void chotCa(int maCa, int maTK, BigDecimal tienThucDem, String ghiChu) throws SQLException {
@@ -228,6 +320,11 @@ public class CaBanHangRepository {
         if (chot != null) c.setChotLucUtc(chot.toLocalDateTime());
         c.setMaTKMo(rs.getInt("MaTKMo"));
         c.setTenNguoiMo(rs.getString("TenNguoiMo"));
+        try {
+            Object nvId = rs.getObject("MaNhanVien");
+            if (nvId != null) c.setMaNhanVien(((Number) nvId).intValue());
+            c.setTenNhanVien(rs.getString("TenNhanVien"));
+        } catch (SQLException ignored) {}
         Object tkChot = rs.getObject("MaTKChot");
         if (tkChot != null) c.setMaTKChot(((Number) tkChot).intValue());
         c.setTenNguoiChot(rs.getString("TenNguoiChot"));
@@ -235,6 +332,17 @@ public class CaBanHangRepository {
         c.setSoHoaDonLap(rs.getLong("SoHoaDonLap"));
         c.setSoHoaDonDaThu(rs.getLong("SoHoaDonDaThu"));
         c.setTongHoaDonDaThu(rs.getBigDecimal("TongHoaDonDaThu"));
+        try {
+            c.setTongGiamGia(rs.getBigDecimal("TongGiamGia"));
+            c.setDoanhThuGross(rs.getBigDecimal("DoanhThuGross"));
+            c.setThuChuyenKhoan(rs.getBigDecimal("ThuChuyenKhoan"));
+            c.setThuThePOS(rs.getBigDecimal("ThuThePOS"));
+        } catch (SQLException ignored) {
+            c.setTongGiamGia(BigDecimal.ZERO);
+            c.setDoanhThuGross(c.getTongHoaDonDaThu());
+            c.setThuChuyenKhoan(BigDecimal.ZERO);
+            c.setThuThePOS(BigDecimal.ZERO);
+        }
         c.setTienCocDaDoiTru(rs.getBigDecimal("TienCocDaDoiTru"));
         c.setTienMatHoaDon(rs.getBigDecimal("TienMatHoaDon"));
         c.setThuKhongTienMat(rs.getBigDecimal("ThuKhongTienMat"));

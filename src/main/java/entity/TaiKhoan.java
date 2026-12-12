@@ -52,6 +52,6 @@ public class TaiKhoan {
     }
 
     public boolean isDuocMoCa() {
-        return isQuanLyCa() || "ThuNgan".equalsIgnoreCase(vaiTro) || "Thu ngân".equalsIgnoreCase(vaiTro);
+        return isQuanLyCa();
     }
 }

@@ -37,15 +37,21 @@ public class CaBanHang {
     private LocalDateTime chotLucUtc;
     private Integer maTKMo;
     private String tenNguoiMo;
+    private Integer maNhanVien;
+    private String tenNhanVien;
     private Integer maTKChot;
     private String tenNguoiChot;
     private BigDecimal tienDauCa = BigDecimal.ZERO;
     private long soHoaDonLap;
     private long soHoaDonDaThu;
     private BigDecimal tongHoaDonDaThu = BigDecimal.ZERO;
+    private BigDecimal tongGiamGia = BigDecimal.ZERO;
+    private BigDecimal doanhThuGross = BigDecimal.ZERO;
     private BigDecimal tienCocDaDoiTru = BigDecimal.ZERO;
     private BigDecimal tienMatHoaDon = BigDecimal.ZERO;
     private BigDecimal thuKhongTienMat = BigDecimal.ZERO;
+    private BigDecimal thuChuyenKhoan = BigDecimal.ZERO;
+    private BigDecimal thuThePOS = BigDecimal.ZERO;
     private BigDecimal tongPhieuThu = BigDecimal.ZERO;
     private BigDecimal tongPhieuChi = BigDecimal.ZERO;
     private BigDecimal tienKetDuKien = BigDecimal.ZERO;
@@ -75,9 +81,13 @@ public class CaBanHang {
 
     public String getTienDauCaFormatted() { return fmtMoney(tienDauCa); }
     public String getTongHoaDonDaThuFormatted() { return fmtMoney(tongHoaDonDaThu); }
+    public String getTongGiamGiaFormatted() { return fmtMoney(tongGiamGia); }
+    public String getDoanhThuGrossFormatted() { return fmtMoney(doanhThuGross); }
     public String getTienCocDaDoiTruFormatted() { return fmtMoney(tienCocDaDoiTru); }
     public String getTienMatHoaDonFormatted() { return fmtMoney(tienMatHoaDon); }
     public String getThuKhongTienMatFormatted() { return fmtMoney(thuKhongTienMat); }
+    public String getThuChuyenKhoanFormatted() { return fmtMoney(thuChuyenKhoan); }
+    public String getThuThePOSFormatted() { return fmtMoney(thuThePOS); }
     public String getTongPhieuThuFormatted() { return fmtMoney(tongPhieuThu); }
     public String getTongPhieuChiFormatted() { return fmtMoney(tongPhieuChi); }
     public String getTienKetDuKienFormatted() { return fmtMoney(tienKetDuKien); }
@@ -108,6 +118,12 @@ public class CaBanHang {
     public String getTenNguoiMo() { return tenNguoiMo; }
     public void setTenNguoiMo(String tenNguoiMo) { this.tenNguoiMo = tenNguoiMo; }
 
+    public Integer getMaNhanVien() { return maNhanVien; }
+    public void setMaNhanVien(Integer maNhanVien) { this.maNhanVien = maNhanVien; }
+
+    public String getTenNhanVien() { return (tenNhanVien != null && !tenNhanVien.trim().isEmpty()) ? tenNhanVien : tenNguoiMo; }
+    public void setTenNhanVien(String tenNhanVien) { this.tenNhanVien = tenNhanVien; }
+
     public Integer getMaTKChot() { return maTKChot; }
     public void setMaTKChot(Integer maTKChot) { this.maTKChot = maTKChot; }
 
@@ -126,6 +142,12 @@ public class CaBanHang {
     public BigDecimal getTongHoaDonDaThu() { return tongHoaDonDaThu; }
     public void setTongHoaDonDaThu(BigDecimal tongHoaDonDaThu) { this.tongHoaDonDaThu = tongHoaDonDaThu; }
 
+    public BigDecimal getTongGiamGia() { return tongGiamGia; }
+    public void setTongGiamGia(BigDecimal tongGiamGia) { this.tongGiamGia = tongGiamGia; }
+
+    public BigDecimal getDoanhThuGross() { return doanhThuGross; }
+    public void setDoanhThuGross(BigDecimal doanhThuGross) { this.doanhThuGross = doanhThuGross; }
+
     public BigDecimal getTienCocDaDoiTru() { return tienCocDaDoiTru; }
     public void setTienCocDaDoiTru(BigDecimal tienCocDaDoiTru) { this.tienCocDaDoiTru = tienCocDaDoiTru; }
 
@@ -134,6 +156,12 @@ public class CaBanHang {
 
     public BigDecimal getThuKhongTienMat() { return thuKhongTienMat; }
     public void setThuKhongTienMat(BigDecimal thuKhongTienMat) { this.thuKhongTienMat = thuKhongTienMat; }
+
+    public BigDecimal getThuChuyenKhoan() { return thuChuyenKhoan; }
+    public void setThuChuyenKhoan(BigDecimal thuChuyenKhoan) { this.thuChuyenKhoan = thuChuyenKhoan; }
+
+    public BigDecimal getThuThePOS() { return thuThePOS; }
+    public void setThuThePOS(BigDecimal thuThePOS) { this.thuThePOS = thuThePOS; }
 
     public BigDecimal getTongPhieuThu() { return tongPhieuThu; }
     public void setTongPhieuThu(BigDecimal tongPhieuThu) { this.tongPhieuThu = tongPhieuThu; }
