@@ -23,7 +23,7 @@
             <!-- Thanh tìm kiếm nhanh sản phẩm & combo -->
             <div style="position:relative; width:100%; max-width:320px;">
                 <input type="text" id="fnbSearchInput" class="form-control"
-                       placeholder="🔍 Tìm nhanh combo, bắp, nước..."
+                       placeholder="Tìm nhanh combo, bắp, nước..."
                        oninput="searchFnbItems(this.value)"
                        style="height:38px; border-radius:20px; padding:0 14px 0 36px; font-size:13px; background:#ffffff; border:1px solid #cbd5e1; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
                 <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#94a3b8; font-size:14px; pointer-events:none;">🔍</span>
@@ -81,11 +81,12 @@
                                     </div>
 
                                     <!-- Nút tăng / giảm số lượng combo (+ / -) -->
+                                    <c:set var="canSellPos" value="${caDangMo != null}" />
                                     <div class="counter-control">
-                                        <button type="button" class="counter-btn"
+                                        <button type="button" class="counter-btn" ${!canSellPos ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}
                                                 onclick="changeComboQty('${c.maCombo}', '<c:out value="${c.tenCombo}"/>', ${c.giaCombo}, -1, ${c.soLuongTon})">-</button>
                                         <span class="counter-val" id="combo-qty-${c.maCombo}">0</span>
-                                        <button type="button" class="counter-btn" id="btn-plus-combo_${c.maCombo}"
+                                        <button type="button" class="counter-btn" id="btn-plus-combo_${c.maCombo}" ${!canSellPos ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}
                                                 onclick="changeComboQty('${c.maCombo}', '<c:out value="${c.tenCombo}"/>', ${c.giaCombo}, 1, ${c.soLuongTon})">+</button>
                                     </div>
                                 </div>
@@ -138,11 +139,12 @@
                                     </div>
 
                                     <!-- Nút tăng / giảm số lượng sản phẩm lẻ (+ / -) -->
+                                    <c:set var="canSellPosSp" value="${caDangMo != null}" />
                                     <div class="counter-control">
-                                        <button type="button" class="counter-btn"
+                                        <button type="button" class="counter-btn" ${!canSellPosSp ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}
                                                 onclick="changeSanPhamQty('${sp.maSP}', '<c:out value="${sp.tenSP}"/>', ${sp.giaBan}, -1, ${sp.soLuongTon})">-</button>
                                         <span class="counter-val" id="item-qty-sp_${sp.maSP}">0</span>
-                                        <button type="button" class="counter-btn" id="btn-plus-sp_${sp.maSP}"
+                                        <button type="button" class="counter-btn" id="btn-plus-sp_${sp.maSP}" ${!canSellPosSp ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}
                                                 onclick="changeSanPhamQty('${sp.maSP}', '<c:out value="${sp.tenSP}"/>', ${sp.giaBan}, 1, ${sp.soLuongTon})">+</button>
                                     </div>
                                 </div>
@@ -161,11 +163,20 @@
                class="btn btn-outline btn-sm" style="text-decoration:none;">
                 ← Quay lại chọn ghế ngồi
             </a>
-            <a href="javascript:void(0)"
-               onclick="proceedToCheckout('${pageContext.request.contextPath}/thanh-toan?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}')"
-               class="btn btn-pink" style="text-decoration:none; font-weight:700;">
-                ✓ Xác nhận đơn & Tiếp tục sang thanh toán →
-            </a>
+            <c:choose>
+                <c:when test="${caDangMo == null}">
+                    <button type="button" disabled class="btn btn-pink" style="font-weight:700; opacity:0.55; cursor:not-allowed;">
+                        🔒 ${isManager ? 'Cần mở ca để thanh toán' : 'Chờ phân công ca để thanh toán'}
+                    </button>
+                </c:when>
+                <c:otherwise>
+                    <a href="javascript:void(0)"
+                       onclick="proceedToCheckout('${pageContext.request.contextPath}/thanh-toan?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}')"
+                       class="btn btn-pink" style="text-decoration:none; font-weight:700;">
+                        ✓ Xác nhận đơn & Tiếp tục sang thanh toán →
+                    </a>
+                </c:otherwise>
+            </c:choose>
         </div>
     </c:if>
 </div>

@@ -896,6 +896,12 @@
 </div>
 
 <script>
+    // Xóa trạng thái POS còn sót lại của phiên đăng nhập trước trên cùng tab trình duyệt
+    try {
+        ['pos_active_url', 'pos_ma_suat', 'pos_selected_seats', 'pos_selected_combos', 'pos_fnb_search', 'pos_checkout_draft', 'pos_is_paid']
+            .forEach(function (k) { sessionStorage.removeItem(k); });
+    } catch (e) {}
+
     var emailDebounceTimer = null;
     var resendInterval = null;
     var resendCooldown = 0;

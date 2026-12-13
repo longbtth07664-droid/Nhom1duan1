@@ -42,13 +42,13 @@
         <%-- 5. Quản lí phim & Thể loại --%>
         <div class="nav-group">
             <button type="button" class="nav-item nav-parent" onclick="toggleSubmenu(this)">
-                <span>Quản lí phim</span>
+                <span>Quản lý phim</span>
                 <span class="nav-arrow">▾</span>
             </button>
             <div class="nav-submenu">
                 <a href="${pageContext.request.contextPath}/phim/view" class="nav-subitem">Danh sách phim</a>
-                <a href="${pageContext.request.contextPath}/the-loai/view" class="nav-subitem">Quản lí thể loại</a>
-                <a href="${pageContext.request.contextPath}/dinh-dang/view" class="nav-subitem">Quản lí định dạng</a>
+                <a href="${pageContext.request.contextPath}/the-loai/view" class="nav-subitem">Quản lý thể loại</a>
+                <a href="${pageContext.request.contextPath}/dinh-dang/view" class="nav-subitem">Quản lý định dạng</a>
             </div>
         </div>
 
@@ -71,27 +71,27 @@
 
         <%-- 8. Sản phẩm F&B --%>
         <a href="${pageContext.request.contextPath}/quan-ly-san-pham" class="nav-item">
-            <span>Quản lí sản phẩm</span>
+            <span>Quản lý sản phẩm</span>
         </a>
 
         <%-- 9. Combo bắp nước --%>
         <a href="${pageContext.request.contextPath}/quan-ly-combo" class="nav-item">
-            <span>Quản lí combo</span>
+            <span>Quản lý combo</span>
         </a>
 
         <%-- 9.5 Khuyến mãi & Mã giảm giá --%>
         <a href="${pageContext.request.contextPath}/quan-ly-khuyen-mai" class="nav-item">
-            <span>Quản lí khuyến mãi</span>
+            <span>Quản lý khuyến mãi</span>
         </a>
 
         <%-- 10. Khách hàng thành viên --%>
         <a href="${pageContext.request.contextPath}/khach-hang/view" class="nav-item">
-            <span>Quản lí khách hàng</span>
+            <span>Quản lý khách hàng</span>
         </a>
 
         <%-- 11. Nhân viên --%>
         <a href="${pageContext.request.contextPath}/nhan-vien/view" class="nav-item">
-            <span>Quản lí nhân viên</span>
+            <span>Quản lý nhân viên</span>
         </a>
 
         <%-- 12. Tài khoản người dùng --%>

@@ -373,23 +373,16 @@ public class ThanhToanServlet extends HttpServlet {
             maCaInt = Integer.parseInt(maCa);
         }
         repository.CaBanHangRepository caRepoPost = new repository.CaBanHangRepository();
-        if (maCaInt <= 0) {
-            if (nguoiBan.isQuanLyCa()) {
-                try {
-                    maCaInt = caRepoPost.damBaoCaChoQuanLy(nguoiBan);
-                } catch (java.sql.SQLException ex) {
-                    resp.getWriter().write("{\"success\":false,\"message\":\"" + escapeJson(ex.getMessage()) + "\"}");
-                    return;
-                }
-            } else {
-                entity.CaBanHang caNv = caRepoPost.caDuocBan(nguoiBan);
-                if (caNv != null && caNv.getMaCa() != null) {
-                    maCaInt = caNv.getMaCa();
-                } else {
-                    resp.getWriter().write("{\"success\":false,\"message\":\"Chưa có ca bán hàng mở cho tài khoản của bạn. Vui lòng báo Quản lý mở ca & phân công đứng quầy!\"}");
-                    return;
-                }
+        if (caRepoPost.isMigrationReady()) {
+            entity.CaBanHang caHopLe = caRepoPost.caDuocBan(nguoiBan);
+            if (caHopLe == null || caHopLe.getMaCa() == null) {
+                String msg = nguoiBan.isQuanLyCa()
+                        ? "Chưa có ca bán hàng đang mở! Vui lòng vào Quản lý ca bán hàng để Mở ca trước khi bán."
+                        : "Chưa có ca bán hàng mở cho tài khoản của bạn. Vui lòng báo Quản lý mở ca & phân công đứng quầy!";
+                resp.getWriter().write("{\"success\":false,\"message\":\"" + escapeJson(msg) + "\"}");
+                return;
             }
+            maCaInt = caHopLe.getMaCa();
         }
         int maTK = nguoiBan.getMaTK();
 

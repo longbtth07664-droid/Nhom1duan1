@@ -245,16 +245,16 @@ public class HoaDonServlet extends HttpServlet {
     }
 
     private int resolveMaCaForAction(String maCaParam, entity.TaiKhoan user) throws java.sql.SQLException {
-        if (maCaParam != null && maCaParam.matches("[1-9][0-9]{0,8}")) {
-            return Integer.parseInt(maCaParam);
-        }
         repository.CaBanHangRepository caRepo = new repository.CaBanHangRepository();
-        if (user.isQuanLyCa()) {
-            return caRepo.damBaoCaChoQuanLy(user);
+        if (!caRepo.isMigrationReady()) {
+            return (maCaParam != null && maCaParam.matches("[1-9][0-9]{0,8}")) ? Integer.parseInt(maCaParam) : 0;
         }
         entity.CaBanHang ca = caRepo.caDuocBan(user);
         if (ca != null && ca.getMaCa() != null) {
             return ca.getMaCa();
+        }
+        if (user != null && user.isQuanLyCa()) {
+            throw new IllegalStateException("Chưa có ca bán hàng đang mở! Vui lòng vào Ca bán hàng để Mở ca trước khi thu tiền hoặc hủy hóa đơn.");
         }
         throw new IllegalStateException("Chưa có ca bán hàng đang mở cho bạn. Vui lòng báo Quản lý mở ca & phân công đứng quầy.");
     }

@@ -227,32 +227,41 @@ BEGIN
 END;
 GO
 
--- Ca tối kéo dài qua nửa đêm. Ngày kinh doanh mới bắt đầu lúc 07:00 giờ Việt Nam.
+-- Khung giờ hoạt động rạp thực tế (08:00 – 23:30), từ 00:00–04:59 xem như đóng muộn sau suất cuối của Ca Tối hôm trước.
 CREATE OR ALTER FUNCTION dbo.KhungCaBanHang(@Utc DATETIME2(3))
 RETURNS TABLE AS RETURN
 (
     SELECT d.NgayKD AS NgayKinhDoanh, k.TenCa,
-           DATEDIFF_BIG(MILLISECOND, v.GioVN, DATEADD(HOUR, k.GioKetThuc, CONVERT(DATETIME2, d.NgayKD))) AS MiliGiayConLai,
+           CASE WHEN DATEDIFF_BIG(MILLISECOND, v.GioVN, DATEADD(MINUTE, k.PhutKetThuc, CONVERT(DATETIME2, d.NgayKD))) > 0
+                THEN DATEDIFF_BIG(MILLISECOND, v.GioVN, DATEADD(MINUTE, k.PhutKetThuc, CONVERT(DATETIME2, d.NgayKD)))
+                ELSE 0 END AS MiliGiayConLai,
            CONVERT(BIT, CASE WHEN EXISTS (
                SELECT 1 FROM dbo.CaBanHang c
                WHERE (c.NgayKinhDoanh = d.NgayKD AND c.TenCa = k.TenCa)
                   OR (NULLIF(LTRIM(RTRIM(c.TenCa)), N'') IS NULL
-                      AND c.MoLucUtc >= DATEADD(HOUR, k.GioBatDau - 7, CONVERT(DATETIME2, d.NgayKD))
-                      AND c.MoLucUtc < DATEADD(HOUR, k.GioKetThuc - 7, CONVERT(DATETIME2, d.NgayKD)))
+                      AND c.MoLucUtc >= DATEADD(MINUTE, k.PhutBatDau - 420, CONVERT(DATETIME2, d.NgayKD))
+                      AND c.MoLucUtc < DATEADD(MINUTE, k.PhutKetThuc - 420, CONVERT(DATETIME2, d.NgayKD)))
            ) THEN 1 ELSE 0 END) AS DaMo
     FROM (VALUES (DATEADD(HOUR, 7, @Utc))) v(GioVN)
-    CROSS APPLY (VALUES (CONVERT(DATE, DATEADD(HOUR, -7, v.GioVN)), DATEPART(HOUR, v.GioVN))) d(NgayKD, Gio)
-    CROSS APPLY (SELECT TenCa, GioBatDau, GioKetThuc
-                 FROM (VALUES (N'Ca Sáng', 7, 12), (N'Ca Chiều', 12, 17), (N'Ca Tối', 17, 31)) a(TenCa, GioBatDau, GioKetThuc)
-                 WHERE (d.Gio + CASE WHEN d.Gio < 7 THEN 24 ELSE 0 END) >= GioBatDau
-                   AND (d.Gio + CASE WHEN d.Gio < 7 THEN 24 ELSE 0 END) < GioKetThuc) k
+    CROSS APPLY (VALUES (
+        CONVERT(DATE, DATEADD(HOUR, -5, v.GioVN)),
+        (DATEPART(HOUR, v.GioVN) + CASE WHEN DATEPART(HOUR, v.GioVN) < 5 THEN 24 ELSE 0 END) * 60 + DATEPART(MINUTE, v.GioVN)
+    )) d(NgayKD, PhutTrongNgay)
+    CROSS APPLY (SELECT TenCa, PhutBatDau, PhutKetThuc
+                 FROM (VALUES
+                     (N'Ca Sáng',   300, 780),   -- Gợi ý 05:00–13:00 (giờ chiếu chuẩn 08:00–13:00)
+                     (N'Ca Chiều',  780, 1080),  -- 13:00–18:00
+                     (N'Ca Tối',   1080, 1740)   -- Giờ chiếu chuẩn 18:00–23:30 (hỗ trợ chốt muộn tới 04:59)
+                 ) a(TenCa, PhutBatDau, PhutKetThuc)
+                 WHERE d.PhutTrongNgay >= PhutBatDau AND d.PhutTrongNgay < PhutKetThuc) k
 );
 GO
 
 CREATE OR ALTER PROCEDURE dbo.USP_Ca_Mo
     @MaTK INT,
     @TienDauCa DECIMAL(18,2),
-    @MaNhanVien INT = NULL
+    @MaNhanVien INT = NULL,
+    @TenCa NVARCHAR(50) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -271,12 +280,13 @@ BEGIN
     ) THROW 51016, N'Nhân viên được phân công không tồn tại hoặc đã nghỉ việc.', 1;
 
     DECLARE @GioUtc DATETIME2(3) = SYSUTCDATETIME(), @MaCaMoi INT;
-    DECLARE @NgayKD DATE, @TenCa NVARCHAR(50);
-    SELECT @NgayKD = NgayKinhDoanh, @TenCa = TenCa
+    DECLARE @NgayKD DATE, @TenCaMacDinh NVARCHAR(50), @TenCaChot NVARCHAR(50);
+    SELECT @NgayKD = NgayKinhDoanh, @TenCaMacDinh = TenCa
     FROM dbo.KhungCaBanHang(@GioUtc);
+    SET @TenCaChot = COALESCE(NULLIF(LTRIM(RTRIM(@TenCa)), N''), @TenCaMacDinh);
 
     INSERT dbo.CaBanHang (NgayKinhDoanh, TenCa, MoLucUtc, MaTKMo, MaNhanVien, TienDauCa)
-    VALUES (@NgayKD, @TenCa, @GioUtc, @MaTK, @MaNhanVien, @TienDauCa);
+    VALUES (@NgayKD, @TenCaChot, @GioUtc, @MaTK, @MaNhanVien, @TienDauCa);
     SET @MaCaMoi = CONVERT(INT, SCOPE_IDENTITY());
     COMMIT TRANSACTION;
 
@@ -438,7 +448,7 @@ GO
 IF OBJECT_ID(N'dbo.USP_Ca_BanGiao', N'P') IS NOT NULL DROP PROCEDURE dbo.USP_Ca_BanGiao;
 GO
 CREATE OR ALTER PROCEDURE dbo.USP_Ca_Chot
-    @MaCa INT, @MaTK INT, @TienThucDem DECIMAL(18,2), @GhiChu NVARCHAR(500)=NULL
+    @MaCa INT, @MaTK INT, @TienThucDem DECIMAL(18,2), @GhiChu NVARCHAR(500)=NULL, @TienNop DECIMAL(18,2)=NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -447,13 +457,16 @@ BEGIN
     IF @MaCa IS NULL THROW 51004,N'Cần chọn ca đang mở.',1;
     EXEC dbo.USP_Ca_Khoa @MaTK,@MaCa,@ChiQuanLy=1;
     IF @TienThucDem IS NULL OR @TienThucDem < 0 THROW 51013,N'Tiền thực đếm phải từ 0 đồng trở lên.',1;
+    IF @TienNop IS NOT NULL AND (@TienNop < 0 OR @TienNop > @TienThucDem)
+        THROW 51018,N'Tiền nộp về két tổng phải từ 0 đến số tiền mặt thực đếm.',1;
     IF EXISTS (SELECT 1 FROM dbo.DeNghiPhieuCa WHERE MaCa=@MaCa AND TrangThai='CHO')
         THROW 51023,N'Hãy xử lý các đề nghị thu/chi trước khi chốt ca.',1;
     IF EXISTS (SELECT 1 FROM dbo.v_CaBanHang WHERE MaCa=@MaCa AND TienKetDuKien<>@TienThucDem)
         AND NULLIF(LTRIM(RTRIM(@GhiChu)),N'') IS NULL
         THROW 51017,N'Hãy ghi lý do chênh lệch giữa tiền thực đếm và tiền két dự kiến.',1;
     UPDATE dbo.CaBanHang SET DangMo=0, ChotLucUtc=SYSUTCDATETIME(), MaTKChot=@MaTK,
-        TienThucDem=@TienThucDem, GhiChuChot=@GhiChu WHERE MaCa=@MaCa AND DangMo=1;
+        TienThucDem=@TienThucDem, TienNop=@TienNop, GhiChuChot=NULLIF(LTRIM(RTRIM(@GhiChu)),N'')
+    WHERE MaCa=@MaCa AND DangMo=1;
     COMMIT;
 END;
 GO

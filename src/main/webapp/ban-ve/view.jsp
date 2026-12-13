@@ -30,17 +30,25 @@
                 if (!window.location.search && sessionStorage.getItem('pos_is_paid') !== 'true') {
                     const savedUrl = sessionStorage.getItem('pos_active_url');
                     const currentUrl = window.location.pathname + window.location.search;
-                    if (savedUrl && savedUrl !== currentUrl && (savedUrl.includes('/ban-ve') || savedUrl.includes('/thanh-toan'))) {
+                    let hasCart = false;
+                    try {
+                        const seats = JSON.parse(sessionStorage.getItem('pos_selected_seats') || '[]');
+                        const combos = JSON.parse(sessionStorage.getItem('pos_selected_combos') || '{}');
+                        hasCart = (Array.isArray(seats) && seats.length > 0) || (combos && Object.keys(combos).length > 0);
+                    } catch (err) {}
+                    if (hasCart && savedUrl && savedUrl !== currentUrl && savedUrl.includes('/ban-ve')) {
                         window.location.replace(savedUrl);
+                    } else if (!hasCart) {
+                        sessionStorage.removeItem('pos_active_url');
                     }
                 }
             } catch (e) {}
         })();
     </script>
     <!-- CSS giao diện hệ thống chung -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/cinema-theme.css?v=13">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/cinema-theme.css?v=14">
     <!-- CSS riêng cho module Bán vé POS -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/ban-ve.css?v=4">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/ban-ve.css?v=5">
 </head>
 <body>
 <div class="app-shell">
@@ -65,7 +73,6 @@
                     <strong>
                         <c:choose>
                             <c:when test="${caDangMo != null}">${caDangMo.tenCa} (#Ca${caDangMo.maCa})</c:when>
-                            <c:when test="${isManager}">Quản lý bán trực tiếp (tự mở ca)</c:when>
                             <c:otherwise>Chưa mở ca</c:otherwise>
                         </c:choose>
                     </strong> • Nhân viên:
@@ -139,16 +146,21 @@
                     </span>
                 </c:if>
             </div>
+            <c:if test="${caDangMo != null && isManager && not empty caDangMo.dsMaNhanVien}">
+                <div style="background:#fffbeb; border:1px solid #fde68a; border-left:5px solid #f59e0b; border-radius:10px; padding:9px 14px; margin-bottom:14px; font-size:12.5px; color:#92400e;">
+                    <i class="fa-solid fa-circle-info" style="margin-right:5px;"></i>
+                    <strong>Lưu ý két ca:</strong> ${caDangMo.tenCa} (#Ca${caDangMo.maCa}) đang phân công cho <strong><c:out value="${caDangMo.danhSachNhanVienLabel}"/></strong>. Đơn Quản lý thu tiền mặt sẽ ghi nhận chung vào két của ca này.
+                </div>
+            </c:if>
             <c:if test="${caDangMo == null}">
                 <c:choose>
                     <c:when test="${isManager}">
-                        <div style="background:#eff6ff; border:1px solid #bfdbfe; border-left:5px solid #2563eb; border-radius:10px; padding:10px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                            <div style="color:#1e3a8a; font-size:13px; font-weight:600;">
-                                <i class="fa-solid fa-circle-info" style="margin-right:6px;"></i>
-                                <strong>Chế độ Quản lý:</strong> Hiện chưa mở ca cho nhân viên — bạn vẫn có thể bán vé trực tiếp (hệ thống tự mở ca khi lập đơn) hoặc bấm mở ca &amp; phân công nhân viên.
+                        <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
+                                ⚠️ <strong>Hiện chưa có ca bán hàng nào đang mở.</strong> Vui lòng Mở ca (phân công nhân viên hoặc chọn Quản lý tự đứng quầy) trước khi bán vé &amp; thu tiền.
                             </div>
-                            <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-outline btn-sm" style="text-decoration:none; font-weight:700; background:#fff;">
-                                Mở ca &amp; phân công NV →
+                            <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
+                                Mở ca bán hàng ngay →
                             </a>
                         </div>
                     </c:when>

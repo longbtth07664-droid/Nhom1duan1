@@ -23,9 +23,18 @@ public class CaBanHang {
     public void setTienBaoCao(BigDecimal v) { tienBaoCao = v; }
     public String getLyDoLech() { return lyDoLech; }
     public void setLyDoLech(String v) { lyDoLech = v; }
+    public BigDecimal getTienNop() { return tienNop; }
     public void setTienNop(BigDecimal v) { tienNop = v; }
+    public BigDecimal getTienGiuLai() {
+        if (tienThucDem == null) return null;
+        return tienNop == null ? tienThucDem : tienThucDem.subtract(tienNop);
+    }
     public String getTienNopFormatted() { return tienNop == null ? "-" : fmtMoney(tienNop); }
-    public String getTienBanGiaoFormatted() { return tienNop == null ? "-" : fmtMoney(tienThucDem.subtract(tienNop)); }
+    public String getTienGiuLaiFormatted() {
+        BigDecimal giuLai = getTienGiuLai();
+        return giuLai == null ? "-" : fmtMoney(giuLai);
+    }
+    public String getTienBanGiaoFormatted() { return getTienGiuLaiFormatted(); }
     public String getTrangThaiCa() {
         if (!dangMo) return "Đã chốt";
         if (!kiemDem) return "Đang bán";

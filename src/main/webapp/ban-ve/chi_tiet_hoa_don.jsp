@@ -98,19 +98,40 @@
                 </c:when>
 
                 <c:when test="${currentStep == 3 && isFnbOnly}">
-                    <button type="button" id="btnCartProceedFnbCheckout"
-                            class="btn-pos-action" style="text-align:center; display:block; width:100%;"
-                            onclick="proceedToFnbCheckout('${pageContext.request.contextPath}/thanh-toan?fnbOnly=1')">
-                        ✓ Xác nhận đơn & Thu tiền F&amp;B
-                    </button>
+                    <c:choose>
+                        <c:when test="${caDangMo == null}">
+                            <button type="button" id="btnCartProceedFnbCheckout" disabled
+                                    class="btn-pos-action" style="text-align:center; display:block; width:100%; opacity:0.55; cursor:not-allowed;"
+                                    title="${isManager ? 'Cần mở ca bán hàng trước khi bán' : 'Nhân viên cần được phân công ca đang mở trước khi bán'}">
+                                🔒 ${isManager ? 'Cần mở ca để bán F&B' : 'Chờ phân công ca để bán F&B'}
+                            </button>
+                        </c:when>
+                        <c:otherwise>
+                            <button type="button" id="btnCartProceedFnbCheckout"
+                                    class="btn-pos-action" style="text-align:center; display:block; width:100%;"
+                                    onclick="proceedToFnbCheckout('${pageContext.request.contextPath}/thanh-toan?fnbOnly=1')">
+                                ✓ Xác nhận đơn & Thu tiền F&amp;B
+                            </button>
+                        </c:otherwise>
+                    </c:choose>
                 </c:when>
 
                 <c:when test="${currentStep == 3}">
-                    <a href="javascript:void(0)"
-                       onclick="proceedToCheckout('${pageContext.request.contextPath}/thanh-toan?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}')"
-                       class="btn-pos-action" style="text-align:center; text-decoration:none; display:block;">
-                        ✓ Xác nhận đơn & Thu tiền
-                    </a>
+                    <c:choose>
+                        <c:when test="${caDangMo == null}">
+                            <button type="button" disabled
+                                    class="btn-pos-action" style="text-align:center; display:block; width:100%; opacity:0.55; cursor:not-allowed;">
+                                🔒 ${isManager ? 'Cần mở ca để thanh toán' : 'Chờ phân công ca để thanh toán'}
+                            </button>
+                        </c:when>
+                        <c:otherwise>
+                            <a href="javascript:void(0)"
+                               onclick="proceedToCheckout('${pageContext.request.contextPath}/thanh-toan?ngayChieu=${selectedNgay}&maSuat=${selectedSuat.maSuat}')"
+                               class="btn-pos-action" style="text-align:center; text-decoration:none; display:block;">
+                                ✓ Xác nhận đơn & Thu tiền
+                            </a>
+                        </c:otherwise>
+                    </c:choose>
                 </c:when>
             </c:choose>
 

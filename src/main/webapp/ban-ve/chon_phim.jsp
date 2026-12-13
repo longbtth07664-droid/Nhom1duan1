@@ -49,7 +49,7 @@
         <c:when test="${empty movieSchedules}">
             <div class="no-movie-box">
                 <div style="font-size: 32px; margin-bottom: 8px;">🎬</div>
-                <h4 style="margin: 0 0 6px 0; color: #9f1239; font-size: 15px;">Hôm nay chưa có phim nào có lịch chiếu!</h4>
+                <h4 style="margin: 0 0 6px 0; color: #9f1239; font-size: 15px;">Ngày ${selectedNgay} chưa có phim nào có lịch chiếu!</h4>
                 <p style="color: #64748b; font-size: 13px; margin: 0 auto 12px auto;">
                     Không tìm thấy suất chiếu nào vào ngày <strong>${selectedNgay}</strong>. Vui lòng chọn ngày chiếu khác ở thanh ngày bên trên.
                 </p>

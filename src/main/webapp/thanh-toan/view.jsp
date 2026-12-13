@@ -594,16 +594,21 @@
     <!-- NỘI DUNG CHÍNH -->
     <main class="main-content">
         <!-- TOPBAR -->
+        <c:if test="${caDangMo != null && isManager && not empty caDangMo.dsMaNhanVien}">
+            <div style="background:#fffbeb; border:1px solid #fde68a; border-left:5px solid #f59e0b; border-radius:10px; padding:9px 14px; margin-bottom:14px; font-size:12.5px; color:#92400e;">
+                <i class="fa-solid fa-circle-info" style="margin-right:5px;"></i>
+                <strong>Lưu ý két ca:</strong> ${caDangMo.tenCa} (#Ca${caDangMo.maCa}) đang phân công cho <strong><c:out value="${caDangMo.danhSachNhanVienLabel}"/></strong>. Giao dịch tiền mặt của Quản lý sẽ cộng chung vào két ca này.
+            </div>
+        </c:if>
         <c:if test="${caDangMo == null}">
             <c:choose>
                 <c:when test="${isManager}">
-                    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-left:5px solid #2563eb; border-radius:10px; padding:10px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                        <div style="color:#1e3a8a; font-size:13px; font-weight:600;">
-                            <i class="fa-solid fa-circle-info" style="margin-right:6px;"></i>
-                            <strong>Chế độ Quản lý:</strong> Hiện chưa mở ca — bạn vẫn có thể xác nhận thanh toán trực tiếp (hệ thống sẽ tự mở ca cho Quản lý).
+                    <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
+                            ⚠️ <strong>Hiện chưa có ca bán hàng nào đang mở.</strong> Vui lòng Mở ca trước khi xác nhận thanh toán hoặc lưu đơn chờ.
                         </div>
-                        <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-outline btn-sm" style="text-decoration:none; font-weight:700; background:#fff;">
-                            Mở ca &amp; phân công NV →
+                        <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
+                            Mở ca bán hàng ngay →
                         </a>
                     </div>
                 </c:when>
@@ -1094,12 +1099,13 @@
 
                     <!-- NÚT XÁC NHẬN THANH TOÁN & LƯU ĐƠN CHỜ THANH TOÁN -->
                     <div style="display:flex; gap:12px; margin-top:20px;">
-                        <button type="button" id="btnSavePending" ${(caDangMo == null && !isManager) ? 'disabled' : ''} class="btn btn-outline"
-                                style="flex:1; height:48px; font-weight:700; border-color:#f59e0b; color:#d97706; background:#fffbeb; border-radius:10px; font-size:13px;" 
+                        <button type="button" id="btnSavePending" ${caDangMo == null ? 'disabled' : ''} class="btn btn-outline"
+                                style="flex:1; height:48px; font-weight:700; border-color:#f59e0b; color:#d97706; background:#fffbeb; border-radius:10px; font-size:13px; ${caDangMo == null ? 'opacity:0.5; cursor:not-allowed;' : ''}"
                                 onclick="savePendingOrder()" title="Lưu tạm hóa đơn chưa thu tiền để giữ chỗ">
                             <i class="fa-solid fa-hourglass-half" style="margin-right:6px;"></i> Lưu chờ thanh toán
                         </button>
-                        <button type="button" class="btn-checkout-submit" ${(caDangMo == null && !isManager) ? 'disabled' : ''} style="flex:1.6; margin-top:0;" onclick="executeCheckout()">
+                        <button type="button" class="btn-checkout-submit" ${caDangMo == null ? 'disabled' : ''}
+                                style="flex:1.6; margin-top:0; ${caDangMo == null ? 'opacity:0.5; cursor:not-allowed;' : ''}" onclick="executeCheckout()">
                             <i class="fa-solid fa-check"></i> XÁC NHẬN THANH TOÁN (F9)
                         </button>
                     </div>
@@ -2115,7 +2121,10 @@
 
     function executeCheckout() {
         const IS_MANAGER_ROLE = ${isManager == true ? 'true' : 'false'};
-        if (!'${caDangMo != null ? caDangMo.maCa : ""}' && !IS_MANAGER_ROLE) { alert('Cần có ca đang mở để giao dịch.'); return; }
+        if (!'${caDangMo != null ? caDangMo.maCa : ""}') {
+            alert(IS_MANAGER_ROLE ? 'Chưa có ca bán hàng đang mở! Vui lòng vào Ca bán hàng để Mở ca trước khi thanh toán.' : 'Cần có ca đang mở cho bạn để giao dịch.');
+            return;
+        }
         const hasTickets = CHECKOUT_STATE.selectedSeats && CHECKOUT_STATE.selectedSeats.length > 0;
         const hasCombos = Object.values(CHECKOUT_STATE.selectedCombos || {}).some(c => c && c.soLuong > 0);
         if (!hasTickets && !hasCombos) {
@@ -2217,6 +2226,8 @@
                     btnPending.style.display = 'none';
                 }
 
+                const hadTickets = Array.isArray(CHECKOUT_STATE.selectedSeats) && CHECKOUT_STATE.selectedSeats.length > 0;
+
                 // Xóa toàn bộ nháp POS trong session và trong bộ nhớ sau khi hoàn tất
                 clearCartSession();
                 sessionStorage.setItem('pos_is_paid', 'true');
@@ -2224,7 +2235,9 @@
                 CHECKOUT_STATE.selectedCombos = {};
 
                 // Thông báo thành công cho thu ngân
-                alert(data.message || ('Thanh toán thành công đơn vé #HD' + data.maDatVe + '! Đang xuất hóa đơn in vé...'));
+                alert(data.message || (hadTickets
+                    ? 'Thanh toán thành công đơn vé #HD' + data.maDatVe + '! Đang xuất hóa đơn in vé...'
+                    : 'Thanh toán thành công đơn bắp nước #HD' + data.maDatVe + '! Đang xuất hóa đơn...'));
 
                 // Mở ngay modal in hóa đơn K80 trên màn hình mà KHÔNG reload trang
                 openCompletedReceipt(data.maDatVe);
@@ -2252,7 +2265,10 @@
 
     function savePendingOrder() {
         const IS_MANAGER_ROLE = ${isManager == true ? 'true' : 'false'};
-        if (!'${caDangMo != null ? caDangMo.maCa : ""}' && !IS_MANAGER_ROLE) { alert('Cần có ca đang mở để giao dịch.'); return; }
+        if (!'${caDangMo != null ? caDangMo.maCa : ""}') {
+            alert(IS_MANAGER_ROLE ? 'Chưa có ca bán hàng đang mở! Vui lòng vào Ca bán hàng để Mở ca trước khi thanh toán.' : 'Cần có ca đang mở cho bạn để giao dịch.');
+            return;
+        }
         if (CHECKOUT_STATE.isPaid) {
             alert('Đơn hàng này đã được thanh toán hoàn tất! Không thể lưu chờ thanh toán.');
             return;

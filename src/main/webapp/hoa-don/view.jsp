@@ -618,7 +618,7 @@
                                 </td>
                                 <td style="text-align:center;">
                                     <div style="display:inline-flex; gap:6px; align-items:center;">
-                                        <c:if test="${hd.trangThai == 'Chờ thanh toán' && (caDangMo != null || isManager)}">
+                                        <c:if test="${hd.trangThai == 'Chờ thanh toán' && caDangMo != null}">
                                             <button type="button" class="btn btn-sm" style="background:#16a34a; color:#fff; border:none; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:600;"
                                                     onclick="openPayModal(${hd.maDatVe}, ${hd.tongTien != null ? hd.tongTien : 0}, '${hd.tongTienFormatted}')" title="Thu tiền khách hàng & In hóa đơn">
                                                 <i class="fa-solid fa-money-bill-wave"></i> Thu tiền
