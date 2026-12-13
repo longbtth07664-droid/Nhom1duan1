@@ -618,7 +618,7 @@
                                 </td>
                                 <td style="text-align:center;">
                                     <div style="display:inline-flex; gap:6px; align-items:center;">
-                                        <c:if test="${hd.trangThai == 'Chờ thanh toán' && caDangMo != null}">
+                                        <c:if test="${hd.trangThai == 'Chờ thanh toán' && (caDangMo != null || isManager)}">
                                             <button type="button" class="btn btn-sm" style="background:#16a34a; color:#fff; border:none; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:600;"
                                                     onclick="openPayModal(${hd.maDatVe}, ${hd.tongTien != null ? hd.tongTien : 0}, '${hd.tongTienFormatted}')" title="Thu tiền khách hàng & In hóa đơn">
                                                 <i class="fa-solid fa-money-bill-wave"></i> Thu tiền
@@ -1330,7 +1330,7 @@
         btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...';
 
-        fetch('${pageContext.request.contextPath}/hoa-don?action=payNow&maCa=${caDangMo.maCa}&id=' + payingId + '&phuongThuc=' + encodeURIComponent(payingMethod), {method: 'POST'})
+        fetch('${pageContext.request.contextPath}/hoa-don?action=payNow&maCa=${caDangMo != null ? caDangMo.maCa : 0}&id=' + payingId + '&phuongThuc=' + encodeURIComponent(payingMethod), {method: 'POST'})
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
@@ -1364,7 +1364,7 @@
             return;
         }
 
-        fetch('${pageContext.request.contextPath}/hoa-don?action=cancel&maCa=${caDangMo.maCa}&id=' + maDatVe, {method: 'POST'})
+        fetch('${pageContext.request.contextPath}/hoa-don?action=cancel&maCa=${caDangMo != null ? caDangMo.maCa : 0}&id=' + maDatVe, {method: 'POST'})
             .then(res => res.json())
             .then(data => {
                 if (data.success) {

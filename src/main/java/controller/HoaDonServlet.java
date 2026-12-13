@@ -118,7 +118,9 @@ public class HoaDonServlet extends HttpServlet {
         }
 
         // 4. Mặc định: Hiển thị trang Quản lý hóa đơn & Thống kê
-        req.setAttribute("caDangMo", new repository.CaBanHangRepository().caDuocBan(user));
+        repository.CaBanHangRepository caRepo = new repository.CaBanHangRepository();
+        req.setAttribute("caDangMo", caRepo.caDuocBan(user));
+        req.setAttribute("isManager", user != null && user.isQuanLyCa());
         String keyword = req.getParameter("keyword");
         String fromDate = req.getParameter("fromDate");
         String toDate = req.getParameter("toDate");
@@ -197,7 +199,8 @@ public class HoaDonServlet extends HttpServlet {
             }
             try {
                 int id = Integer.parseInt(idStr.trim());
-                boolean ok = hoaDonRepo.hoanTatThanhToan(id, user.getMaTK(), phuongThuc, null, Integer.parseInt(req.getParameter("maCa")));
+                int maCaInt = resolveMaCaForAction(req.getParameter("maCa"), user);
+                boolean ok = hoaDonRepo.hoanTatThanhToan(id, user.getMaTK(), phuongThuc, null, maCaInt);
                 if (ok) {
                     resp.getWriter().write("{\"success\":true,\"message\":\"Đã thu tiền và hoàn tất hóa đơn #" + id + " thành công!\",\"maDatVe\":" + id + "}");
                 } else {
@@ -224,7 +227,8 @@ public class HoaDonServlet extends HttpServlet {
             }
             try {
                 int id = Integer.parseInt(idStr.trim());
-                boolean ok = hoaDonRepo.huyHoaDon(id, user.getMaTK(), Integer.parseInt(req.getParameter("maCa")));
+                int maCaInt = resolveMaCaForAction(req.getParameter("maCa"), user);
+                boolean ok = hoaDonRepo.huyHoaDon(id, user.getMaTK(), maCaInt);
                 if (ok) {
                     resp.getWriter().write("{\"success\":true,\"message\":\"Đã hủy hóa đơn #" + id + " và giải phóng ghế thành công!\"}");
                 } else {
@@ -238,6 +242,21 @@ public class HoaDonServlet extends HttpServlet {
         }
 
         resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
+    }
+
+    private int resolveMaCaForAction(String maCaParam, entity.TaiKhoan user) throws java.sql.SQLException {
+        if (maCaParam != null && maCaParam.matches("[1-9][0-9]{0,8}")) {
+            return Integer.parseInt(maCaParam);
+        }
+        repository.CaBanHangRepository caRepo = new repository.CaBanHangRepository();
+        if (user.isQuanLyCa()) {
+            return caRepo.damBaoCaChoQuanLy(user);
+        }
+        entity.CaBanHang ca = caRepo.caDuocBan(user);
+        if (ca != null && ca.getMaCa() != null) {
+            return ca.getMaCa();
+        }
+        throw new IllegalStateException("Chưa có ca bán hàng đang mở cho bạn. Vui lòng báo Quản lý mở ca & phân công đứng quầy.");
     }
 
     private String escapeJson(String s) {

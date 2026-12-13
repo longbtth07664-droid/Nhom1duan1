@@ -339,10 +339,14 @@ public class ThanhToanServlet extends HttpServlet {
         // Thông tin ca bán hàng đang mở & phiếu cọc khả dụng (nếu đã cài migration ca)
         repository.CaBanHangRepository caRepo = new repository.CaBanHangRepository();
         boolean caMigrationReady = caRepo.isMigrationReady();
+        entity.TaiKhoan currentUser = (entity.TaiKhoan) req.getSession().getAttribute("currentUser");
+        boolean isManager = currentUser != null && currentUser.isQuanLyCa();
         req.setAttribute("yeuCauPOS", java.util.UUID.randomUUID().toString());
         req.setAttribute("caMigrationReady", caMigrationReady);
+        req.setAttribute("isManager", isManager);
         if (caMigrationReady) {
-            req.setAttribute("caDangMo", caRepo.caDuocBan((entity.TaiKhoan)req.getSession().getAttribute("currentUser")));
+            req.setAttribute("caHeThongDangMo", caRepo.getCaDangMo());
+            req.setAttribute("caDangMo", caRepo.caDuocBan(currentUser));
             req.setAttribute("phieuCocKhaDung", caRepo.getPhieuCocKhaDung());
         }
 
@@ -360,10 +364,32 @@ public class ThanhToanServlet extends HttpServlet {
         TaiKhoan nguoiBan = session == null ? null : (TaiKhoan)session.getAttribute("currentUser");
         String maCa = req.getParameter("maCa");
         String yeuCau = req.getParameter("yeuCau");
-        if (nguoiBan == null || maCa == null || !maCa.matches("[1-9][0-9]{0,8}") ||
-                yeuCau == null || !yeuCau.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) {
-            resp.getWriter().write("{\"success\":false,\"message\":\"Vui lòng kiểm tra ca đang mở và tải lại trang thanh toán.\"}");
+        if (nguoiBan == null || yeuCau == null || !yeuCau.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) {
+            resp.getWriter().write("{\"success\":false,\"message\":\"Phiên đăng nhập hoặc mã yêu cầu không hợp lệ. Vui lòng tải lại trang!\"}");
             return;
+        }
+        int maCaInt = 0;
+        if (maCa != null && maCa.matches("[1-9][0-9]{0,8}")) {
+            maCaInt = Integer.parseInt(maCa);
+        }
+        repository.CaBanHangRepository caRepoPost = new repository.CaBanHangRepository();
+        if (maCaInt <= 0) {
+            if (nguoiBan.isQuanLyCa()) {
+                try {
+                    maCaInt = caRepoPost.damBaoCaChoQuanLy(nguoiBan);
+                } catch (java.sql.SQLException ex) {
+                    resp.getWriter().write("{\"success\":false,\"message\":\"" + escapeJson(ex.getMessage()) + "\"}");
+                    return;
+                }
+            } else {
+                entity.CaBanHang caNv = caRepoPost.caDuocBan(nguoiBan);
+                if (caNv != null && caNv.getMaCa() != null) {
+                    maCaInt = caNv.getMaCa();
+                } else {
+                    resp.getWriter().write("{\"success\":false,\"message\":\"Chưa có ca bán hàng mở cho tài khoản của bạn. Vui lòng báo Quản lý mở ca & phân công đứng quầy!\"}");
+                    return;
+                }
+            }
         }
         int maTK = nguoiBan.getMaTK();
 
@@ -544,7 +570,7 @@ public class ThanhToanServlet extends HttpServlet {
         int maDatVe = hoaDonRepo.taoHoaDonThanhToan(
                 maTK, maKH, maKM, tongTien, tienGiam,
                 tienGiamDiem != null ? tienGiamDiem : BigDecimal.ZERO,
-                phuongThuc, listVe, listCombo, isPending, maPhieuCoc, Integer.parseInt(maCa), yeuCau);
+                phuongThuc, listVe, listCombo, isPending, maPhieuCoc, maCaInt, yeuCau);
 
         if (maDatVe > 0) {
             if (isPending) {

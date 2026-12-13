@@ -61,7 +61,14 @@
             <div class="pos-shift-info">
                 <button type="button" class="mobile-menu-btn" onclick="toggleSidebar()" style="color:#ffffff;">☰</button>
                 <span>
-                    Ca làm việc: <strong>${caDangMo != null ? caDangMo.tenCa : 'Chưa mở ca'}</strong> • Nhân viên:
+                    Ca làm việc:
+                    <strong>
+                        <c:choose>
+                            <c:when test="${caDangMo != null}">${caDangMo.tenCa} (#Ca${caDangMo.maCa})</c:when>
+                            <c:when test="${isManager}">Quản lý bán trực tiếp (tự mở ca)</c:when>
+                            <c:otherwise>Chưa mở ca</c:otherwise>
+                        </c:choose>
+                    </strong> • Nhân viên:
                     <strong><%= session.getAttribute("userName") != null ? session.getAttribute("userName") : "Trần Văn Quản" %></strong>
                     (<%= session.getAttribute("userRole") != null ? session.getAttribute("userRole") : "QL" %>)
                 </span>
@@ -133,14 +140,39 @@
                 </c:if>
             </div>
             <c:if test="${caDangMo == null}">
-                <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
-                        ⚠️ <strong>Tài khoản chưa có ca được phép bán.</strong> Thu ngân hoặc quản lý cần mở ca trước khi lập hóa đơn.
-                    </div>
-                    <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
-                        Xem ca làm việc →
-                    </a>
-                </div>
+                <c:choose>
+                    <c:when test="${isManager}">
+                        <div style="background:#eff6ff; border:1px solid #bfdbfe; border-left:5px solid #2563eb; border-radius:10px; padding:10px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <div style="color:#1e3a8a; font-size:13px; font-weight:600;">
+                                <i class="fa-solid fa-circle-info" style="margin-right:6px;"></i>
+                                <strong>Chế độ Quản lý:</strong> Hiện chưa mở ca cho nhân viên — bạn vẫn có thể bán vé trực tiếp (hệ thống tự mở ca khi lập đơn) hoặc bấm mở ca &amp; phân công nhân viên.
+                            </div>
+                            <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-outline btn-sm" style="text-decoration:none; font-weight:700; background:#fff;">
+                                Mở ca &amp; phân công NV →
+                            </a>
+                        </div>
+                    </c:when>
+                    <c:when test="${caHeThongDangMo != null}">
+                        <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
+                                ⚠️ <strong>Ca hiện tại (${caHeThongDangMo.tenCa} #Ca${caHeThongDangMo.maCa})</strong> đang phân công cho: <strong><c:out value="${caHeThongDangMo.danhSachNhanVienLabel}"/></strong>. Tài khoản của bạn chưa được phân công vào ca này.
+                            </div>
+                            <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
+                                Xem ca làm việc →
+                            </a>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
+                                ⚠️ <strong>Hiện chưa có ca bán hàng nào đang mở.</strong> Vui lòng báo Quản lý mở ca &amp; phân công bạn đứng quầy trước khi lập hóa đơn.
+                            </div>
+                            <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
+                                Xem ca làm việc →
+                            </a>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
             </c:if>
             <!-- BỐ CỤC 2 CỘT: CỘT THAO TÁC BÊN TRÁI & CHI TIẾT HÓA ĐƠN BÊN PHẢI -->
             <div class="pos-container">

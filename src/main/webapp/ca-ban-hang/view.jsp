@@ -1000,7 +1000,7 @@
         if (m) m.classList.remove('active');
     }
 
-    const HAS_ACTIVE_STAFF = ${not empty listNhanVien ? 'true' : 'false'};
+    const HAS_READY_STAFF = ${soNvSanSang > 0 ? 'true' : 'false'};
     const MAX_STAFF_PER_SHIFT = 5;
 
     function filterNvRows(query) {
@@ -1054,7 +1054,7 @@
             if (tienInp) tienInp.focus();
             return false;
         }
-        if (HAS_ACTIVE_STAFF) {
+        if (HAS_READY_STAFF) {
             const checked = document.querySelectorAll('#nvListBox input[name="maNhanVienIds"]:checked');
             if (checked.length === 0) {
                 alert('Vui lòng chọn ít nhất 1 nhân viên đang ở trạng thái Sẵn sàng để đứng quầy!');

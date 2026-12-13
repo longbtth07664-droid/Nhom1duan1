@@ -219,8 +219,9 @@ BEGIN
           AND (@ChiQuanLy=1 OR c.KiemDemLucUtc IS NULL)
           AND (
               EXISTS (SELECT 1 FROM dbo.TaiKhoan tk WHERE tk.MaTK=@MaTK AND tk.VaiTro IN (N'QuanLy', N'Quản lý', N'Admin'))
-              OR c.MaNhanVien IS NULL
+              OR (c.MaNhanVien IS NULL AND NOT EXISTS (SELECT 1 FROM dbo.CaBanHang_NhanVien cn0 WHERE cn0.MaCa = c.MaCa))
               OR c.MaNhanVien = @MaTK
+              OR EXISTS (SELECT 1 FROM dbo.CaBanHang_NhanVien cn WHERE cn.MaCa = c.MaCa AND cn.MaTK = @MaTK)
           )
     ) THROW 51004, N'Ca chưa mở, đã chốt hoặc bạn không phải nhân viên được phân công đứng ca này.', 1;
 END;

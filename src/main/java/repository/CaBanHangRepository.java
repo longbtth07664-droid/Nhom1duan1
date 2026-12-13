@@ -394,14 +394,19 @@ public class CaBanHangRepository {
             nvMap.put(tk.getMaTK(), tk);
         }
 
-        if (!dsHoatDong.isEmpty() && cleanIds.isEmpty()) {
-            throw new SQLException("Vui lòng chọn ít nhất 1 nhân viên đứng quầy trước khi mở ca!");
+        java.util.Map<Integer, String> daLamHomNay = getTrangThaiNhanVienHomNay();
+        int soNvSanSang = 0;
+        for (entity.TaiKhoan tk : dsHoatDong) {
+            if (!daLamHomNay.containsKey(tk.getMaTK())) soNvSanSang++;
+        }
+
+        if (soNvSanSang > 0 && cleanIds.isEmpty()) {
+            throw new SQLException("Vui lòng chọn ít nhất 1 nhân viên đang sẵn sàng đứng quầy trước khi mở ca!");
         }
         if (cleanIds.size() > 5) {
             throw new SQLException("Mỗi ca chỉ được phân công tối đa 5 nhân viên đứng quầy.");
         }
 
-        java.util.Map<Integer, String> daLamHomNay = getTrangThaiNhanVienHomNay();
         for (Integer nvId : cleanIds) {
             entity.TaiKhoan tk = nvMap.get(nvId);
             if (tk == null) {
@@ -450,6 +455,43 @@ public class CaBanHangRepository {
                 }
             }
         }
+    }
+
+    /**
+     * Dùng khi Quản lý bán trực tiếp trên POS / Hóa đơn mà chưa bấm Mở ca thủ công:
+     * trả về MaCa đang mở, hoặc tự động mở ca mới cho Quản lý (lấy tiền bàn giao ca trước hoặc 0 đ).
+     */
+    public int damBaoCaChoQuanLy(entity.TaiKhoan user) throws SQLException {
+        if (user == null || user.getMaTK() == null || !user.isQuanLyCa()) {
+            throw new SQLException("Chỉ Quản lý mới có quyền tự mở ca bán trực tiếp.");
+        }
+        CaBanHang ca = getCaDangMo();
+        if (ca != null) {
+            if (ca.isKiemDem()) {
+                throw new SQLException("Ca #" + ca.getMaCa() + " đang kiểm đếm, vui lòng chốt ca trước!");
+            }
+            return ca.getMaCa();
+        }
+        BigDecimal tienDauCa = BigDecimal.ZERO;
+        List<CaBanHang> lichSu = getLichSuCa(1, null);
+        if (!lichSu.isEmpty() && lichSu.get(0).getTienThucDem() != null) {
+            tienDauCa = lichSu.get(0).getTienThucDem();
+        }
+        try (Connection c = getConnection()) {
+            ensureNhanVienCaTable(c);
+            try (PreparedStatement ps = c.prepareStatement("EXEC dbo.USP_Ca_Mo ?, ?, ?")) {
+                ps.setInt(1, user.getMaTK());
+                ps.setBigDecimal(2, tienDauCa);
+                ps.setNull(3, Types.INTEGER);
+                boolean result = ps.execute();
+                while (result || ps.getUpdateCount() != -1) result = ps.getMoreResults();
+            }
+            CaBanHang opened = getCaDangMo();
+            if (opened != null && opened.getMaCa() != null) {
+                return opened.getMaCa();
+            }
+        }
+        throw new SQLException("Không thể tự động mở ca cho Quản lý.");
     }
 
     public void chotCa(int maCa, int maTK, BigDecimal tienThucDem, String ghiChu) throws SQLException {
