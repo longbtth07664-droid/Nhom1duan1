@@ -164,7 +164,7 @@ public class CaBanHang {
         if (maNhanVien != null && tenNhanVien != null && !tenNhanVien.trim().isEmpty()) {
             return "1 NV: " + tenNhanVien;
         }
-        return "Quản lý tự đứng";
+        return (tenNguoiMo != null && !tenNguoiMo.trim().isEmpty()) ? tenNguoiMo : "Quầy bán vé";
     }
 
     public Integer getMaTKChot() { return maTKChot; }

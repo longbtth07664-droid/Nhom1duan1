@@ -13,6 +13,7 @@ public class CaBanHangRepository {
     private static final String DB_URL = "jdbc:sqlserver://localhost:1433;databaseName=QuanLyDatVeRapPhim;encrypt=true;trustServerCertificate=true;";
     private static final String DB_USER = "sa";
     private static final String DB_PASS = "123";
+    private static volatile boolean spSynced = false;
 
     static {
         try {
@@ -28,6 +29,8 @@ public class CaBanHangRepository {
 
     /**
      * Kiểm tra database đã chạy script migration CaBanHang hay chưa.
+     * Tự đồng bộ lại KhungCaBanHang / USP_Ca_Mo / USP_Ca_Chot (với QUOTED_IDENTIFIER ON)
+     * nếu máy teammate chưa chạy lại file SQL mới nhất.
      */
     public boolean isMigrationReady() {
         String sql = "SELECT CASE WHEN OBJECT_ID(N'dbo.CaBanHang', N'U') IS NOT NULL " +
@@ -37,11 +40,95 @@ public class CaBanHangRepository {
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) return rs.getInt("Ready") == 1;
+            if (rs.next() && rs.getInt("Ready") == 1) {
+                if (!spSynced) {
+                    ensureLatestShiftProcedures(conn);
+                }
+                return true;
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
         return false;
+    }
+
+    private synchronized void ensureLatestShiftProcedures(Connection conn) {
+        if (spSynced) return;
+        String checkSql = "SELECT " +
+                "OBJECT_DEFINITION(OBJECT_ID(N'dbo.KhungCaBanHang')) AS KhungDef, " +
+                "OBJECT_DEFINITION(OBJECT_ID(N'dbo.USP_Ca_Mo')) AS MoDef, " +
+                "OBJECTPROPERTY(OBJECT_ID(N'dbo.USP_Ca_Mo'), 'ExecIsQuotedIdentOn') AS MoQuoted, " +
+                "OBJECT_DEFINITION(OBJECT_ID(N'dbo.USP_Ca_Chot')) AS ChotDef, " +
+                "OBJECTPROPERTY(OBJECT_ID(N'dbo.USP_Ca_Chot'), 'ExecIsQuotedIdentOn') AS ChotQuoted";
+        try (PreparedStatement ps = conn.prepareStatement(checkSql);
+             ResultSet rs = ps.executeQuery()) {
+            if (!rs.next()) return;
+            String khungDef = rs.getString("KhungDef");
+            String moDef = rs.getString("MoDef");
+            int moQuoted = rs.getInt("MoQuoted");
+            String chotDef = rs.getString("ChotDef");
+            int chotQuoted = rs.getInt("ChotQuoted");
+
+            boolean needKhung = khungDef == null || khungDef.contains("(N'Ca Tối', 17, 31)") || !khungDef.contains("PhutTrongNgay");
+            boolean needMo = moDef == null || moQuoted != 1 || moDef.contains("@ChiQuanLy = 1") || moDef.contains("@ChiQuanLy=1");
+            boolean needChot = chotDef == null || chotQuoted != 1 || chotDef.contains("@ChiQuanLy = 1") || chotDef.contains("@ChiQuanLy=1");
+
+            if (needKhung || needMo || needChot) {
+                try (Statement st = conn.createStatement()) {
+                    st.execute("SET ANSI_NULLS ON; SET QUOTED_IDENTIFIER ON;");
+                    if (needKhung) {
+                        st.execute(
+                            "CREATE OR ALTER FUNCTION dbo.KhungCaBanHang(@Utc DATETIME2(3)) RETURNS TABLE AS RETURN (" +
+                            "SELECT d.NgayKD AS NgayKinhDoanh, k.TenCa, " +
+                            "CASE WHEN DATEDIFF_BIG(MILLISECOND, v.GioVN, DATEADD(MINUTE, k.PhutKetThuc, CONVERT(DATETIME2, d.NgayKD))) > 0 " +
+                            "THEN DATEDIFF_BIG(MILLISECOND, v.GioVN, DATEADD(MINUTE, k.PhutKetThuc, CONVERT(DATETIME2, d.NgayKD))) ELSE 0 END AS MiliGiayConLai, " +
+                            "CONVERT(BIT, CASE WHEN EXISTS (SELECT 1 FROM dbo.CaBanHang c " +
+                            "WHERE (c.NgayKinhDoanh = d.NgayKD AND c.TenCa = k.TenCa) " +
+                            "OR (NULLIF(LTRIM(RTRIM(c.TenCa)), N'') IS NULL " +
+                            "AND c.MoLucUtc >= DATEADD(MINUTE, k.PhutBatDau - 420, CONVERT(DATETIME2, d.NgayKD)) " +
+                            "AND c.MoLucUtc < DATEADD(MINUTE, k.PhutKetThuc - 420, CONVERT(DATETIME2, d.NgayKD)))) THEN 1 ELSE 0 END) AS DaMo " +
+                            "FROM (VALUES (DATEADD(HOUR, 7, @Utc))) v(GioVN) " +
+                            "CROSS APPLY (VALUES (CONVERT(DATE, DATEADD(HOUR, -5, v.GioVN)), " +
+                            "(DATEPART(HOUR, v.GioVN) + CASE WHEN DATEPART(HOUR, v.GioVN) < 5 THEN 24 ELSE 0 END) * 60 + DATEPART(MINUTE, v.GioVN))) d(NgayKD, PhutTrongNgay) " +
+                            "CROSS APPLY (SELECT TenCa, PhutBatDau, PhutKetThuc FROM (VALUES (N'Ca Sáng', 300, 780), (N'Ca Chiều', 780, 1080), (N'Ca Tối', 1080, 1740)) a(TenCa, PhutBatDau, PhutKetThuc) " +
+                            "WHERE d.PhutTrongNgay >= PhutBatDau AND d.PhutTrongNgay < PhutKetThuc) k)");
+                    }
+                    if (needMo) {
+                        st.execute(
+                            "CREATE OR ALTER PROCEDURE dbo.USP_Ca_Mo @MaTK INT, @TienDauCa DECIMAL(18,2), @MaNhanVien INT = NULL, @TenCa NVARCHAR(50) = NULL AS BEGIN " +
+                            "SET NOCOUNT ON; SET XACT_ABORT ON; " +
+                            "IF @TienDauCa IS NULL OR @TienDauCa < 0 THROW 51005, N'Tiền đầu ca phải từ 0 trở lên.', 1; " +
+                            "BEGIN TRANSACTION; EXEC dbo.USP_Ca_Khoa @MaTK, NULL, @ChiQuanLy = 0; " +
+                            "IF EXISTS (SELECT 1 FROM dbo.CaBanHang WHERE DangMo = 1) THROW 51006, N'Đã có một ca bán hàng đang mở.', 1; " +
+                            "IF @MaNhanVien IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.TaiKhoan WHERE MaTK = @MaNhanVien AND TrangThai IN (N'Hoạt động', N'Đang làm việc')) " +
+                            "THROW 51016, N'Nhân viên được phân công không tồn tại hoặc đã nghỉ việc.', 1; " +
+                            "DECLARE @GioUtc DATETIME2(3) = SYSUTCDATETIME(), @MaCaMoi INT, @NgayKD DATE, @TenCaMacDinh NVARCHAR(50), @TenCaChot NVARCHAR(50); " +
+                            "SELECT @NgayKD = NgayKinhDoanh, @TenCaMacDinh = TenCa FROM dbo.KhungCaBanHang(@GioUtc); " +
+                            "SET @TenCaChot = COALESCE(NULLIF(LTRIM(RTRIM(@TenCa)), N''), @TenCaMacDinh); " +
+                            "INSERT dbo.CaBanHang (NgayKinhDoanh, TenCa, MoLucUtc, MaTKMo, MaNhanVien, TienDauCa) VALUES (@NgayKD, @TenCaChot, @GioUtc, @MaTK, @MaNhanVien, @TienDauCa); " +
+                            "SET @MaCaMoi = CONVERT(INT, SCOPE_IDENTITY()); COMMIT TRANSACTION; SELECT * FROM dbo.v_CaBanHang WHERE MaCa = @MaCaMoi; END");
+                    }
+                    if (needChot) {
+                        st.execute(
+                            "CREATE OR ALTER PROCEDURE dbo.USP_Ca_Chot @MaCa INT, @MaTK INT, @TienThucDem DECIMAL(18,2), @GhiChu NVARCHAR(500)=NULL, @TienNop DECIMAL(18,2)=NULL AS BEGIN " +
+                            "SET NOCOUNT ON; SET XACT_ABORT ON; BEGIN TRANSACTION; " +
+                            "IF @MaCa IS NULL THROW 51004, N'Cần chọn ca đang mở.', 1; " +
+                            "EXEC dbo.USP_Ca_Khoa @MaTK, @MaCa, @ChiQuanLy = 0; " +
+                            "IF @TienThucDem IS NULL OR @TienThucDem < 0 THROW 51013, N'Tiền thực đếm phải từ 0 đồng trở lên.', 1; " +
+                            "IF @TienNop IS NOT NULL AND (@TienNop < 0 OR @TienNop > @TienThucDem) THROW 51018, N'Tiền nộp về két tổng phải từ 0 đến số tiền mặt thực đếm.', 1; " +
+                            "IF EXISTS (SELECT 1 FROM dbo.DeNghiPhieuCa WHERE MaCa = @MaCa AND TrangThai = 'CHO') THROW 51023, N'Hãy xử lý các đề nghị thu/chi trước khi chốt ca.', 1; " +
+                            "IF EXISTS (SELECT 1 FROM dbo.v_CaBanHang WHERE MaCa = @MaCa AND TienKetDuKien <> @TienThucDem) AND NULLIF(LTRIM(RTRIM(@GhiChu)), N'') IS NULL " +
+                            "THROW 51017, N'Hãy ghi lý do chênh lệch giữa tiền thực đếm và tiền két dự kiến.', 1; " +
+                            "UPDATE dbo.CaBanHang SET DangMo = 0, ChotLucUtc = SYSUTCDATETIME(), MaTKChot = @MaTK, " +
+                            "TienThucDem = @TienThucDem, TienNop = @TienNop, GhiChuChot = NULLIF(LTRIM(RTRIM(@GhiChu)), N'') WHERE MaCa = @MaCa AND DangMo = 1; " +
+                            "COMMIT; END");
+                    }
+                }
+            }
+            spSynced = true;
+        } catch (Exception ex) {
+            System.err.println("Auto-sync shift procedures warning: " + ex.getMessage());
+        }
     }
 
     /**
@@ -187,15 +274,7 @@ public class CaBanHangRepository {
         if (!validRole) return null;
         CaBanHang ca = getCaDangMo();
         if (ca == null || !ca.isBanDuoc()) return null;
-        if (user.isQuanLyCa()) return ca;
-        // Nhân viên chỉ được bán nếu có tên trong danh sách phân công của ca đang mở
-        if (ca.getDsMaNhanVien() != null && !ca.getDsMaNhanVien().isEmpty()) {
-            return ca.getDsMaNhanVien().contains(user.getMaTK()) ? ca : null;
-        }
-        if (ca.getMaNhanVien() == null || user.getMaTK().equals(ca.getMaNhanVien())) {
-            return ca;
-        }
-        return null;
+        return ca;
     }
 
     private void ensureNhanVienCaTable(Connection conn) {
@@ -428,47 +507,13 @@ public class CaBanHangRepository {
     }
 
     public void moCa(int maTK, String tenCa, BigDecimal tienDauCa, List<Integer> maNhanVienList, boolean tuDungQuay) throws SQLException {
-        List<Integer> cleanIds = new ArrayList<>();
-        if (!tuDungQuay && maNhanVienList != null) {
-            for (Integer id : maNhanVienList) {
-                if (id != null && id > 0 && !cleanIds.contains(id)) {
-                    cleanIds.add(id);
-                }
-            }
-        }
-
-        List<entity.TaiKhoan> dsHoatDong = getDanhSachNhanVienHoatDong();
-        java.util.Map<Integer, entity.TaiKhoan> nvMap = new java.util.HashMap<>();
-        for (entity.TaiKhoan tk : dsHoatDong) {
-            nvMap.put(tk.getMaTK(), tk);
-        }
-
-        if (!tuDungQuay && !dsHoatDong.isEmpty() && cleanIds.isEmpty()) {
-            throw new SQLException("Vui lòng chọn ít nhất 1 nhân viên đứng quầy (hoặc chọn chế độ Quản lý tự đứng ca)!");
-        }
-        if (cleanIds.size() > 5) {
-            throw new SQLException("Mỗi ca chỉ được phân công tối đa 5 nhân viên đứng quầy.");
-        }
-
-        for (Integer nvId : cleanIds) {
-            entity.TaiKhoan tk = nvMap.get(nvId);
-            if (tk == null) {
-                throw new SQLException("Nhân viên được chọn (#" + nvId + ") không tồn tại hoặc đã ngừng hoạt động.");
-            }
-        }
-
-        Integer primaryNv = cleanIds.isEmpty() ? null : cleanIds.get(0);
         String cleanTenCa = (tenCa != null && !tenCa.trim().isEmpty()) ? tenCa.trim() : null;
         try (Connection c = getConnection()) {
             ensureNhanVienCaTable(c);
             try (PreparedStatement ps = c.prepareStatement("EXEC dbo.USP_Ca_Mo ?, ?, ?, ?")) {
                 ps.setInt(1, maTK);
                 ps.setBigDecimal(2, tienDauCa);
-                if (primaryNv != null) {
-                    ps.setInt(3, primaryNv);
-                } else {
-                    ps.setNull(3, Types.INTEGER);
-                }
+                ps.setNull(3, Types.INTEGER);
                 if (cleanTenCa != null) {
                     ps.setNString(4, cleanTenCa);
                 } else {
@@ -476,27 +521,6 @@ public class CaBanHangRepository {
                 }
                 boolean result = ps.execute();
                 while (result || ps.getUpdateCount() != -1) result = ps.getMoreResults();
-            }
-
-            if (!cleanIds.isEmpty()) {
-                int newMaCa = 0;
-                try (PreparedStatement psId = c.prepareStatement("SELECT TOP 1 MaCa FROM dbo.CaBanHang WHERE DangMo = 1 ORDER BY MaCa DESC");
-                     ResultSet rs = psId.executeQuery()) {
-                    if (rs.next()) newMaCa = rs.getInt(1);
-                }
-                if (newMaCa > 0) {
-                    String ins = "IF NOT EXISTS (SELECT 1 FROM dbo.CaBanHang_NhanVien WHERE MaCa = ? AND MaTK = ?) " +
-                            "INSERT INTO dbo.CaBanHang_NhanVien (MaCa, MaTK) VALUES (?, ?)";
-                    try (PreparedStatement psIns = c.prepareStatement(ins)) {
-                        for (Integer nvId : cleanIds) {
-                            psIns.setInt(1, newMaCa);
-                            psIns.setInt(2, nvId);
-                            psIns.setInt(3, newMaCa);
-                            psIns.setInt(4, nvId);
-                            psIns.executeUpdate();
-                        }
-                    }
-                }
             }
         }
     }

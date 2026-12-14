@@ -52,6 +52,6 @@ public class TaiKhoan {
     }
 
     public boolean isDuocMoCa() {
-        return isQuanLyCa();
+        return isQuanLyCa() || laVaiTroQuay(vaiTro);
     }
 }

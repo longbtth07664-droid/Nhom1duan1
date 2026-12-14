@@ -102,8 +102,8 @@
                         <c:when test="${caDangMo == null}">
                             <button type="button" id="btnCartProceedFnbCheckout" disabled
                                     class="btn-pos-action" style="text-align:center; display:block; width:100%; opacity:0.55; cursor:not-allowed;"
-                                    title="${isManager ? 'Cần mở ca bán hàng trước khi bán' : 'Nhân viên cần được phân công ca đang mở trước khi bán'}">
-                                🔒 ${isManager ? 'Cần mở ca để bán F&B' : 'Chờ phân công ca để bán F&B'}
+                                    title="Vui lòng mở ca bán hàng trước khi bán">
+                                🔒 Cần mở ca để bán F&amp;B
                             </button>
                         </c:when>
                         <c:otherwise>
@@ -121,7 +121,7 @@
                         <c:when test="${caDangMo == null}">
                             <button type="button" disabled
                                     class="btn-pos-action" style="text-align:center; display:block; width:100%; opacity:0.55; cursor:not-allowed;">
-                                🔒 ${isManager ? 'Cần mở ca để thanh toán' : 'Chờ phân công ca để thanh toán'}
+                                🔒 Cần mở ca để thanh toán
                             </button>
                         </c:when>
                         <c:otherwise>

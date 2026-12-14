@@ -594,45 +594,15 @@
     <!-- NỘI DUNG CHÍNH -->
     <main class="main-content">
         <!-- TOPBAR -->
-        <c:if test="${caDangMo != null && isManager && not empty caDangMo.dsMaNhanVien}">
-            <div style="background:#fffbeb; border:1px solid #fde68a; border-left:5px solid #f59e0b; border-radius:10px; padding:9px 14px; margin-bottom:14px; font-size:12.5px; color:#92400e;">
-                <i class="fa-solid fa-circle-info" style="margin-right:5px;"></i>
-                <strong>Lưu ý két ca:</strong> ${caDangMo.tenCa} (#Ca${caDangMo.maCa}) đang phân công cho <strong><c:out value="${caDangMo.danhSachNhanVienLabel}"/></strong>. Giao dịch tiền mặt của Quản lý sẽ cộng chung vào két ca này.
-            </div>
-        </c:if>
         <c:if test="${caDangMo == null}">
-            <c:choose>
-                <c:when test="${isManager}">
-                    <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                        <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
-                            ⚠️ <strong>Hiện chưa có ca bán hàng nào đang mở.</strong> Vui lòng Mở ca trước khi xác nhận thanh toán hoặc lưu đơn chờ.
-                        </div>
-                        <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
-                            Mở ca bán hàng ngay →
-                        </a>
-                    </div>
-                </c:when>
-                <c:when test="${caHeThongDangMo != null}">
-                    <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                        <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
-                            ⚠️ <strong>Ca hiện tại (${caHeThongDangMo.tenCa} #Ca${caHeThongDangMo.maCa})</strong> đang phân công cho: <strong><c:out value="${caHeThongDangMo.danhSachNhanVienLabel}"/></strong>. Tài khoản của bạn chưa được phân công vào ca này.
-                        </div>
-                        <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
-                            Xem ca làm việc →
-                        </a>
-                    </div>
-                </c:when>
-                <c:otherwise>
-                    <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                        <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
-                            ⚠️ <strong>Hiện chưa có ca bán hàng nào đang mở.</strong> Vui lòng báo Quản lý mở ca &amp; phân công bạn đứng quầy để thanh toán.
-                        </div>
-                        <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
-                            Xem ca làm việc →
-                        </a>
-                    </div>
-                </c:otherwise>
-            </c:choose>
+            <div style="background:#fff1f2; border:1px solid #fecdd3; border-left:5px solid #e11d48; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div style="color:#9f1239; font-size:13.5px; font-weight:600;">
+                    ⚠️ <strong>Hiện chưa có ca bán hàng nào đang mở.</strong> Vui lòng Mở ca trước khi xác nhận thanh toán hoặc lưu đơn chờ.
+                </div>
+                <a href="${pageContext.request.contextPath}/ca-ban-hang" class="btn btn-pink btn-sm" style="text-decoration:none; font-weight:700;">
+                    Mở ca bán hàng ngay →
+                </a>
+            </div>
         </c:if>
         <header class="topbar" style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
             <div style="display:flex; align-items:center; gap:16px;">
@@ -2120,9 +2090,8 @@
     }
 
     function executeCheckout() {
-        const IS_MANAGER_ROLE = ${isManager == true ? 'true' : 'false'};
         if (!'${caDangMo != null ? caDangMo.maCa : ""}') {
-            alert(IS_MANAGER_ROLE ? 'Chưa có ca bán hàng đang mở! Vui lòng vào Ca bán hàng để Mở ca trước khi thanh toán.' : 'Cần có ca đang mở cho bạn để giao dịch.');
+            alert('Chưa có ca bán hàng đang mở! Vui lòng vào Ca bán hàng để Mở ca trước khi thực hiện giao dịch.');
             return;
         }
         const hasTickets = CHECKOUT_STATE.selectedSeats && CHECKOUT_STATE.selectedSeats.length > 0;
@@ -2264,9 +2233,8 @@
     }
 
     function savePendingOrder() {
-        const IS_MANAGER_ROLE = ${isManager == true ? 'true' : 'false'};
         if (!'${caDangMo != null ? caDangMo.maCa : ""}') {
-            alert(IS_MANAGER_ROLE ? 'Chưa có ca bán hàng đang mở! Vui lòng vào Ca bán hàng để Mở ca trước khi thanh toán.' : 'Cần có ca đang mở cho bạn để giao dịch.');
+            alert('Chưa có ca bán hàng đang mở! Vui lòng vào Ca bán hàng để Mở ca trước khi thực hiện giao dịch.');
             return;
         }
         if (CHECKOUT_STATE.isPaid) {

@@ -253,10 +253,7 @@ public class HoaDonServlet extends HttpServlet {
         if (ca != null && ca.getMaCa() != null) {
             return ca.getMaCa();
         }
-        if (user != null && user.isQuanLyCa()) {
-            throw new IllegalStateException("Chưa có ca bán hàng đang mở! Vui lòng vào Ca bán hàng để Mở ca trước khi thu tiền hoặc hủy hóa đơn.");
-        }
-        throw new IllegalStateException("Chưa có ca bán hàng đang mở cho bạn. Vui lòng báo Quản lý mở ca & phân công đứng quầy.");
+        throw new IllegalStateException("Chưa có ca bán hàng đang mở! Vui lòng vào Ca bán hàng để Mở ca trước khi thu tiền hoặc hủy hóa đơn.");
     }
 
     private String escapeJson(String s) {

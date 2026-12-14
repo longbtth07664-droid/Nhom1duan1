@@ -166,7 +166,7 @@
             <c:choose>
                 <c:when test="${caDangMo == null}">
                     <button type="button" disabled class="btn btn-pink" style="font-weight:700; opacity:0.55; cursor:not-allowed;">
-                        🔒 ${isManager ? 'Cần mở ca để thanh toán' : 'Chờ phân công ca để thanh toán'}
+                        🔒 Cần mở ca để thanh toán
                     </button>
                 </c:when>
                 <c:otherwise>

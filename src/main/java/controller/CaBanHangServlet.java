@@ -70,69 +70,38 @@ public class CaBanHangServlet extends HttpServlet {
             req.setAttribute("caDangMo", caDangMo);
             req.setAttribute("duocBanTrongCa", caDuocBan != null);
 
-            Integer filterNvId = null;
-            if (filterNvStr != null && filterNvStr.matches("[1-9][0-9]{0,9}")) {
-                filterNvId = Integer.parseInt(filterNvStr);
-            }
+            req.setAttribute("duocMoCa", user.isDuocMoCa());
 
-            List<CaBanHang> lichSuCa;
-            CaBanHang caDangXem = null;
+            List<CaBanHang> lichSuCa = caRepo.getLichSuCaFiltered(30, filterNgay, null, filterTrangThai, null, null);
+            CaBanHang caDangXem = caDangMo;
             String viewCaIdStr = req.getParameter("maCa");
-
-            if (isManager) {
-                lichSuCa = caRepo.getLichSuCaFiltered(30, filterNgay, filterNvId, filterTrangThai, null, null);
-                List<TaiKhoan> listNhanVien = caRepo.getDanhSachNhanVienHoatDong();
-                java.util.Map<Integer, String> trangThaiNvHomNay = caRepo.getTrangThaiNhanVienHomNay();
-                int soNvSanSang = 0;
-                for (TaiKhoan nv : listNhanVien) {
-                    if (!trangThaiNvHomNay.containsKey(nv.getMaTK())) soNvSanSang++;
-                }
-                req.setAttribute("listNhanVien", listNhanVien);
-                req.setAttribute("trangThaiNvHomNay", trangThaiNvHomNay);
-                req.setAttribute("soNvSanSang", soNvSanSang);
+            if (viewCaIdStr != null && !viewCaIdStr.trim().isEmpty()) {
                 try {
-                    if (caDangMo == null) req.setAttribute("khungCa", caRepo.khungCaHienTai());
-                } catch (SQLException ex) {
-                    throw new ServletException(ex);
-                }
+                    CaBanHang found = caRepo.getById(Integer.parseInt(viewCaIdStr.trim()));
+                    if (found != null) caDangXem = found;
+                } catch (NumberFormatException ignored) {}
+            }
 
-                caDangXem = caDangMo;
-                if (viewCaIdStr != null && !viewCaIdStr.trim().isEmpty()) {
-                    try {
-                        CaBanHang found = caRepo.getById(Integer.parseInt(viewCaIdStr.trim()));
-                        if (found != null) caDangXem = found;
-                    } catch (NumberFormatException ignored) {}
-                }
+            try {
+                if (caDangMo == null) req.setAttribute("khungCa", caRepo.khungCaHienTai());
+            } catch (SQLException ex) {
+                throw new ServletException(ex);
+            }
 
-                List<CaBanHang> allRecent = caRepo.getLichSuCa(10, null);
-                CaBanHang lastClosedCa = null;
-                for (CaBanHang item : allRecent) {
-                    if (!item.isDangMo()) {
-                        lastClosedCa = item;
-                        break;
-                    }
-                }
-                req.setAttribute("lastClosedCa", lastClosedCa);
-                long suggestedOpening = 1000000L;
-                if (lastClosedCa != null && lastClosedCa.getTienGiuLai() != null) {
-                    suggestedOpening = lastClosedCa.getTienGiuLai().longValue();
-                }
-                req.setAttribute("suggestedTienDauCa", suggestedOpening);
-            } else {
-                lichSuCa = caRepo.getLichSuCaFiltered(30, filterNgay, null, filterTrangThai, user.getMaTK(), null);
-                caDangXem = caDuocBan;
-                if (viewCaIdStr != null && !viewCaIdStr.trim().isEmpty()) {
-                    try {
-                        int reqMaCa = Integer.parseInt(viewCaIdStr.trim());
-                        for (CaBanHang item : lichSuCa) {
-                            if (item.getMaCa() != null && item.getMaCa() == reqMaCa) {
-                                caDangXem = item;
-                                break;
-                            }
-                        }
-                    } catch (NumberFormatException ignored) {}
+            List<CaBanHang> allRecent = caRepo.getLichSuCa(10, null);
+            CaBanHang lastClosedCa = null;
+            for (CaBanHang item : allRecent) {
+                if (!item.isDangMo()) {
+                    lastClosedCa = item;
+                    break;
                 }
             }
+            req.setAttribute("lastClosedCa", lastClosedCa);
+            long suggestedOpening = 1000000L;
+            if (lastClosedCa != null && lastClosedCa.getTienGiuLai() != null) {
+                suggestedOpening = lastClosedCa.getTienGiuLai().longValue();
+            }
+            req.setAttribute("suggestedTienDauCa", suggestedOpening);
 
             List<GiaoDichCa> giaoDichList = (caDangXem != null && caDangXem.getMaCa() != null)
                     ? caRepo.getGiaoDichTheoCa(caDangXem.getMaCa())
@@ -237,38 +206,55 @@ public class CaBanHangServlet extends HttpServlet {
                 return;
             }
 
-            if (!user.isQuanLyCa()) {
-                session.setAttribute("caFlashError", "Chỉ Quản lý (Admin) mới có quyền thực hiện thao tác ca này!");
+            // Cả Quản lý và Thu ngân/Nhân viên quầy đều có quyền Mở ca & Đóng ca bán hàng
+            if ("moCa".equals(action)) {
+                if (!user.isDuocMoCa()) {
+                    throw new IllegalArgumentException("Tài khoản không có quyền mở ca bán hàng.");
+                }
+                String tenCa = req.getParameter("tenCa");
+                caRepo.moCa(maTK, tenCa, money(req, "tienDauCa"), null, true);
+                session.setAttribute("caFlashSuccess", "Đã mở ca bán hàng thành công!");
                 resp.sendRedirect(req.getContextPath() + "/ca-ban-hang");
                 return;
             }
 
-            if ("moCa".equals(action)) {
-                boolean tuDungQuay = "self".equals(req.getParameter("cheDoPhanCong"));
-                List<Integer> maNvList = parseNvIds(req.getParameterValues("maNhanVienIds"));
-                String tenCa = req.getParameter("tenCa");
-                caRepo.moCa(maTK, tenCa, money(req, "tienDauCa"), maNvList, tuDungQuay);
-                String msg = (tuDungQuay || maNvList.isEmpty())
-                        ? "Đã mở " + (tenCa != null && !tenCa.trim().isEmpty() ? tenCa.trim() : "ca bán hàng") + " (Quản lý tự đứng quầy) thành công!"
-                        : "Đã mở " + (tenCa != null && !tenCa.trim().isEmpty() ? tenCa.trim() : "ca bán hàng") + " & phân công " + maNvList.size() + " nhân viên đứng quầy!";
-                session.setAttribute("caFlashSuccess", msg);
+            if ("chot".equals(action) || "chotVaDangXuat".equals(action)) {
+                if (!user.isDuocMoCa()) {
+                    throw new IllegalArgumentException("Tài khoản không có quyền chốt ca bán hàng.");
+                }
+                int ca = id(req, "maCa");
+                BigDecimal tienThucDem = money(req, "tienThucDem");
+                String giuLaiStr = req.getParameter("tienGiuLai");
+                BigDecimal tienNop = null;
+                if (giuLaiStr != null && !giuLaiStr.trim().isEmpty()) {
+                    BigDecimal tienGiuLai = money(req, "tienGiuLai");
+                    if (tienGiuLai.compareTo(tienThucDem) > 0) {
+                        throw new IllegalArgumentException("Tiền giữ lại két cho ca sau không được lớn hơn tiền mặt thực đếm.");
+                    }
+                    tienNop = tienThucDem.subtract(tienGiuLai);
+                }
+                caRepo.chotCa(ca, maTK, tienThucDem, tienNop, req.getParameter("ghiChu"));
+                if ("chotVaDangXuat".equals(action)) {
+                    resp.sendRedirect(req.getContextPath() + "/logout");
+                    return;
+                }
+                session.setAttribute("caFlashSuccess", "Đã chốt ca #" + ca + " thành công!");
+                if ("1".equals(req.getParameter("inBaoCao"))) {
+                    resp.sendRedirect(req.getContextPath() + "/ca-ban-hang?maCa=" + ca + "&printReport=1");
+                } else {
+                    resp.sendRedirect(req.getContextPath() + "/ca-ban-hang");
+                }
+                return;
+            }
+
+            if (!user.isQuanLyCa()) {
+                session.setAttribute("caFlashError", "Chỉ Quản lý (Admin) mới có quyền thực hiện thao tác thu/chi này!");
                 resp.sendRedirect(req.getContextPath() + "/ca-ban-hang");
                 return;
             }
 
             int ca = id(req, "maCa");
             switch (action == null ? "" : action) {
-                case "capNhatNhanVien":
-                    boolean tuDungQuay = "self".equals(req.getParameter("cheDoPhanCong"));
-                    List<Integer> maNvList = parseNvIds(req.getParameterValues("maNhanVienIds"));
-                    caRepo.capNhatNhanVienCa(ca, maNvList, tuDungQuay);
-                    String msgNv = (tuDungQuay || maNvList.isEmpty())
-                            ? "Đã chuyển ca #" + ca + " sang Quản lý tự đứng quầy!"
-                            : "Đã cập nhật lại " + maNvList.size() + " nhân viên đứng ca #" + ca + "!";
-                    session.setAttribute("caFlashSuccess", msgNv);
-                    resp.sendRedirect(req.getContextPath() + "/ca-ban-hang");
-                    return;
-
                 case "lapPhieu":
                     redirectSuffix = "?tab=thuchi";
                     String loai = req.getParameter("loai");
@@ -290,31 +276,6 @@ public class CaBanHangServlet extends HttpServlet {
                             ? "Đã duyệt và ghi nhận phiếu thu/chi vào sổ két!"
                             : "Đã từ chối đề nghị phiếu thu/chi.");
                     resp.sendRedirect(req.getContextPath() + "/ca-ban-hang?tab=thuchi");
-                    return;
-
-                case "chot":
-                case "chotVaDangXuat":
-                    BigDecimal tienThucDem = money(req, "tienThucDem");
-                    String giuLaiStr = req.getParameter("tienGiuLai");
-                    BigDecimal tienNop = null;
-                    if (giuLaiStr != null && !giuLaiStr.trim().isEmpty()) {
-                        BigDecimal tienGiuLai = money(req, "tienGiuLai");
-                        if (tienGiuLai.compareTo(tienThucDem) > 0) {
-                            throw new IllegalArgumentException("Tiền giữ lại két cho ca sau không được lớn hơn tiền mặt thực đếm.");
-                        }
-                        tienNop = tienThucDem.subtract(tienGiuLai);
-                    }
-                    caRepo.chotCa(ca, maTK, tienThucDem, tienNop, req.getParameter("ghiChu"));
-                    if ("chotVaDangXuat".equals(action)) {
-                        resp.sendRedirect(req.getContextPath() + "/logout");
-                        return;
-                    }
-                    session.setAttribute("caFlashSuccess", "Đã chốt ca #" + ca + " thành công!");
-                    if ("1".equals(req.getParameter("inBaoCao"))) {
-                        resp.sendRedirect(req.getContextPath() + "/ca-ban-hang?maCa=" + ca + "&printReport=1");
-                    } else {
-                        resp.sendRedirect(req.getContextPath() + "/ca-ban-hang");
-                    }
                     return;
 
                 default:

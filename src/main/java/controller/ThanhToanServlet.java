@@ -376,10 +376,7 @@ public class ThanhToanServlet extends HttpServlet {
         if (caRepoPost.isMigrationReady()) {
             entity.CaBanHang caHopLe = caRepoPost.caDuocBan(nguoiBan);
             if (caHopLe == null || caHopLe.getMaCa() == null) {
-                String msg = nguoiBan.isQuanLyCa()
-                        ? "Chưa có ca bán hàng đang mở! Vui lòng vào Quản lý ca bán hàng để Mở ca trước khi bán."
-                        : "Chưa có ca bán hàng mở cho tài khoản của bạn. Vui lòng báo Quản lý mở ca & phân công đứng quầy!";
-                resp.getWriter().write("{\"success\":false,\"message\":\"" + escapeJson(msg) + "\"}");
+                resp.getWriter().write("{\"success\":false,\"message\":\"Chưa có ca bán hàng đang mở! Vui lòng vào Ca bán hàng để Mở ca trước khi bán.\"}");
                 return;
             }
             maCaInt = caHopLe.getMaCa();

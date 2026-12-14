@@ -270,7 +270,7 @@ BEGIN
     IF @TienDauCa IS NULL OR @TienDauCa < 0 THROW 51005, N'Tiền đầu ca phải từ 0 trở lên.', 1;
 
     BEGIN TRANSACTION;
-    EXEC dbo.USP_Ca_Khoa @MaTK, NULL, @ChiQuanLy = 1;
+    EXEC dbo.USP_Ca_Khoa @MaTK, NULL, @ChiQuanLy = 0;
     IF EXISTS (SELECT 1 FROM dbo.CaBanHang WHERE DangMo = 1)
         THROW 51006, N'Đã có một ca bán hàng đang mở.', 1;
 
@@ -455,7 +455,7 @@ BEGIN
     SET XACT_ABORT ON;
     BEGIN TRANSACTION;
     IF @MaCa IS NULL THROW 51004,N'Cần chọn ca đang mở.',1;
-    EXEC dbo.USP_Ca_Khoa @MaTK,@MaCa,@ChiQuanLy=1;
+    EXEC dbo.USP_Ca_Khoa @MaTK,@MaCa,@ChiQuanLy=0;
     IF @TienThucDem IS NULL OR @TienThucDem < 0 THROW 51013,N'Tiền thực đếm phải từ 0 đồng trở lên.',1;
     IF @TienNop IS NOT NULL AND (@TienNop < 0 OR @TienNop > @TienThucDem)
         THROW 51018,N'Tiền nộp về két tổng phải từ 0 đến số tiền mặt thực đếm.',1;
