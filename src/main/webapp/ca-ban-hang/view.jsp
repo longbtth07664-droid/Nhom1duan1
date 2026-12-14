@@ -489,19 +489,8 @@
                                             </div>
                                         </div>
 
-                                        <!-- CỘT PHẢI: KHUNG CA + TIỀN MẶT ĐẦU CA + NÚT MỞ CA -->
+                                        <!-- CỘT PHẢI: TIỀN MẶT ĐẦU CA + NÚT MỞ CA -->
                                         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
-                                            <div style="margin-bottom:10px;">
-                                                <label for="selectTenCa" style="font-size:12px; font-weight:700; color:#334155; display:block; margin-bottom:4px;">
-                                                    KHUNG CA LÀM VIỆC *
-                                                </label>
-                                                <select id="selectTenCa" name="tenCa" class="form-control" style="height:38px; font-weight:700;">
-                                                    <option value="Ca Sáng" ${khungCa != null && khungCa.ten == 'Ca Sáng' ? 'selected' : ''}>Ca Sáng (08:00 – 13:00)</option>
-                                                    <option value="Ca Chiều" ${khungCa != null && khungCa.ten == 'Ca Chiều' ? 'selected' : ''}>Ca Chiều (13:00 – 18:00)</option>
-                                                    <option value="Ca Tối" ${khungCa != null && khungCa.ten == 'Ca Tối' ? 'selected' : ''}>Ca Tối (18:00 – 23:30)</option>
-                                                </select>
-                                                <div style="font-size:11px; color:#64748b; margin-top:4px;">Giờ mở cửa rạp: 08:00 – 23:30 (không chạy ca 24h)</div>
-                                            </div>
                                             <label for="inputTienDauCa" style="font-size:12px; font-weight:700; color:#334155; display:block; margin-bottom:5px;">
                                                 TIỀN MẶT ĐẦU CA (VND) *
                                             </label>
